@@ -1,0 +1,69 @@
+from enterprise_flow_ai_api.core.config import Settings, get_settings
+
+
+def test_default_settings() -> None:
+    settings = Settings(_env_file=None)
+
+    assert settings.app_name == "EnterpriseFlow AI API"
+    assert settings.app_version == "0.1.0"
+    assert settings.environment == "development"
+    assert settings.api_v1_prefix == "/api/v1"
+    assert settings.database_password.get_secret_value() == ""
+    assert settings.entra_tenant_id == ""
+    assert settings.entra_client_id == ""
+    assert settings.entra_client_secret.get_secret_value() == ""
+    assert settings.entra_redirect_uri == ("http://localhost:8000/api/v1/auth/callback")
+    assert settings.entra_scopes == "openid profile email"
+    assert settings.entra_authority == ""
+    assert settings.entra_is_configured is False
+
+
+def test_get_settings_returns_cached_instance() -> None:
+    first = get_settings()
+    second = get_settings()
+
+    assert first is second
+
+
+def test_entra_settings_load_from_environment(monkeypatch) -> None:
+    monkeypatch.setenv("ENTRA_TENANT_ID", "test-tenant-id")
+    monkeypatch.setenv("ENTRA_CLIENT_ID", "test-client-id")
+    monkeypatch.setenv("ENTRA_CLIENT_SECRET", "test-secret")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.entra_tenant_id == "test-tenant-id"
+    assert settings.entra_client_id == "test-client-id"
+    assert settings.entra_client_secret.get_secret_value() == "test-secret"
+    assert (
+        settings.entra_authority
+        == "https://login.microsoftonline.com/test-tenant-id/v2.0"
+    )
+    assert settings.entra_is_configured is True
+
+
+def test_entra_client_secret_is_masked_in_repr(monkeypatch) -> None:
+    monkeypatch.setenv("ENTRA_TENANT_ID", "test-tenant-id")
+    monkeypatch.setenv("ENTRA_CLIENT_ID", "test-client-id")
+    monkeypatch.setenv("ENTRA_CLIENT_SECRET", "do-not-display-this")
+
+    settings = Settings(_env_file=None)
+
+    assert "do-not-display-this" not in repr(settings)
+
+
+def test_default_session_lifetime_settings() -> None:
+    settings = Settings(_env_file=None)
+
+    assert settings.session_idle_timeout_minutes == 15
+    assert settings.session_absolute_timeout_hours == 8
+
+
+def test_session_lifetime_settings_load_from_environment(monkeypatch) -> None:
+    monkeypatch.setenv("SESSION_IDLE_TIMEOUT_MINUTES", "20")
+    monkeypatch.setenv("SESSION_ABSOLUTE_TIMEOUT_HOURS", "10")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.session_idle_timeout_minutes == 20
+    assert settings.session_absolute_timeout_hours == 10

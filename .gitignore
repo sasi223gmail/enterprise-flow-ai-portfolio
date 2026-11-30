@@ -1,23 +1,29 @@
-# Local environment and secrets
+# Secrets and local environment
 .env
 .env.*
 !.env.example
 
-# Python bytecode and caches
+# Python bytecode, environments, and packaging
 __pycache__/
 *.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+
+# Testing, linting, type checking, and coverage
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
-
-# Virtual environments
-.venv/
-venv/
-
-# Test and coverage output
 .coverage
 .coverage.*
 htmlcov/
 
-# Local tooling
+# Frontend dependencies and build output
+node_modules/
+dist/
+
+# IDE and operating system
+.vscode/
+.idea/
 .DS_Store

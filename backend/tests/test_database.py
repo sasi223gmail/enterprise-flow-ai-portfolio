@@ -9,5 +9,5 @@ def test_database_connection() -> None:
 
         user = connection.execute(text("SELECT current_user")).scalar_one()
 
-    assert database == "enterpriseflow_db"
-    assert user == "ef_app_user"
+    assert database == "enterpriseflow_portfolio_db"
+    assert user == "ef_portfolio_app_user"

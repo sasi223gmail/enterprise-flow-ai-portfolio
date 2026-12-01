@@ -83,26 +83,45 @@ The FastAPI application exposes two operational endpoints:
 
 The readiness endpoint confirms basic database connectivity and query execution; it is not a substitute for migration-state validation or checks of every downstream dependency.
 
-### Verification status
+## Implemented quality disposition proposal service — commit `bf14a8f`
 
-Developer verification for the current backend foundation:
+A deterministic application service now creates a quality disposition proposal and hands it to the configured human approval workflow. This is a service-layer capability; a public HTTP route for disposition proposals and the human decision endpoint have not yet been implemented.
 
-- 429 tests passed in the full backend pytest suite.
-- All Ruff checks passed.
-- Three focused health-endpoint tests passed, covering liveness, successful database readiness, and the HTTP 503 response when the database is unavailable.
-- Live local requests to both `/health` and `/health/ready` returned HTTP 200 while the Portfolio PostgreSQL service was running.
-- The initial application-schema migration was applied successfully to the local Portfolio database: eight application schemas and 58 application tables were verified.
-- Runtime and migration database-role connection and permission checks passed.
+The proposal service enforces the following controls:
 
-The HTTP-level tests use dependency overrides and mocked database sessions for health endpoint behavior. The live readiness request separately verified an actual PostgreSQL connection and `SELECT 1` through the runtime application role. PostgreSQL-backed transaction, row-lock, and atomic persistence behavior for Quality Inspection remains outstanding.
+- The organization must be active, and the nonconformance must belong to that organization and be in `OPEN` or `UNDER_REVIEW` status.
+- A disposition cannot be proposed if one already exists for the nonconformance, and an active quality hold is required.
+- The service resolves the batch facility from the tenant-scoped production-batch reference and evaluates authorization against that facility.
+- The proposer must have an active organization membership and `quality.dispositions.propose` permission. A human proposer must have an active user account; a non-human proposer must be the active `AUTOUSER` service principal.
+- The active `QUALITY_DISPOSITION` approval policy must have a published version. Its `reviewer_membership_id` identifies the reviewer.
+- The reviewer must be a different, active human organization member with an active user account and `quality.dispositions.approve` permission for the batch facility. AutoUser cannot act as reviewer.
+- Supported proposal codes are `RELEASE`, `REWORK`, `SCRAP`, `RETURN_TO_SUPPLIER`, and `HOLD`.
+
+For an accepted proposal, the service creates a `BusinessObjectReference`, a pending `ApprovalRequest`, a pending `ApprovalAssignment`, and a `QualityDisposition` in `PENDING_APPROVAL` status. It snapshots the nonconformance, failure evidence, source evidence, active quality hold, proposed disposition, rationale, and published policy/reviewer identity. The nonconformance moves to `DISPOSITION_PENDING`.
+
+The service flushes its records but never commits or rolls back; transaction ownership remains with the caller. The proposal service does not approve or reject requests, does not release quality holds, and does not expose an API endpoint yet. Those remain subsequent implementation work. No schema migration was required for this service implementation.
+
+## Verification status
+
+Latest backend verification after commit `bf14a8f`:
+
+- 472 tests passed with `EF_RUN_POSTGRES_INTEGRATION=1`.
+- The regular full suite passed 468 tests with four PostgreSQL integration tests skipped when integration mode was disabled.
+- The 24 focused quality disposition service unit tests passed.
+- Ruff checks passed, and all 136 Python files were already formatted.
+- The enabled PostgreSQL integration suite includes the existing AutoUser provisioning database tests. It does not yet provide PostgreSQL-backed integration coverage for quality disposition proposal persistence, locking, or transaction behavior.
+- Earlier live local checks verified `/health` and `/health/ready` against the running Portfolio PostgreSQL service.
+- The initial application-schema migration was applied successfully to the local Portfolio database: eight application schemas and 58 application tables were verified. This disposition service change did not add a migration.
 
 ## Remaining Release 1 work
 
-- PostgreSQL-backed persistence and concurrency integration tests.
-- AI/RAG investigation grounded in authorized quality and document evidence.
-- Human disposition recommendation and approval integration.
-- Quality-hold release through the approved deterministic workflow only.
-- Deployment, observability, and end-to-end demonstration.
+- Add PostgreSQL-backed integration tests for quality disposition proposal persistence, transaction atomicity, and concurrency.
+- Implement the human approval/rejection decision path, including rechecking reviewer authorization at decision time.
+- Implement the controlled quality-hold release operation for an approved `RELEASE` disposition only.
+- Expose and secure the quality disposition proposal and decision API routes.
+- Add AI/RAG investigation grounded in authorized quality and document evidence.
+- Integrate the Quality Team Assistant.
+- Complete deployment, observability, and end-to-end demonstration.
 
 ## Demonstration
 

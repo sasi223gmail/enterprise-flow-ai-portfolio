@@ -3,7 +3,7 @@
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import URL, create_engine, pool, text
+from sqlalchemy import URL, create_engine, pool
 
 from enterprise_flow_ai_api import models
 from enterprise_flow_ai_api.core.config import get_settings
@@ -25,7 +25,6 @@ APPLICATION_SCHEMAS = frozenset(
         "o2c",
         "s2p",
         "mqt",
-        "ai",
         "audit",
     }
 )
@@ -64,7 +63,7 @@ def configure_context(**kwargs: object) -> None:
         include_schemas=True,
         include_name=include_name,
         compare_type=True,
-        version_table_schema="platform",
+        version_table_schema="public",
         **kwargs,
     )
 
@@ -90,13 +89,6 @@ def run_migrations_online() -> None:
 
     try:
         with connectable.connect() as connection:
-            # Alembic stores its revision table in platform. Bootstrap only
-            # that schema so Alembic can track the first migration. The
-            # initial reviewed migration remains responsible for all other
-            # application schemas, tables, and role grants.
-            connection.execute(text("CREATE SCHEMA IF NOT EXISTS platform"))
-            connection.commit()
-
             configure_context(connection=connection)
 
             with context.begin_transaction():

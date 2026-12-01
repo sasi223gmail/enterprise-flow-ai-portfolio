@@ -14,12 +14,18 @@ from enterprise_flow_ai_api.core.permission_catalog import (
 )
 
 
-def test_catalogue_contains_organizations_read():
-    assert len(PERMISSION_CATALOGUE) == 1
+def test_catalogue_contains_standard_permissions():
+    assert len(PERMISSION_CATALOGUE) == 4
     assert PERMISSION_CATALOGUE[0] == ORGANIZATIONS_READ
-    assert ORGANIZATIONS_READ.code == "organizations.read"
-    assert ORGANIZATIONS_READ.name == "Read organization"
 
+    expected_codes = {
+        "organizations.read",
+        "quality.inspections.create",
+        "quality.inspections.measurements.record",
+        "quality.inspections.read",
+    }
+
+    assert set(PERMISSIONS_BY_CODE) == expected_codes
 
 def test_permission_lookup_returns_definition():
     assert get_permission_definition("organizations.read") is ORGANIZATIONS_READ

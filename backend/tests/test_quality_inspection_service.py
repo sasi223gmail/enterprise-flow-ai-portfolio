@@ -3,15 +3,21 @@
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
+from enterprise_flow_ai_api.models.mqt import InspectionMeasurement
 from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     MeasurementInput,
+    QualityInspectionDetail,
     QualityInspectionError,
+    QualityInspectionNotFoundError,
     _effective_requirements,
     _evaluate_measurement,
     _normalize_requirements,
+    get_quality_inspection,
 )
 
 
@@ -440,3 +446,159 @@ def test_effective_requirements_do_not_mutate_source_snapshots():
 
     assert "effective_requirement_sources" not in original
     assert "effective_requirement_sources" not in (original_snapshot["requirements"][0])
+
+
+def test_get_quality_inspection_returns_detail_and_measurements():
+    organization_id = uuid.uuid4()
+    inspection_id = uuid.uuid4()
+
+    inspection = SimpleNamespace(
+        id=inspection_id,
+        organization_id=organization_id,
+    )
+    first_measurement = SimpleNamespace(measurement_sequence=1)
+    second_measurement = SimpleNamespace(measurement_sequence=2)
+
+    db = Mock()
+    db.scalar.return_value = inspection
+    db.scalars.return_value.all.return_value = [
+        first_measurement,
+        second_measurement,
+    ]
+
+    result = get_quality_inspection(
+        db,
+        organization_id=organization_id,
+        quality_inspection_id=inspection_id,
+    )
+
+    assert isinstance(result, QualityInspectionDetail)
+    assert result.inspection is inspection
+    assert result.measurements == (
+        first_measurement,
+        second_measurement,
+    )
+
+
+def test_get_quality_inspection_orders_measurements_by_sequence():
+    organization_id = uuid.uuid4()
+    inspection_id = uuid.uuid4()
+
+    inspection = SimpleNamespace(
+        id=inspection_id,
+        organization_id=organization_id,
+    )
+
+    db = Mock()
+    db.scalar.return_value = inspection
+    db.scalars.return_value.all.return_value = []
+
+    get_quality_inspection(
+        db,
+        organization_id=organization_id,
+        quality_inspection_id=inspection_id,
+    )
+
+    measurement_query = db.scalars.call_args.args[0]
+    order_by_clause = measurement_query._order_by_clauses
+
+    assert len(order_by_clause) == 1
+    assert (
+        order_by_clause[0].element
+        if hasattr(order_by_clause[0], "element")
+        else order_by_clause[0]
+    ) == InspectionMeasurement.measurement_sequence
+
+
+def test_get_quality_inspection_raises_not_found_when_missing():
+    db = Mock()
+    db.scalar.return_value = None
+
+    with pytest.raises(QualityInspectionNotFoundError):
+        get_quality_inspection(
+            db,
+            organization_id=uuid.uuid4(),
+            quality_inspection_id=uuid.uuid4(),
+        )
+
+    db.scalars.assert_not_called()
+
+
+def test_get_quality_inspection_hides_foreign_tenant_inspection():
+    organization_id = uuid.uuid4()
+    inspection_id = uuid.uuid4()
+
+    # Simulate an inspection that is not visible to this organization.
+    db = Mock()
+    db.scalar.return_value = None
+
+    with pytest.raises(QualityInspectionNotFoundError):
+        get_quality_inspection(
+            db,
+            organization_id=organization_id,
+            quality_inspection_id=inspection_id,
+        )
+
+    inspection_query = db.scalar.call_args.args[0]
+
+    # The inspection lookup must filter by both ID and organization.
+    assert len(inspection_query._where_criteria) == 2
+    assert "organization_id" in str(inspection_query)
+    assert "id" in str(inspection_query)
+
+    # No measurement query should run for an inaccessible inspection.
+    db.scalars.assert_not_called()
+
+
+def test_get_quality_inspection_scopes_measurements_to_tenant_and_inspection():
+    organization_id = uuid.uuid4()
+    inspection_id = uuid.uuid4()
+
+    inspection = SimpleNamespace(
+        id=inspection_id,
+        organization_id=organization_id,
+    )
+
+    db = Mock()
+    db.scalar.return_value = inspection
+    db.scalars.return_value.all.return_value = []
+
+    get_quality_inspection(
+        db,
+        organization_id=organization_id,
+        quality_inspection_id=inspection_id,
+    )
+
+    measurement_query = db.scalars.call_args.args[0]
+
+    assert "organization_id" in str(measurement_query)
+    assert "quality_inspection_id" in str(measurement_query)
+    assert len(measurement_query._where_criteria) == 2
+
+
+def test_get_quality_inspection_performs_no_writes_or_commits():
+    organization_id = uuid.uuid4()
+    inspection_id = uuid.uuid4()
+
+    inspection = SimpleNamespace(
+        id=inspection_id,
+        organization_id=organization_id,
+    )
+
+    db = Mock()
+    db.scalar.return_value = inspection
+    db.scalars.return_value.all.return_value = []
+
+    get_quality_inspection(
+        db,
+        organization_id=organization_id,
+        quality_inspection_id=inspection_id,
+    )
+
+    db.add.assert_not_called()
+    db.add_all.assert_not_called()
+    db.flush.assert_not_called()
+    db.commit.assert_not_called()
+    db.delete.assert_not_called()
+    db.execute.assert_not_called()
+

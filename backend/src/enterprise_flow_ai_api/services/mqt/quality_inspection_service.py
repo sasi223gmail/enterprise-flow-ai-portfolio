@@ -34,8 +34,15 @@ from enterprise_flow_ai_api.models.platform.business_object_reference import (
 
 
 class QualityInspectionError(ValueError):
-    """A quality inspection operation violates a business rule."""
+    """Base error for quality inspection operations."""
 
+
+class QualityInspectionNotFoundError(QualityInspectionError):
+    """A tenant-scoped quality resource does not exist."""
+
+
+class QualityInspectionConflictError(QualityInspectionError):
+    """A quality inspection business rule prevents the operation."""
 
 @dataclass(frozen=True, slots=True)
 class StartedQualityInspection:
@@ -53,6 +60,10 @@ class RecordedInspectionMeasurement:
     nonconformance_number: str | None = None
     hold_number: str | None = None
 
+@dataclass(frozen=True, slots=True)
+class QualityInspectionDetail:
+    inspection: QualityInspection
+    measurements: tuple[InspectionMeasurement, ...]
 
 @dataclass(frozen=True, slots=True)
 class MeasurementInput:
@@ -64,7 +75,6 @@ class MeasurementInput:
     tester_passed: bool | None = None
     unit_of_measure_code: str | None = None
     source_snapshot: dict[str, Any] | None = None
-
 
 NONCONFORMANCE_REASON_CODES = frozenset(
     {
@@ -100,7 +110,7 @@ def _uuid7() -> uuid.UUID:
 
 def _require_aware(value: datetime, field_name: str) -> None:
     if value.tzinfo is None or value.utcoffset() is None:
-        raise QualityInspectionError(f"{field_name} must be timezone-aware.")
+        raise QualityInspectionConflictError(f"{field_name} must be timezone-aware.")
 
 
 def _active_membership(
@@ -118,7 +128,7 @@ def _active_membership(
     )
 
     if membership is None:
-        raise QualityInspectionError("An active organization membership is required.")
+        raise QualityInspectionConflictError("An active organization membership is required.")
 
     return membership
 
@@ -140,10 +150,10 @@ def _lock_released_batch(
     )
 
     if batch is None:
-        raise QualityInspectionError("Production batch was not found.")
+        raise QualityInspectionNotFoundError("Production batch was not found.")
 
     if batch.status != "PRODUCTION_RELEASED":
-        raise QualityInspectionError(
+        raise QualityInspectionConflictError(
             "Quality sampling requires a production-released batch."
         )
 
@@ -158,7 +168,7 @@ def _lock_released_batch(
     )
 
     if active_hold is not None:
-        raise QualityInspectionError(
+        raise QualityInspectionConflictError(
             "Quality sampling is blocked while an active quality hold exists."
         )
 
@@ -193,12 +203,12 @@ def _normalize_requirements(
 ) -> list[dict[str, Any]]:
     """Validate and independently copy a requirement snapshot."""
     if not isinstance(snapshot, dict):
-        raise QualityInspectionError("Requirement snapshot must be an object.")
+        raise QualityInspectionConflictError("Requirement snapshot must be an object.")
 
     requirements = snapshot.get("requirements")
 
     if not isinstance(requirements, list) or not requirements:
-        raise QualityInspectionError(
+        raise QualityInspectionConflictError(
             "Requirement snapshot must contain a non-empty requirements list."
         )
 
@@ -207,7 +217,7 @@ def _normalize_requirements(
 
     for raw in requirements:
         if not isinstance(raw, dict):
-            raise QualityInspectionError(
+            raise QualityInspectionConflictError(
                 "Each inspection requirement must be an object."
             )
 
@@ -219,27 +229,27 @@ def _normalize_requirements(
         criteria = item.get("acceptance_criteria")
 
         if not isinstance(code, str) or not code.strip() or len(code) > 100:
-            raise QualityInspectionError("Invalid requirement measurement_code.")
+            raise QualityInspectionConflictError("Invalid requirement measurement_code.")
 
         if code in seen:
-            raise QualityInspectionError(f"Duplicate measurement code: {code}.")
+            raise QualityInspectionConflictError(f"Duplicate measurement code: {code}.")
 
         if not isinstance(name, str) or not name.strip() or len(name) > 255:
-            raise QualityInspectionError(f"Invalid measurement name for {code}.")
+            raise QualityInspectionConflictError(f"Invalid measurement name for {code}.")
 
         if scope not in {"INTERNAL", "CUSTOMER"}:
-            raise QualityInspectionError(f"Invalid requirement scope for {code}.")
+            raise QualityInspectionConflictError(f"Invalid requirement scope for {code}.")
 
         expected_scope = "INTERNAL" if require_internal else "CUSTOMER"
 
         if scope != expected_scope:
-            raise QualityInspectionError(
+            raise QualityInspectionConflictError(
                 f"Requirement {code} must have {expected_scope} scope "
                 "in its source snapshot."
             )
 
         if not isinstance(criteria, dict):
-            raise QualityInspectionError(f"Missing acceptance criteria for {code}.")
+            raise QualityInspectionConflictError(f"Missing acceptance criteria for {code}.")
 
         criteria_type = criteria.get("type")
 
@@ -248,20 +258,20 @@ def _normalize_requirements(
                 minimum = Decimal(str(criteria["minimum"]))
                 maximum = Decimal(str(criteria["maximum"]))
             except (KeyError, InvalidOperation, ValueError) as exc:
-                raise QualityInspectionError(
+                raise QualityInspectionConflictError(
                     f"Invalid numeric limits for {code}."
                 ) from exc
 
             if not minimum.is_finite() or not maximum.is_finite():
-                raise QualityInspectionError(
+                raise QualityInspectionConflictError(
                     f"Numeric limits for {code} must be finite."
                 )
 
             if minimum > maximum:
-                raise QualityInspectionError(f"Minimum exceeds maximum for {code}.")
+                raise QualityInspectionConflictError(f"Minimum exceeds maximum for {code}.")
 
             if not isinstance(criteria.get("inclusive", True), bool):
-                raise QualityInspectionError(f"Invalid inclusive flag for {code}.")
+                raise QualityInspectionConflictError(f"Invalid inclusive flag for {code}.")
 
         elif criteria_type == "ALLOWED_TEXT_VALUES":
             values = criteria.get("allowed_values")
@@ -274,22 +284,22 @@ def _normalize_requirements(
                     for value in values
                 )
             ):
-                raise QualityInspectionError(f"Invalid allowed text values for {code}.")
+                raise QualityInspectionConflictError(f"Invalid allowed text values for {code}.")
 
             if len(values) != len(set(values)):
-                raise QualityInspectionError(
+                raise QualityInspectionConflictError(
                     f"Duplicate allowed text values for {code}."
                 )
 
         elif criteria_type != "PASS_FAIL":
-            raise QualityInspectionError(
+            raise QualityInspectionConflictError(
                 f"Unsupported acceptance criteria type for {code}."
             )
 
         required = item.get("required", True)
 
         if not isinstance(required, bool):
-            raise QualityInspectionError(
+            raise QualityInspectionConflictError(
                 f"Requirement required flag for {code} must be Boolean."
             )
 
@@ -301,7 +311,7 @@ def _normalize_requirements(
         item["requirement_scope_code"] == "INTERNAL" and item["required"]
         for item in normalized
     ):
-        raise QualityInspectionError(
+        raise QualityInspectionConflictError(
             "An inspection plan needs at least one required internal test."
         )
 
@@ -323,7 +333,7 @@ def _merge_numeric_criteria(
     maximum = min(internal_max, customer_max)
 
     if minimum > maximum:
-        raise QualityInspectionError(
+        raise QualityInspectionConflictError(
             f"Internal and customer numeric limits do not overlap for {code}."
         )
 
@@ -339,7 +349,7 @@ def _merge_numeric_criteria(
     )
 
     if minimum == maximum and not (minimum_inclusive and maximum_inclusive):
-        raise QualityInspectionError(
+        raise QualityInspectionConflictError(
             f"Internal and customer limits have no valid overlap for {code}."
         )
 
@@ -403,7 +413,7 @@ def _effective_requirements(
         customer_criteria = customer["acceptance_criteria"]
 
         if internal_criteria["type"] != customer_criteria["type"]:
-            raise QualityInspectionError(
+            raise QualityInspectionConflictError(
                 f"Internal and customer criteria types conflict for {code}."
             )
 
@@ -424,7 +434,7 @@ def _effective_requirements(
             )
 
             if not allowed:
-                raise QualityInspectionError(
+                raise QualityInspectionConflictError(
                     f"Internal and customer text criteria have no overlap for {code}."
                 )
 
@@ -450,7 +460,7 @@ def _effective_requirements(
         customer_uom = customer.get("unit_of_measure_code")
 
         if internal_uom and customer_uom and internal_uom != customer_uom:
-            raise QualityInspectionError(
+            raise QualityInspectionConflictError(
                 f"Internal and customer units conflict for {code}."
             )
 
@@ -478,7 +488,7 @@ def start_quality_inspection(
     _require_aware(now, "sampled_at")
 
     if sample_identifier is not None and len(sample_identifier) > 100:
-        raise QualityInspectionError("sample_identifier exceeds 100 characters.")
+        raise QualityInspectionConflictError("sample_identifier exceeds 100 characters.")
 
     _active_membership(
         db,
@@ -501,22 +511,22 @@ def start_quality_inspection(
     )
 
     if plan is None:
-        raise QualityInspectionError("Inspection plan was not found.")
+        raise QualityInspectionNotFoundError("Inspection plan was not found.")
 
     if plan.product_reference_id != batch.product_reference_id:
-        raise QualityInspectionError(
+        raise QualityInspectionConflictError(
             "The inspection plan does not apply to this batch's product."
         )
 
     # Only an explicitly active inspection plan is eligible for sampling.
     if plan.status != "ACTIVE":
-        raise QualityInspectionError("The inspection plan is not active.")
+        raise QualityInspectionConflictError("The inspection plan is not active.")
 
     if plan.effective_from is not None and now.date() < plan.effective_from:
-        raise QualityInspectionError("The inspection plan is not yet effective.")
+        raise QualityInspectionConflictError("The inspection plan is not yet effective.")
 
     if plan.effective_to is not None and now.date() > plan.effective_to:
-        raise QualityInspectionError("The inspection plan has expired.")
+        raise QualityInspectionConflictError("The inspection plan has expired.")
 
     _effective_requirements(
         plan.plan_snapshot,
@@ -534,7 +544,7 @@ def start_quality_inspection(
     )
 
     if in_progress is not None:
-        raise QualityInspectionError(
+        raise QualityInspectionConflictError(
             "Complete or cancel the current sample before starting another."
         )
 
@@ -591,18 +601,18 @@ def _evaluate_measurement(
     criteria_type = criteria["type"]
 
     if measurement.numeric_value is not None and measurement.text_value is not None:
-        raise QualityInspectionError(
+        raise QualityInspectionConflictError(
             "Supply either a numeric or text result, not both."
         )
 
     if criteria_type == "NUMERIC_RANGE":
         if measurement.numeric_value is None or measurement.text_value is not None:
-            raise QualityInspectionError("This test requires a numeric result.")
+            raise QualityInspectionConflictError("This test requires a numeric result.")
 
         expected_uom = requirement.get("unit_of_measure_code")
 
         if expected_uom and measurement.unit_of_measure_code != expected_uom:
-            raise QualityInspectionError(
+            raise QualityInspectionConflictError(
                 f"This test requires unit of measure {expected_uom}."
             )
 
@@ -610,28 +620,28 @@ def _evaluate_measurement(
             measurement.unit_of_measure_code is not None
             and len(measurement.unit_of_measure_code) > 20
         ):
-            raise QualityInspectionError("Unit of measure exceeds 20 characters.")
+            raise QualityInspectionConflictError("Unit of measure exceeds 20 characters.")
 
         try:
             value = Decimal(str(measurement.numeric_value))
         except (InvalidOperation, ValueError) as exc:
-            raise QualityInspectionError("Invalid numeric measurement.") from exc
+            raise QualityInspectionConflictError("Invalid numeric measurement.") from exc
 
         if not value.is_finite():
-            raise QualityInspectionError("Numeric measurement must be finite.")
+            raise QualityInspectionConflictError("Numeric measurement must be finite.")
 
         if value.copy_abs() >= MAX_NUMERIC_VALUE:
-            raise QualityInspectionError(
+            raise QualityInspectionConflictError(
                 "Numeric measurement exceeds NUMERIC(18,6) precision."
             )
 
         try:
             if value.quantize(NUMERIC_QUANTUM) != value:
-                raise QualityInspectionError(
+                raise QualityInspectionConflictError(
                     "Numeric measurement supports at most six decimal places."
                 )
         except InvalidOperation as exc:
-            raise QualityInspectionError(
+            raise QualityInspectionConflictError(
                 "Numeric measurement exceeds supported precision."
             ) from exc
 
@@ -660,10 +670,10 @@ def _evaluate_measurement(
 
     if criteria_type == "ALLOWED_TEXT_VALUES":
         if measurement.text_value is None or measurement.numeric_value is not None:
-            raise QualityInspectionError("This test requires a text result.")
+            raise QualityInspectionConflictError("This test requires a text result.")
 
         if len(measurement.text_value) > 500:
-            raise QualityInspectionError("Text measurement exceeds 500 characters.")
+            raise QualityInspectionConflictError("Text measurement exceeds 500 characters.")
 
         allowed = criteria["allowed_values"]
         passed = measurement.text_value in allowed
@@ -677,12 +687,12 @@ def _evaluate_measurement(
 
     if criteria_type == "PASS_FAIL":
         if not isinstance(measurement.tester_passed, bool):
-            raise QualityInspectionError(
+            raise QualityInspectionConflictError(
                 "A tester must explicitly record Boolean PASS or FAIL."
             )
 
         if measurement.numeric_value is not None or measurement.text_value is not None:
-            raise QualityInspectionError(
+            raise QualityInspectionConflictError(
                 "A PASS_FAIL test accepts the tester's PASS/FAIL result, "
                 "not a numeric or text value."
             )
@@ -691,7 +701,7 @@ def _evaluate_measurement(
 
         return result, None, result, None
 
-    raise QualityInspectionError("Unsupported acceptance criteria type.")
+    raise QualityInspectionConflictError("Unsupported acceptance criteria type.")
 
 
 def record_inspection_measurement(
@@ -711,19 +721,19 @@ def record_inspection_measurement(
         or not measurement.measurement_code.strip()
         or len(measurement.measurement_code) > 100
     ):
-        raise QualityInspectionError("Invalid measurement_code.")
+        raise QualityInspectionConflictError("Invalid measurement_code.")
 
     if measurement.source_snapshot is not None and not isinstance(
         measurement.source_snapshot, dict
     ):
-        raise QualityInspectionError("Measurement source_snapshot must be an object.")
+        raise QualityInspectionConflictError("Measurement source_snapshot must be an object.")
 
     if failure_description is not None and (
         not isinstance(failure_description, str)
         or not failure_description.strip()
         or len(failure_description) > 2000
     ):
-        raise QualityInspectionError(
+        raise QualityInspectionConflictError(
             "Failure description must contain 1–2000 characters."
         )
 
@@ -743,7 +753,7 @@ def record_inspection_measurement(
     )
 
     if inspection_batch_id is None:
-        raise QualityInspectionError("Quality inspection was not found.")
+        raise QualityInspectionNotFoundError("Quality inspection was not found.")
 
     batch = _lock_released_batch(
         db,
@@ -762,10 +772,10 @@ def record_inspection_measurement(
     )
 
     if inspection is None:
-        raise QualityInspectionError("Quality inspection was not found.")
+        raise QualityInspectionNotFoundError("Quality inspection was not found.")
 
     if inspection.status != "IN_PROGRESS":
-        raise QualityInspectionError(
+        raise QualityInspectionConflictError(
             "Measurements can only be recorded for an in-progress inspection."
         )
 
@@ -784,7 +794,7 @@ def record_inspection_measurement(
     )
 
     if requirement is None:
-        raise QualityInspectionError(
+        raise QualityInspectionConflictError(
             f"Measurement {measurement.measurement_code} "
             "is not in the frozen requirements."
         )
@@ -800,7 +810,7 @@ def record_inspection_measurement(
     )
 
     if duplicate is not None:
-        raise QualityInspectionError(
+        raise QualityInspectionConflictError(
             f"Measurement {measurement.measurement_code} has already been recorded."
         )
 
@@ -810,7 +820,7 @@ def record_inspection_measurement(
 
     # Validate all failure inputs before the first measurement write.
     if result_code == "FAIL" and failure_reason_code not in NONCONFORMANCE_REASON_CODES:
-        raise QualityInspectionError("Invalid nonconformance reason code.")
+        raise QualityInspectionConflictError("Invalid nonconformance reason code.")
 
     last_sequence = db.scalar(
         select(func.max(InspectionMeasurement.measurement_sequence)).where(
@@ -968,4 +978,39 @@ def record_inspection_measurement(
         measurement_sequence=sequence,
         result_code=result_code,
         inspection_status=inspection.status,
+    )
+
+def get_quality_inspection(
+    db: Session,
+    *,
+    organization_id: uuid.UUID,
+    quality_inspection_id: uuid.UUID,
+) -> QualityInspectionDetail:
+    """Return one tenant-scoped inspection and its ordered measurements."""
+    inspection = db.scalar(
+        select(QualityInspection).where(
+            QualityInspection.id == quality_inspection_id,
+            QualityInspection.organization_id == organization_id,
+        )
+    )
+
+    if inspection is None:
+        raise QualityInspectionNotFoundError(
+            "Quality inspection was not found."
+        )
+
+    measurements = tuple(
+        db.scalars(
+            select(InspectionMeasurement)
+            .where(
+                InspectionMeasurement.organization_id == organization_id,
+                InspectionMeasurement.quality_inspection_id == inspection.id,
+            )
+            .order_by(InspectionMeasurement.measurement_sequence)
+        ).all()
+    )
+
+    return QualityInspectionDetail(
+        inspection=inspection,
+        measurements=measurements,
     )

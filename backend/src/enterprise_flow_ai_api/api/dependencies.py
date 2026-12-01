@@ -1,18 +1,32 @@
 """Reusable dependencies for authenticated API routes."""
 
 import secrets
+import uuid
 from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
+from enterprise_flow_ai_api.core.permission_catalog import (
+    get_permission_definition,
+)
 from enterprise_flow_ai_api.db.session import get_db
 from enterprise_flow_ai_api.models.identity.organization_membership import (
     OrganizationMembership,
 )
+from enterprise_flow_ai_api.models.identity.permission import Permission
+from enterprise_flow_ai_api.models.identity.role import Role
+from enterprise_flow_ai_api.models.identity.role_permission import RolePermission
 from enterprise_flow_ai_api.models.identity.user import User
+from enterprise_flow_ai_api.models.identity.user_role_assignment import (
+    UserRoleAssignment,
+)
+from enterprise_flow_ai_api.models.mqt import (
+    ProductionBatchReference,
+    QualityInspection,
+)
 from enterprise_flow_ai_api.models.platform.organization import Organization
 from enterprise_flow_ai_api.services.identity.application_session_service import (
     ApplicationSessionError,
@@ -36,6 +50,168 @@ class AuthenticatedPrincipal:
     user: User
     membership: OrganizationMembership
     organization: Organization
+
+
+def require_permission(
+    db: Session,
+    *,
+    principal: AuthenticatedPrincipal,
+    permission_code: str,
+    facility_id: uuid.UUID | None,
+) -> None:
+    """Require an active permission at organization or facility scope.
+
+    An organization-wide assignment grants access to every facility in the
+    organization. A facility-scoped assignment grants access only to its
+    matching facility.
+
+    The caller must resolve the resource and its facility from the database
+    before calling this function. Never pass a client-supplied facility ID.
+    """
+    if get_permission_definition(permission_code) is None:
+        raise ValueError(
+            f"Permission is not registered in the application catalogue: "
+            f"{permission_code}"
+        )
+
+    scope_condition = (
+        UserRoleAssignment.facility_id.is_(None)
+        if facility_id is None
+        else or_(
+            UserRoleAssignment.facility_id.is_(None),
+            UserRoleAssignment.facility_id == facility_id,
+        )
+    )
+
+    statement = (
+        select(UserRoleAssignment.id)
+        .join(
+            Role,
+            and_(
+                Role.organization_id == UserRoleAssignment.organization_id,
+                Role.id == UserRoleAssignment.role_id,
+            ),
+        )
+        .join(
+            RolePermission,
+            and_(
+                RolePermission.organization_id == Role.organization_id,
+                RolePermission.role_id == Role.id,
+            ),
+        )
+        .join(
+            Permission,
+            Permission.id == RolePermission.permission_id,
+        )
+        .where(
+            UserRoleAssignment.organization_id == principal.organization.id,
+            UserRoleAssignment.membership_id == principal.membership.id,
+            UserRoleAssignment.status == "ACTIVE",
+            scope_condition,
+            Role.status == "ACTIVE",
+            Permission.code == permission_code,
+            Permission.status == "ACTIVE",
+        )
+        .limit(1)
+    )
+
+    if db.scalar(statement) is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="The required permission is not assigned for this resource.",
+        )
+
+
+def authorize_production_batch(
+    db: Session,
+    *,
+    principal: AuthenticatedPrincipal,
+    batch_id: uuid.UUID,
+    permission_code: str,
+    lock: bool = True,
+) -> ProductionBatchReference:
+    """Resolve and authorize a production batch at its facility scope."""
+
+    statement = select(ProductionBatchReference).where(
+        ProductionBatchReference.id == batch_id,
+        ProductionBatchReference.organization_id == principal.organization.id,
+    )
+    
+    if lock:
+        statement = statement.with_for_update()
+
+    batch = db.scalar(statement)
+
+    if batch is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Production batch was not found.",
+        )
+
+    require_permission(
+        db,
+        principal=principal,
+        permission_code=permission_code,
+        facility_id=batch.facility_id,
+    )
+
+    return batch
+
+
+
+def authorize_quality_inspection(
+    db: Session,
+    *,
+    principal: AuthenticatedPrincipal,
+    inspection_id: uuid.UUID,
+    permission_code: str,
+    lock: bool = True,
+) -> ProductionBatchReference:
+    """Resolve an inspection's batch and authorize its facility.
+
+    Locks follow the same batch-then-inspection order used by the inspection
+    application service. The second lookup detects a changed batch association.
+    """
+    batch_id = db.scalar(
+        select(QualityInspection.production_batch_reference_id).where(
+            QualityInspection.id == inspection_id,
+            QualityInspection.organization_id == principal.organization.id,
+        )
+    )
+
+    if batch_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Quality inspection was not found.",
+        )
+
+    batch = authorize_production_batch(
+        db,
+        principal=principal,
+        batch_id=batch_id,
+        permission_code=permission_code,
+        lock=lock,
+    )
+
+    inspection_statement = select(
+        QualityInspection.production_batch_reference_id
+    ).where(
+        QualityInspection.id == inspection_id,
+        QualityInspection.organization_id == principal.organization.id,
+    )
+
+    if lock:
+        inspection_statement = inspection_statement.with_for_update()
+
+    locked_batch_id = db.scalar(inspection_statement)
+
+    if locked_batch_id != batch.id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Quality inspection was not found.",
+        )
+
+    return batch
 
 
 def _enforce_csrf(

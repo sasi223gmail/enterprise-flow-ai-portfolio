@@ -54,7 +54,31 @@ ORGANIZATIONS_READ = PermissionDefinition(
     ),
 )
 
-PERMISSION_CATALOGUE = (ORGANIZATIONS_READ,)
+QUALITY_INSPECTIONS_CREATE = PermissionDefinition(
+    code="quality.inspections.create",
+    name="Create quality inspection",
+    description="Start a physical quality inspection sample for an eligible production batch.",
+)
+
+QUALITY_INSPECTION_MEASUREMENTS_RECORD = PermissionDefinition(
+    code="quality.inspections.measurements.record",
+    name="Record inspection measurement",
+    description="Record a measurement against an in-progress quality inspection.",
+)
+
+QUALITY_INSPECTIONS_READ = PermissionDefinition(
+    code="quality.inspections.read",
+    name="Read quality inspection",
+    description="Read a quality inspection and its recorded measurement results.",
+)
+
+PERMISSION_CATALOGUE = (
+    ORGANIZATIONS_READ,
+    QUALITY_INSPECTIONS_CREATE,
+    QUALITY_INSPECTION_MEASUREMENTS_RECORD,
+    QUALITY_INSPECTIONS_READ,
+)
+
 PERMISSIONS_BY_CODE = build_permission_index(PERMISSION_CATALOGUE)
 
 

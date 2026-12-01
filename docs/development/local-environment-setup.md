@@ -185,7 +185,37 @@ Open the API documentation at:
 
 The API runs in the foreground. Press Ctrl+C in that terminal to stop the API process.
 
-## 9. Normal one-command startup
+## 9. Verify API liveness and readiness
+
+The API exposes separate endpoints for process liveness and database readiness. With FastAPI running, open a second Ubuntu terminal and run:
+
+    curl -i http://localhost:8000/health
+    curl -i http://localhost:8000/health/ready
+
+Expected liveness response (HTTP 200):
+
+    {
+      "status": "healthy",
+      "service": "EnterpriseFlow AI API",
+      "version": "0.1.0"
+    }
+
+GET /health reports that the API process is responding. It does not require a database connection.
+
+Expected readiness response when PostgreSQL is reachable (HTTP 200):
+
+    {
+      "status": "ready",
+      "database": "available"
+    }
+
+GET /health/ready obtains a database session using the API's runtime application role and executes SELECT 1. It returns HTTP 503 with a generic database-unavailable message if the query fails. Database exception details are not returned to the client.
+
+Readiness confirms that the API can connect to PostgreSQL and execute a simple query. It does not verify that every application schema, migration, or downstream dependency is complete.
+
+If readiness returns HTTP 503, check docker compose ps, PostgreSQL logs, and the database connection settings in the local .env file. Do not expose or paste secret values when troubleshooting.
+
+## 10. Normal one-command startup
 
 After the one-time setup above, use this single command block from any working directory to start the Portfolio PostgreSQL container, wait for database health, verify the API's database credentials, and launch FastAPI:
 
@@ -206,7 +236,7 @@ After the one-time setup above, use this single command block from any working d
 
 The last command starts FastAPI in the foreground. Leave this terminal open while developing. Docker Compose keeps PostgreSQL running independently.
 
-## 10. Stop and restart
+## 11. Stop and restart
 
 - Stop FastAPI with Ctrl+C in its terminal.
 - Stop the Portfolio database without deleting its data:

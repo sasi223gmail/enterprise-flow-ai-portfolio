@@ -47,6 +47,10 @@ The portfolio is being developed around:
 
 [Architecture overview](docs/architecture/README.md)
 
+## Local development
+
+[Local installation and startup guide](docs/development/local-environment-setup.md) — prerequisites, local environment configuration, independent PostgreSQL setup, DBeaver connections, and the normal one-command startup workflow.
+
 ## Engineering principles
 
 Each release is intended to be a complete, demonstrable business use case rather than an isolated prototype.

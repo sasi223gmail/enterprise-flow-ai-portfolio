@@ -72,11 +72,41 @@ QUALITY_INSPECTIONS_READ = PermissionDefinition(
     description="Read a quality inspection and its recorded measurement results.",
 )
 
+QUALITY_DISPOSITIONS_PROPOSE = PermissionDefinition(
+    code="quality.dispositions.propose",
+    name="Propose quality disposition",
+    description=(
+        "Propose a formal disposition for a nonconformance and submit "
+        "it for independent human approval."
+    ),
+)
+
+QUALITY_DISPOSITIONS_APPROVE = PermissionDefinition(
+    code="quality.dispositions.approve",
+    name="Approve quality disposition",
+    description=(
+        "Approve or reject a pending quality disposition assigned to "
+        "the authenticated organization member."
+    ),
+)
+
+QUALITY_DISPOSITIONS_READ = PermissionDefinition(
+    code="quality.dispositions.read",
+    name="Read quality disposition",
+    description=(
+        "Read quality dispositions, their evidence snapshots, and "
+        "approval outcomes within the authenticated organization."
+    ),
+)
+
 PERMISSION_CATALOGUE = (
     ORGANIZATIONS_READ,
     QUALITY_INSPECTIONS_CREATE,
     QUALITY_INSPECTION_MEASUREMENTS_RECORD,
     QUALITY_INSPECTIONS_READ,
+    QUALITY_DISPOSITIONS_PROPOSE,
+    QUALITY_DISPOSITIONS_APPROVE,
+    QUALITY_DISPOSITIONS_READ,
 )
 
 PERMISSIONS_BY_CODE = build_permission_index(PERMISSION_CATALOGUE)

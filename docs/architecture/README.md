@@ -31,7 +31,22 @@ The Release 1 Quality Inspection capability establishes the current API and appl
 - The application service owns deterministic inspection and measurement rules but leaves transaction commit/rollback to its caller. API write routes commit successful operations and roll back failures.
 - Failed measurements create their nonconformance and quality hold within the application service's transaction boundary.
 
-The HTTP-level tests currently verify route contracts and behavior using dependency overrides and mocked service/authorization boundaries. PostgreSQL-backed integration tests for persisted transaction atomicity, concurrent access, and actual row-lock behavior remain outstanding. The initial application-schema migration has been applied to the local Portfolio database. Subsequent schema changes remain subject to migration generation, review, and explicit approval.
+### Quality disposition proposal and approval handoff
+
+The MQT quality disposition application service adds a deterministic service-layer proposal path:
+
+- It requires an active organization, an organization-scoped eligible nonconformance, an active quality hold, and a resolvable production-batch facility.
+- Proposer authorization is checked against the batch facility. Both authorized active human memberships and the active `AUTOUSER` service principal may propose when granted `quality.dispositions.propose`.
+- The service requires an active `QUALITY_DISPOSITION` policy with a published version. The configured reviewer must be a different active human membership with an active user account and facility-effective `quality.dispositions.approve` permission.
+- A proposal creates a business-object reference, pending approval request, pending human assignment, and `PENDING_APPROVAL` quality disposition. It captures a deep-copied evidence snapshot and moves the nonconformance to `DISPOSITION_PENDING`.
+- Supported proposed outcomes are `RELEASE`, `REWORK`, `SCRAP`, `RETURN_TO_SUPPLIER`, and `HOLD`.
+- The service leaves commit and rollback to its caller and does not independently approve a proposal or release a quality hold.
+
+This is currently a service-layer capability. Public proposal/decision routes, human approval/rejection processing, decision-time authorization rechecks, and the controlled quality-hold release operation are not yet implemented. The AI agent is not an approver; AutoUser is restricted to proposing.
+
+The HTTP-level tests currently verify route contracts and behavior using dependency overrides and mocked service/authorization boundaries. The quality disposition service has 24 focused unit tests. The full backend suite passed 472 tests with the PostgreSQL integration flag enabled; those database-backed tests currently cover AutoUser provisioning, not quality disposition proposal persistence or concurrency. PostgreSQL-backed integration coverage for the disposition service remains outstanding.
+
+The initial application-schema migration has been applied to the local Portfolio database. The quality disposition service implementation did not require a schema migration. Subsequent schema changes remain subject to migration generation, review, and explicit approval.
 
 ## AI design principles
 
@@ -45,6 +60,6 @@ The HTTP-level tests currently verify route contracts and behavior using depende
 
 ## Current Release 1 boundary
 
-The current implementation provides the Quality Inspection service and its authenticated, tenant- and facility-aware API foundation. Evidence retrieval, AI investigation, human disposition approval integration, deployment, and end-to-end demonstration remain subsequent Release 1 work.
+The current implementation provides the Quality Inspection service and its authenticated, tenant- and facility-aware API foundation, plus the quality disposition proposal service and pending human-approval handoff. Evidence retrieval, AI investigation, the human approval/rejection decision path, controlled quality-hold release, disposition API routes, deployment, and end-to-end demonstration remain subsequent Release 1 work.
 
 This overview will be refined as releases are implemented and deployed.

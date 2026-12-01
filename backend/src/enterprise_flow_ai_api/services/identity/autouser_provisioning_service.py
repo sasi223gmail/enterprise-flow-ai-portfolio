@@ -104,6 +104,52 @@ def _ensure_exact_role_permissions(
 
     db.flush()
 
+def _ensure_exclusive_autouser_assignment(
+    db: Session,
+    *,
+    organization_id: UUID,
+    membership_id: UUID,
+    role_id: UUID,
+) -> UserRoleAssignment:
+    """Ensure AutoUser has only its organization-level proposer assignment."""
+    assignments = db.scalars(
+        select(UserRoleAssignment)
+        .where(
+            UserRoleAssignment.organization_id == organization_id,
+            UserRoleAssignment.membership_id == membership_id,
+        )
+        .with_for_update()
+    ).all()
+
+    proposer_assignment = None
+
+    for assignment in assignments:
+        is_expected_assignment = (
+            assignment.role_id == role_id
+            and assignment.facility_id is None
+        )
+
+        if is_expected_assignment:
+            proposer_assignment = assignment
+        elif assignment.status == "ACTIVE":
+            assignment.status = "REVOKED"
+
+    if proposer_assignment is None:
+        proposer_assignment = UserRoleAssignment(
+            organization_id=organization_id,
+            membership_id=membership_id,
+            role_id=role_id,
+            facility_id=None,
+            status="ACTIVE",
+        )
+        db.add(proposer_assignment)
+    elif proposer_assignment.status != "ACTIVE":
+        proposer_assignment.status = "ACTIVE"
+
+    db.flush()
+    return proposer_assignment
+
+
 def provision_autouser_for_organization(
     db: Session,
     *,
@@ -235,16 +281,13 @@ def provision_autouser_for_organization(
     )                
     db.flush()
 
-    assignment = db.scalar(
-        select(UserRoleAssignment)
-        .where(
-            UserRoleAssignment.organization_id == organization_id,
-            UserRoleAssignment.membership_id == membership.id,
-            UserRoleAssignment.role_id == role.id,
-            UserRoleAssignment.facility_id.is_(None),
-        )
-        .with_for_update()
+    assignment = _ensure_exclusive_autouser_assignment(
+        db,
+        organization_id=organization_id,
+        membership_id=membership.id,
+        role_id=role.id,
     )
+
     if assignment is None:
         assignment = UserRoleAssignment(
             organization_id=organization_id,
@@ -266,4 +309,3 @@ def provision_autouser_for_organization(
         role_id=role.id,
         role_assignment_id=assignment.id,
     )
-

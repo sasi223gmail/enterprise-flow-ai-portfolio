@@ -1,4 +1,3 @@
-
 """Idempotent provisioning of the AutoUser identity for an organization."""
 
 from dataclasses import dataclass
@@ -56,12 +55,9 @@ def _acquire_provisioning_locks(db: Session, organization_id: UUID) -> None:
         f"enterprise-flow-ai:autouser:organization:{organization_id}",
     ):
         db.execute(
-            text(
-                "SELECT pg_advisory_xact_lock(hashtextextended(:lock_key, 0))"
-            ),
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:lock_key, 0))"),
             {"lock_key": lock_key},
         )
-
 
 
 def _ensure_exact_role_permissions(
@@ -72,9 +68,7 @@ def _ensure_exact_role_permissions(
     permissions: dict[str, Permission],
 ) -> None:
     """Ensure the dedicated AutoUser role has exactly its allowed grants."""
-    expected_permission_ids = {
-        permission.id for permission in permissions.values()
-    }
+    expected_permission_ids = {permission.id for permission in permissions.values()}
 
     existing_links = db.scalars(
         select(RolePermission)
@@ -104,6 +98,7 @@ def _ensure_exact_role_permissions(
 
     db.flush()
 
+
 def _ensure_exclusive_autouser_assignment(
     db: Session,
     *,
@@ -125,8 +120,7 @@ def _ensure_exclusive_autouser_assignment(
 
     for assignment in assignments:
         is_expected_assignment = (
-            assignment.role_id == role_id
-            and assignment.facility_id is None
+            assignment.role_id == role_id and assignment.facility_id is None
         )
 
         if is_expected_assignment:
@@ -164,9 +158,7 @@ def provision_autouser_for_organization(
     _acquire_provisioning_locks(db, organization_id)
 
     organization = db.scalar(
-        select(Organization)
-        .where(Organization.id == organization_id)
-        .with_for_update()
+        select(Organization).where(Organization.id == organization_id).with_for_update()
     )
     if organization is None or organization.status != "ACTIVE":
         raise AutoUserProvisioningError(
@@ -265,7 +257,7 @@ def provision_autouser_for_organization(
         organization_id=organization_id,
         role_id=role.id,
         permissions=permissions,
-    )                
+    )
 
     assignment = _ensure_exclusive_autouser_assignment(
         db,

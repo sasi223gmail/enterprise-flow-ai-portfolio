@@ -1,5 +1,5 @@
-
 """Tests for AutoUser provisioning safeguards."""
+
 import uuid
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -282,7 +282,6 @@ def test_provisioning_recovers_inactive_membership_role_and_assignment():
 
     db.add.assert_not_called()
     db.commit.assert_not_called()
-    
 
 
 def test_autouser_revokes_other_active_role_assignments():
@@ -433,4 +432,3 @@ def test_autouser_creates_proposer_assignment_when_missing():
     assert result.role_id == role_id
     assert result.facility_id is None
     assert result.status == "ACTIVE"
-

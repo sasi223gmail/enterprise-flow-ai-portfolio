@@ -21,6 +21,8 @@ The architecture separates business rules, application services, data access, AI
 The Release 1 Quality Inspection capability establishes the current API and application-service pattern:
 
 - Quality HTTP routes are grouped under `/api/v1/quality`.
+- Service liveness is exposed at `GET /health`; it reports API service status, name, and version without requiring PostgreSQL.
+- Database readiness is exposed at `GET /health/ready`; it uses the runtime application-role session to execute `SELECT 1`, returning HTTP 200 when available and HTTP 503 when the database query fails.
 - Request and response contracts are defined with typed Pydantic schemas.
 - Authenticated organization and membership context is resolved by the shared principal dependency; tenant identity and actor membership are not accepted from request bodies.
 - Quality authorization resolves the production batch and its facility from tenant-scoped database records before evaluating role permissions.
@@ -29,7 +31,7 @@ The Release 1 Quality Inspection capability establishes the current API and appl
 - The application service owns deterministic inspection and measurement rules but leaves transaction commit/rollback to its caller. API write routes commit successful operations and roll back failures.
 - Failed measurements create their nonconformance and quality hold within the application service's transaction boundary.
 
-The HTTP-level tests currently verify route contracts and behavior using dependency overrides and mocked service/authorization boundaries. PostgreSQL-backed integration tests for persisted transaction atomicity, concurrent access, and actual row-lock behavior remain outstanding. Application migrations have not yet been generated or applied for this implementation.
+The HTTP-level tests currently verify route contracts and behavior using dependency overrides and mocked service/authorization boundaries. PostgreSQL-backed integration tests for persisted transaction atomicity, concurrent access, and actual row-lock behavior remain outstanding. The initial application-schema migration has been applied to the local Portfolio database. Subsequent schema changes remain subject to migration generation, review, and explicit approval.
 
 ## AI design principles
 

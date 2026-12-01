@@ -123,7 +123,7 @@ def downgrade() -> None:
     )
 
     op.drop_constraint(
-        "fk_organization_memberships_service_principal_id_service_principals",
+        "fk_organization_memberships_service_principal",
         "organization_memberships",
         schema="identity",
         type_="foreignkey",

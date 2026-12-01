@@ -601,4 +601,3 @@ def test_get_quality_inspection_performs_no_writes_or_commits():
     db.commit.assert_not_called()
     db.delete.assert_not_called()
     db.execute.assert_not_called()
-

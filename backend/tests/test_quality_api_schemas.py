@@ -1,4 +1,3 @@
-
 from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import uuid4
@@ -185,4 +184,3 @@ def test_measurement_response_supports_failure_details() -> None:
 
     assert response.result_code == "FAIL"
     assert response.hold_number == "QH-001"
-

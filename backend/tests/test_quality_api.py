@@ -1,4 +1,3 @@
-
 """HTTP-level tests for the Quality inspection API."""
 
 from datetime import UTC, datetime
@@ -127,10 +126,7 @@ def test_start_inspection_returns_created_and_uses_principal_context(
     service_kwargs = start.call_args.kwargs
     assert service_kwargs["organization_id"] == principal.organization.id
     assert service_kwargs["production_batch_reference_id"] == batch_id
-    assert (
-        service_kwargs["sampled_by_membership_id"]
-        == principal.membership.id
-    )
+    assert service_kwargs["sampled_by_membership_id"] == principal.membership.id
 
     db.commit.assert_called_once()
     db.rollback.assert_not_called()
@@ -180,9 +176,7 @@ def test_start_inspection_maps_service_not_found_to_404(
         quality_api,
         "start_quality_inspection",
         Mock(
-            side_effect=QualityInspectionNotFoundError(
-                "Inspection plan was not found."
-            )
+            side_effect=QualityInspectionNotFoundError("Inspection plan was not found.")
         ),
     )
 
@@ -258,10 +252,7 @@ def test_measurement_returns_created_and_records_failure_details(
         == principal.membership.id
     )
     assert service_kwargs["failure_reason_code"] == "PRODUCT_MISMATCH"
-    assert (
-        service_kwargs["failure_description"]
-        == "Incorrect product specification."
-    )
+    assert service_kwargs["failure_description"] == "Incorrect product specification."
     assert service_kwargs["measurement"].numeric_value == Decimal("7.25")
 
     db.commit.assert_called_once()
@@ -405,9 +396,7 @@ def test_read_inspection_returns_detail_and_uses_no_locks(
     monkeypatch.setattr(quality_api, "authorize_quality_inspection", authorize)
     monkeypatch.setattr(quality_api, "get_quality_inspection", get_detail)
 
-    response = client.get(
-        f"/api/v1/quality/inspections/{inspection_id}"
-    )
+    response = client.get(f"/api/v1/quality/inspections/{inspection_id}")
 
     assert response.status_code == 200
     body = response.json()
@@ -453,18 +442,14 @@ def test_read_inspection_maps_service_not_found_to_404(
         ),
     )
 
-    response = client.get(
-        f"/api/v1/quality/inspections/{uuid4()}"
-    )
+    response = client.get(f"/api/v1/quality/inspections/{uuid4()}")
 
     assert response.status_code == 404
     db.rollback.assert_called_once()
 
 
 def test_unauthenticated_request_returns_401(unauthenticated_client):
-    response = unauthenticated_client.get(
-        f"/api/v1/quality/inspections/{uuid4()}"
-    )
+    response = unauthenticated_client.get(f"/api/v1/quality/inspections/{uuid4()}")
 
     assert response.status_code == 401
 
@@ -504,4 +489,3 @@ def test_unsafe_request_rejects_invalid_csrf_token(
 
     assert response.status_code == 403
     assert response.json()["detail"] == "CSRF validation failed."
-

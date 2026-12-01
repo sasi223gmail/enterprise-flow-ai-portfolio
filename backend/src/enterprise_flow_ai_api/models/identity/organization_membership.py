@@ -22,6 +22,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from enterprise_flow_ai_api.db.session import Base
 
 if TYPE_CHECKING:
+    from enterprise_flow_ai_api.models.identity.service_principal import (
+        ServicePrincipal,
+    )
     from enterprise_flow_ai_api.models.identity.user import User
     from enterprise_flow_ai_api.models.identity.user_role_assignment import (
         UserRoleAssignment,
@@ -30,11 +33,16 @@ if TYPE_CHECKING:
 
 
 class OrganizationMembership(Base):
-    """Connects a global user to a customer organization."""
+    """Connects one human or service identity to a customer organization."""
 
     __tablename__ = "organization_memberships"
     __table_args__ = (
         UniqueConstraint("organization_id", "id"),
+        CheckConstraint(
+            "(user_id IS NOT NULL AND service_principal_id IS NULL) OR "
+            "(user_id IS NULL AND service_principal_id IS NOT NULL)",
+            name="membership_identity_exactly_one",
+        ),
         Index(
             "uq_organization_memberships_active_user_org",
             "user_id",
@@ -42,22 +50,38 @@ class OrganizationMembership(Base):
             unique=True,
             postgresql_where=text("status = 'ACTIVE'"),
         ),
+        Index(
+            "uq_organization_memberships_active_service_principal_org",
+            "service_principal_id",
+            "organization_id",
+            unique=True,
+            postgresql_where=text(
+                "status = 'ACTIVE' AND service_principal_id IS NOT NULL"
+            ),
+        ),
         CheckConstraint(
             "status IN ('ACTIVE', 'INACTIVE')",
             name="status",
         ),
         {"schema": "identity"},
     )
+
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
         primary_key=True,
         default=uuid.uuid4,
     )
 
-    user_id: Mapped[uuid.UUID] = mapped_column(
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("identity.users.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
+    )
+
+    service_principal_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("identity.service_principals.id", ondelete="RESTRICT"),
+        nullable=True,
     )
 
     organization_id: Mapped[uuid.UUID] = mapped_column(
@@ -86,7 +110,13 @@ class OrganizationMembership(Base):
         onupdate=func.now(),
     )
 
-    user: Mapped[User] = relationship(back_populates="memberships")
+    user: Mapped[User | None] = relationship(
+        back_populates="memberships",
+    )
+
+    service_principal: Mapped[ServicePrincipal | None] = relationship(
+        back_populates="memberships",
+    )
 
     organization: Mapped[Organization] = relationship(
         back_populates="memberships",

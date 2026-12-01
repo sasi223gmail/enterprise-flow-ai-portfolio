@@ -1,4 +1,3 @@
-
 """Quality inspection API routes."""
 
 from typing import Annotated
@@ -200,12 +199,8 @@ def read_quality_inspection(
 
         return QualityInspectionDetailResponse(
             inspection_id=inspection.id,
-            production_batch_reference_id=(
-                inspection.production_batch_reference_id
-            ),
-            inspection_plan_reference_id=(
-                inspection.inspection_plan_reference_id
-            ),
+            production_batch_reference_id=(inspection.production_batch_reference_id),
+            inspection_plan_reference_id=(inspection.inspection_plan_reference_id),
             sample_sequence=inspection.sample_sequence,
             sample_identifier=inspection.sample_identifier,
             status=inspection.status,
@@ -225,9 +220,7 @@ def read_quality_inspection(
                     unit_of_measure_code=item.unit_of_measure_code,
                     result_code=item.result_code,
                     measured_at=item.measured_at,
-                    measured_by_membership_id=(
-                        item.measured_by_membership_id
-                    ),
+                    measured_by_membership_id=(item.measured_by_membership_id),
                 )
                 for item in detail.measurements
             ],
@@ -241,4 +234,3 @@ def read_quality_inspection(
     except Exception:
         db.rollback()
         raise
-

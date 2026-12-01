@@ -44,6 +44,7 @@ class QualityInspectionNotFoundError(QualityInspectionError):
 class QualityInspectionConflictError(QualityInspectionError):
     """A quality inspection business rule prevents the operation."""
 
+
 @dataclass(frozen=True, slots=True)
 class StartedQualityInspection:
     inspection_id: uuid.UUID
@@ -60,10 +61,12 @@ class RecordedInspectionMeasurement:
     nonconformance_number: str | None = None
     hold_number: str | None = None
 
+
 @dataclass(frozen=True, slots=True)
 class QualityInspectionDetail:
     inspection: QualityInspection
     measurements: tuple[InspectionMeasurement, ...]
+
 
 @dataclass(frozen=True, slots=True)
 class MeasurementInput:
@@ -75,6 +78,7 @@ class MeasurementInput:
     tester_passed: bool | None = None
     unit_of_measure_code: str | None = None
     source_snapshot: dict[str, Any] | None = None
+
 
 NONCONFORMANCE_REASON_CODES = frozenset(
     {
@@ -128,7 +132,9 @@ def _active_membership(
     )
 
     if membership is None:
-        raise QualityInspectionConflictError("An active organization membership is required.")
+        raise QualityInspectionConflictError(
+            "An active organization membership is required."
+        )
 
     return membership
 
@@ -229,16 +235,22 @@ def _normalize_requirements(
         criteria = item.get("acceptance_criteria")
 
         if not isinstance(code, str) or not code.strip() or len(code) > 100:
-            raise QualityInspectionConflictError("Invalid requirement measurement_code.")
+            raise QualityInspectionConflictError(
+                "Invalid requirement measurement_code."
+            )
 
         if code in seen:
             raise QualityInspectionConflictError(f"Duplicate measurement code: {code}.")
 
         if not isinstance(name, str) or not name.strip() or len(name) > 255:
-            raise QualityInspectionConflictError(f"Invalid measurement name for {code}.")
+            raise QualityInspectionConflictError(
+                f"Invalid measurement name for {code}."
+            )
 
         if scope not in {"INTERNAL", "CUSTOMER"}:
-            raise QualityInspectionConflictError(f"Invalid requirement scope for {code}.")
+            raise QualityInspectionConflictError(
+                f"Invalid requirement scope for {code}."
+            )
 
         expected_scope = "INTERNAL" if require_internal else "CUSTOMER"
 
@@ -249,7 +261,9 @@ def _normalize_requirements(
             )
 
         if not isinstance(criteria, dict):
-            raise QualityInspectionConflictError(f"Missing acceptance criteria for {code}.")
+            raise QualityInspectionConflictError(
+                f"Missing acceptance criteria for {code}."
+            )
 
         criteria_type = criteria.get("type")
 
@@ -268,10 +282,14 @@ def _normalize_requirements(
                 )
 
             if minimum > maximum:
-                raise QualityInspectionConflictError(f"Minimum exceeds maximum for {code}.")
+                raise QualityInspectionConflictError(
+                    f"Minimum exceeds maximum for {code}."
+                )
 
             if not isinstance(criteria.get("inclusive", True), bool):
-                raise QualityInspectionConflictError(f"Invalid inclusive flag for {code}.")
+                raise QualityInspectionConflictError(
+                    f"Invalid inclusive flag for {code}."
+                )
 
         elif criteria_type == "ALLOWED_TEXT_VALUES":
             values = criteria.get("allowed_values")
@@ -284,7 +302,9 @@ def _normalize_requirements(
                     for value in values
                 )
             ):
-                raise QualityInspectionConflictError(f"Invalid allowed text values for {code}.")
+                raise QualityInspectionConflictError(
+                    f"Invalid allowed text values for {code}."
+                )
 
             if len(values) != len(set(values)):
                 raise QualityInspectionConflictError(
@@ -488,7 +508,9 @@ def start_quality_inspection(
     _require_aware(now, "sampled_at")
 
     if sample_identifier is not None and len(sample_identifier) > 100:
-        raise QualityInspectionConflictError("sample_identifier exceeds 100 characters.")
+        raise QualityInspectionConflictError(
+            "sample_identifier exceeds 100 characters."
+        )
 
     _active_membership(
         db,
@@ -523,7 +545,9 @@ def start_quality_inspection(
         raise QualityInspectionConflictError("The inspection plan is not active.")
 
     if plan.effective_from is not None and now.date() < plan.effective_from:
-        raise QualityInspectionConflictError("The inspection plan is not yet effective.")
+        raise QualityInspectionConflictError(
+            "The inspection plan is not yet effective."
+        )
 
     if plan.effective_to is not None and now.date() > plan.effective_to:
         raise QualityInspectionConflictError("The inspection plan has expired.")
@@ -620,12 +644,16 @@ def _evaluate_measurement(
             measurement.unit_of_measure_code is not None
             and len(measurement.unit_of_measure_code) > 20
         ):
-            raise QualityInspectionConflictError("Unit of measure exceeds 20 characters.")
+            raise QualityInspectionConflictError(
+                "Unit of measure exceeds 20 characters."
+            )
 
         try:
             value = Decimal(str(measurement.numeric_value))
         except (InvalidOperation, ValueError) as exc:
-            raise QualityInspectionConflictError("Invalid numeric measurement.") from exc
+            raise QualityInspectionConflictError(
+                "Invalid numeric measurement."
+            ) from exc
 
         if not value.is_finite():
             raise QualityInspectionConflictError("Numeric measurement must be finite.")
@@ -673,7 +701,9 @@ def _evaluate_measurement(
             raise QualityInspectionConflictError("This test requires a text result.")
 
         if len(measurement.text_value) > 500:
-            raise QualityInspectionConflictError("Text measurement exceeds 500 characters.")
+            raise QualityInspectionConflictError(
+                "Text measurement exceeds 500 characters."
+            )
 
         allowed = criteria["allowed_values"]
         passed = measurement.text_value in allowed
@@ -726,7 +756,9 @@ def record_inspection_measurement(
     if measurement.source_snapshot is not None and not isinstance(
         measurement.source_snapshot, dict
     ):
-        raise QualityInspectionConflictError("Measurement source_snapshot must be an object.")
+        raise QualityInspectionConflictError(
+            "Measurement source_snapshot must be an object."
+        )
 
     if failure_description is not None and (
         not isinstance(failure_description, str)
@@ -980,6 +1012,7 @@ def record_inspection_measurement(
         inspection_status=inspection.status,
     )
 
+
 def get_quality_inspection(
     db: Session,
     *,
@@ -995,9 +1028,7 @@ def get_quality_inspection(
     )
 
     if inspection is None:
-        raise QualityInspectionNotFoundError(
-            "Quality inspection was not found."
-        )
+        raise QualityInspectionNotFoundError("Quality inspection was not found.")
 
     measurements = tuple(
         db.scalars(

@@ -136,7 +136,7 @@ def authorize_production_batch(
         ProductionBatchReference.id == batch_id,
         ProductionBatchReference.organization_id == principal.organization.id,
     )
-    
+
     if lock:
         statement = statement.with_for_update()
 
@@ -156,7 +156,6 @@ def authorize_production_batch(
     )
 
     return batch
-
 
 
 def authorize_quality_inspection(

@@ -1,4 +1,3 @@
-
 """Pydantic schemas for Quality API requests and responses."""
 
 from datetime import datetime
@@ -30,9 +29,7 @@ class QualityInspectionStartRequest(BaseModel):
     @field_validator("sampled_at")
     @classmethod
     def validate_sampled_at(cls, value: datetime | None) -> datetime | None:
-        if value is not None and (
-            value.tzinfo is None or value.utcoffset() is None
-        ):
+        if value is not None and (value.tzinfo is None or value.utcoffset() is None):
             raise ValueError("sampled_at must be timezone-aware.")
         return value
 
@@ -105,8 +102,7 @@ class InspectionMeasurementRequest(BaseModel):
 
         if supplied != 1:
             raise ValueError(
-                "Supply exactly one of numeric_value, text_value, "
-                "or tester_passed."
+                "Supply exactly one of numeric_value, text_value, or tester_passed."
             )
 
         if self.numeric_value is not None and not self.numeric_value.is_finite():
@@ -136,6 +132,7 @@ class InspectionMeasurementRecordedResponse(BaseModel):
     inspection_status: Literal["IN_PROGRESS", "PASSED", "FAILED"]
     nonconformance_number: str | None = None
     hold_number: str | None = None
+
 
 class QualityInspectionMeasurementDetailResponse(BaseModel):
     """One recorded measurement in an inspection detail response."""

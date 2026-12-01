@@ -260,26 +260,12 @@ def provision_autouser_for_organization(
         role.status = "ACTIVE"
         db.flush()
 
-    """for permission in permissions.values():
-        role_permission = db.get(
-            RolePermission,
-            (role.id, permission.id),
-        )
-        if role_permission is None:
-            db.add(
-                RolePermission(
-                    organization_id=organization_id,
-                    role_id=role.id,
-                    permission_id=permission.id,
-                )
-            )"""
     _ensure_exact_role_permissions(
         db,
         organization_id=organization_id,
         role_id=role.id,
         permissions=permissions,
     )                
-    db.flush()
 
     assignment = _ensure_exclusive_autouser_assignment(
         db,
@@ -287,20 +273,6 @@ def provision_autouser_for_organization(
         membership_id=membership.id,
         role_id=role.id,
     )
-
-    if assignment is None:
-        assignment = UserRoleAssignment(
-            organization_id=organization_id,
-            membership_id=membership.id,
-            role_id=role.id,
-            facility_id=None,
-            status="ACTIVE",
-        )
-        db.add(assignment)
-        db.flush()
-    elif assignment.status != "ACTIVE":
-        assignment.status = "ACTIVE"
-        db.flush()
 
     return AutoUserProvisioningResult(
         service_principal_id=service_principal.id,

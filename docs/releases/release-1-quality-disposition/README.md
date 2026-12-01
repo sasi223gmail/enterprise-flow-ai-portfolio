@@ -74,19 +74,27 @@ Authorization is tenant-scoped and facility-aware. The API resolves a production
 
 Successful write routes commit the caller-owned transaction. Service errors are translated to HTTP 404 or 409 responses, while authorization and request validation use the corresponding HTTP status responses. Failed measurement processing remains within the application service's atomic nonconformance and quality-hold transaction.
 
+### API health and readiness
+
+The FastAPI application exposes two operational endpoints:
+
+- `GET /health` — reports API process liveness and returns the service name and version. It does not depend on PostgreSQL.
+- `GET /health/ready` — obtains a session through the runtime application database role and executes `SELECT 1`. It returns HTTP 200 when PostgreSQL is reachable and HTTP 503 with a generic error when the database query fails.
+
+The readiness endpoint confirms basic database connectivity and query execution; it is not a substitute for migration-state validation or checks of every downstream dependency.
+
 ### Verification status
 
-Developer-reported local verification after Stage 4.20.2.4:
+Developer verification for the current backend foundation:
 
-- 11 Quality API HTTP-level tests passed.
-- 426 tests passed in the full backend suite.
-- Ruff checks passed.
-- Python compilation checks passed.
-- `git diff --check` passed for the router-test changes except for a reported extra blank line at end of `test_quality_api.py`; this is a cosmetic cleanup item.
+- 429 tests passed in the full backend pytest suite.
+- All Ruff checks passed.
+- Three focused health-endpoint tests passed, covering liveness, successful database readiness, and the HTTP 503 response when the database is unavailable.
+- Live local requests to both `/health` and `/health/ready` returned HTTP 200 while the Portfolio PostgreSQL service was running.
+- The initial application-schema migration was applied successfully to the local Portfolio database: eight application schemas and 58 application tables were verified.
+- Runtime and migration database-role connection and permission checks passed.
 
-The API tests cover successful start, measurement recording, and inspection reads; principal-derived tenant and membership context; tenant-safe missing-resource responses; permission denial; service error mapping; client-supplied result-code rejection; read-without-lock behavior; authentication; CSRF validation; and write transaction commit/rollback behavior.
-
-These HTTP-level tests use dependency overrides and mocked application-service/authorization boundaries. PostgreSQL-backed transaction, row-lock, and atomic persistence behavior has not yet been verified by dedicated database integration tests. The Portfolio database has not had application migrations generated or applied as part of this stage.
+The HTTP-level tests use dependency overrides and mocked database sessions for health endpoint behavior. The live readiness request separately verified an actual PostgreSQL connection and `SELECT 1` through the runtime application role. PostgreSQL-backed transaction, row-lock, and atomic persistence behavior for Quality Inspection remains outstanding.
 
 ## Remaining Release 1 work
 

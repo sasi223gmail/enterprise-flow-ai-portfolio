@@ -1,0 +1,34 @@
+name: enterprise-flow-ai-portfolio
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: enterprise-flow-ai-portfolio-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: enterpriseflow_portfolio_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${EF_PORTFOLIO_POSTGRES_ADMIN_PASSWORD:?Set admin password in .env}
+      EF_MIGRATION_PASSWORD: ${EF_MIGRATION_PASSWORD:?Set migration password in .env}
+      EF_APP_PASSWORD: ${EF_APP_PASSWORD:?Set application password in .env}
+
+    ports:
+      - "127.0.0.1:5433:5432"
+
+    volumes:
+      - portfolio_postgres_data:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U postgres -d enterpriseflow_portfolio_db
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  portfolio_postgres_data:
+    name: enterprise_flow_ai_portfolio_postgres_data

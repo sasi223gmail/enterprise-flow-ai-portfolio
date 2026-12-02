@@ -1,7 +1,7 @@
 # MQT Sample Investigation — Engineering Design
 
 **Document type:** Private engineering reference  
-**Status:** Stage 7.1 Sample Number generation is implemented and pushed; Sample Investigation retrieval remains proposed. No database migration was required for Stage 7.1.  
+**Status:** Stage 7.1 Sample Number generation and Stage 7.2 Sample Investigation service/API are implemented and pushed. The authenticated read endpoint is available; frontend integration, LLM tools, RAG, and end-to-end demonstration remain future work. No database migration was required for Stages 7.1–7.2.  
 **Scope:** MQT Sample identity, investigation retrieval, and API contract for the Quality Team Assistant
 
 ## 1. Objective
@@ -27,7 +27,7 @@ The current MQT implementation already models one physical sample as a `QualityI
 - Measurements and the inspection requirement snapshots preserve the recorded result and acceptance criteria used at the time.
 - The existing inspection detail endpoint accepts an internal UUID. It is not a Sample Number lookup endpoint.
 
-The current start-inspection service creates a `QUALITY_INSPECTION` business-object reference whose external record ID is currently the inspection UUID string. The business-facing identifier therefore needs to be established before chatbot or frontend lookup can be considered complete.
+The start-inspection service now creates a `QUALITY_INSPECTION` business-object reference whose external record ID is the generated Sample Number. The authenticated investigation endpoint resolves this business identifier within the caller's organization.
 
 ## 3. Recommended identity decision
 
@@ -74,7 +74,9 @@ Do not describe a newly created inspection as a retest of the same physical samp
 
 ## 5. Investigation retrieval contract
 
-Create an application service that accepts the authenticated organization ID and a Sample Number. It must resolve the Sample Number through the tenant-scoped `BusinessObjectReference`, then load the associated `QualityInspection` and related records.
+**Implemented in Stage 7.2.1:** `get_quality_sample_investigation()` accepts the authenticated organization ID and Sample Number. It resolves the Sample Number through the tenant-scoped `BusinessObjectReference`, then loads the associated `QualityInspection` and related records. The read-only aggregate includes sample, batch, product, facility, inspection plan and frozen snapshots, ordered measurements, nonconformance, quality hold, dispositions, approval requests/assignments, and explicit evidence gaps. The service does not commit or roll back.
+
+The initial COA evidence gap is explicit because no verified COA model/source is currently available; the service does not fabricate COA content.
 
 The investigation aggregate should include, when present:
 
@@ -116,9 +118,9 @@ The initial aggregate must not invent COA content. COA retrieval is a separate c
 
 ## 6. API contract
 
-Add tenant- and facility-authorized routes under the existing Quality router:
+**Implemented in Stage 7.2.2** (`5430e7a`): `GET /api/v1/quality/samples/{sample_number}/investigation` returns the investigation aggregate for one Sample Number. The route resolves and authorizes the sample through `authorize_quality_sample()`, requiring `quality.inspections.read` at the production batch's facility, then calls the investigation service using the authenticated organization context. Unknown and cross-organization Sample Numbers return the same not-found response. The route is read-only and does not commit on success; it rolls back on authorization or service errors.
 
-- `GET /api/v1/quality/samples/{sample_number}/investigation` — returns the investigation aggregate for one Sample Number.
+An optional browse/filter endpoint remains future work.
 - Optionally add `GET /api/v1/quality/samples?batch_number=...&status=...` later for browse/filter workflows. Do not add broad search filters until their authorization and pagination semantics are specified.
 
 The path parameter is the business-facing Sample Number, never a database UUID. The response may contain internal UUIDs only where the authenticated frontend needs them for existing workflow actions; the chatbot's user-facing text must use Sample Number, Batch Number, Nonconformance Number, and Hold Number.
@@ -158,7 +160,9 @@ Disposition proposal and decision remain on the existing controlled workflow. Hu
 
 ## 8. Testing requirements
 
-Add unit and PostgreSQL integration coverage for:
+Implemented and verified coverage includes generated Sample Number and uniqueness behavior, tenant-scoped service lookup, complete investigation evidence aggregation, unknown sample handling, no-nonconformance cases, read-only service behavior, and HTTP response mapping/authorization/error handling for the investigation endpoint.
+
+Continue extending PostgreSQL integration coverage for:
 
 1. Generated Sample Number is stable, readable, and derived from batch number plus sample sequence.
 2. Sample Number uniqueness across samples in the same organization.
@@ -171,14 +175,14 @@ Add unit and PostgreSQL integration coverage for:
 9. Missing COA/document evidence is represented as unavailable, not hallucinated.
 10. API error paths roll back and successful reads do not mutate records.
 
-Run focused tests, the full test suite with PostgreSQL integration enabled, Ruff lint, Ruff format check, and Alembic head verification. No migration is expected for the recommended identifier approach; if implementation reveals a necessary schema change, stop and request explicit approval before creating or applying it.
+Stage 7.2.2 verification after commit `5430e7a`: **510 tests passed** with PostgreSQL integration enabled; Ruff passed; all 140 Python files passed formatting checks; Alembic reported the single head `9b7d4e2c1a60`. No migration was required. No migration is expected for the recommended identifier approach; if implementation reveals a necessary schema change, stop and request explicit approval before creating or applying it.
 
 ## 9. Implementation sequence
 
 1. [x] Implement generated Sample Number in the existing inspection creation service and return it from the start-inspection API response.
-2. Add a typed Sample investigation service and response schemas.
-3. Add the authorized Sample Number investigation endpoint and integration tests.
-4. Verify whether COA data exists in the current repository; document the source/model gap rather than inventing one.
+2. [x] Add a typed Sample investigation service and response schemas.
+3. [x] Add the authorized Sample Number investigation endpoint and API tests.
+4. [x] Verify COA availability; record it as an evidence gap because no verified COA model/source is currently available.
 5. Add frontend screens that consume the same APIs.
 6. Add the LLM gateway and typed tool orchestration.
 7. Add document ingestion/RAG, grounded citations, evaluation, guardrails, and observability.

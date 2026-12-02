@@ -1,6 +1,7 @@
 """Identity schema SQLAlchemy models."""
 
 from .application_session import ApplicationSession
+from .employee_profile import EmployeeProfile
 from .oidc_login_transaction import OIDCLoginTransaction
 from .organization_membership import OrganizationMembership
 from .permission import Permission
@@ -13,6 +14,7 @@ from .user_role_assignment import UserRoleAssignment
 
 __all__ = [
     "ApplicationSession",
+    "EmployeeProfile",
     "OIDCLoginTransaction",
     "OrganizationMembership",
     "Permission",

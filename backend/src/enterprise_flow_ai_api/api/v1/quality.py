@@ -6,6 +6,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from enterprise_flow_ai_api.ai.exceptions import (
+    AIConfigurationError,
+    AIError,
+    AITimeoutError,
+)
+from enterprise_flow_ai_api.ai.factory import create_ai_gateway
 from enterprise_flow_ai_api.api.dependencies import (
     AuthenticatedPrincipal,
     authorize_nonconformance,
@@ -25,6 +31,7 @@ from enterprise_flow_ai_api.api.schemas.quality import (
     QualityInspectionMeasurementDetailResponse,
     QualityInspectionStartedResponse,
     QualityInspectionStartRequest,
+    QualitySampleAISummaryResponse,
     QualitySampleInvestigationApprovalAssignmentResponse,
     QualitySampleInvestigationApprovalRequestResponse,
     QualitySampleInvestigationBatchResponse,
@@ -39,6 +46,9 @@ from enterprise_flow_ai_api.api.schemas.quality import (
     QualitySampleInvestigationSampleResponse,
 )
 from enterprise_flow_ai_api.db.session import get_db
+from enterprise_flow_ai_api.services.mqt.quality_ai_summary_service import (
+    generate_quality_sample_summary,
+)
 from enterprise_flow_ai_api.services.mqt.quality_disposition_service import (
     QualityDispositionAuthorizationError,
     QualityDispositionConflictError,
@@ -540,3 +550,77 @@ def decide_quality_disposition_route(
         nonconformance_status=result.nonconformance_status,
         quality_hold_released=result.quality_hold_released,
     )
+
+
+@router.post(
+    "/samples/{sample_number}/ai-summary",
+    response_model=QualitySampleAISummaryResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def create_quality_sample_ai_summary(
+    sample_number: str,
+    db: DatabaseSession,
+    principal: CurrentPrincipal,
+) -> QualitySampleAISummaryResponse:
+    """Generate an AI summary for an authorized quality sample."""
+
+    try:
+        # Resolve the sample and enforce its production-batch facility scope.
+        authorize_quality_sample(
+            db,
+            principal=principal,
+            sample_number=sample_number,
+            permission_code="quality.inspections.read",
+        )
+
+        # Retrieve evidence from the server, never from the client.
+        investigation = get_quality_sample_investigation(
+            db,
+            organization_id=principal.organization.id,
+            sample_number=sample_number,
+        )
+
+        gateway = create_ai_gateway()
+        result = await generate_quality_sample_summary(
+            investigation,
+            gateway,
+        )
+
+        return QualitySampleAISummaryResponse(
+            sample_number=sample_number,
+            summary=result.text,
+            provider=result.provider,
+            model=result.model,
+        )
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except QualityInspectionError as exc:
+        _raise_service_error(db, exc)
+
+    except AITimeoutError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail="The AI quality summary request timed out.",
+        ) from exc
+
+    except AIConfigurationError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The AI quality summary service is not configured.",
+        ) from exc
+
+    except AIError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The AI quality summary could not be generated.",
+        ) from exc
+
+    except Exception:
+        db.rollback()
+        raise

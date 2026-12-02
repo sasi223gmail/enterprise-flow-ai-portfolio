@@ -2,9 +2,11 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { getSession, type AuthenticatedSession } from './api/session'
 import {
+  generateSampleAISummary,
   getSampleInvestigation,
   QualityApiError,
 } from './api/quality'
+import type { QualitySampleAISummary } from './api/quality'
 import type {
   QualitySampleInvestigation,
   InspectionStatus,
@@ -334,6 +336,10 @@ function App() {
   const [session, setSession] = useState<AuthenticatedSession | null>(null)
   const [sessionLoading, setSessionLoading] = useState(true)
   const [sessionError, setSessionError] = useState('')
+  const [aiSummary, setAiSummary] =
+  useState<QualitySampleAISummary | null>(null)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiError, setAiError] = useState('')
 
   useEffect(() => {
     let active = true
@@ -372,6 +378,8 @@ function App() {
     setLoading(true)
     setError('')
     setInvestigation(null)
+    setAiSummary(null)
+    setAiError('')
 
     try {
       const result = await getSampleInvestigation(sampleNumber)
@@ -481,6 +489,50 @@ function App() {
           </div>
         )}
 
+	        {investigation && (
+          <section className="panel ai-summary-panel">
+            <div className="section-heading">
+              <div>
+                <h2>AI Quality Investigation Summary</h2>
+                <p>
+                  Evidence-grounded analysis for human quality review.
+                  AI cannot approve dispositions or release quality holds.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="ai-summary-button"
+              onClick={handleGenerateAISummary}
+              disabled={aiLoading}
+            >
+              {aiLoading ? 'Generating summary…' : 'Generate AI quality summary'}
+            </button>
+
+            {aiError && (
+              <div className="alert alert-error" role="alert">
+                {aiError}
+              </div>
+            )}
+
+            {aiLoading && (
+              <div className="loading-panel" role="status">
+                <span className="spinner" />
+                Gemini is analyzing authorized investigation evidence…
+              </div>
+            )}
+
+            {aiSummary && (
+              <div className="ai-summary-result">
+                <div className="ai-summary-meta">
+                  Provider: {aiSummary.provider} · Model: {aiSummary.model}
+                </div>
+                <pre>{aiSummary.summary}</pre>
+              </div>
+            )}
+          </section>
+        )}
         {investigation && <InvestigationView data={investigation} />}
       </main>
 
@@ -490,6 +542,25 @@ function App() {
       </footer>
     </div>
   )
+
+  async function handleGenerateAISummary() {
+    setAiLoading(true)
+    setAiError('')
+    setAiSummary(null)
+
+    try {
+      const result = await generateSampleAISummary(sampleNumber)
+      setAiSummary(result)
+    } catch (err) {
+      setAiError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to generate the AI quality summary.',
+      )
+    } finally {
+      setAiLoading(false)
+    }
+   }
 }
 
 export default App

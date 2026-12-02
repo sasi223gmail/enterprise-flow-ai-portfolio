@@ -56,9 +56,7 @@ class GeminiAdapter:
             )
 
         except TimeoutError as exc:
-            raise AITimeoutError(
-                "The AI provider request timed out."
-            ) from exc
+            raise AITimeoutError("The AI provider request timed out.") from exc
 
         except errors.APIError as exc:
             raise AIProviderError(
@@ -74,6 +72,4 @@ class GeminiAdapter:
             raise
 
         except Exception as exc:
-            raise AIProviderError(
-                "An unexpected AI provider error occurred."
-            ) from exc
+            raise AIProviderError("An unexpected AI provider error occurred.") from exc

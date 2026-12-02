@@ -616,3 +616,47 @@ td small {
     font-size: 9px;
   }
 }
+
+.ai-summary-panel {
+  border-color: #b9d5f0;
+}
+
+.ai-summary-button {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 7px;
+  background: #176fc2;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ai-summary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ai-summary-result {
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid #e1e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.ai-summary-meta {
+  margin-bottom: 12px;
+  color: #60768d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ai-summary-result pre {
+  margin: 0;
+  color: #30465d;
+  font: 13px/1.75 inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

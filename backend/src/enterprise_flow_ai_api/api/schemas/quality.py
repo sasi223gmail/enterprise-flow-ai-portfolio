@@ -352,3 +352,14 @@ class QualitySampleInvestigationResponse(BaseModel):
     approval_requests: list[QualitySampleInvestigationApprovalRequestResponse]
     approval_assignments: list[QualitySampleInvestigationApprovalAssignmentResponse]
     evidence_gaps: list[str]
+
+
+class QualitySampleAISummaryResponse(BaseModel):
+    """AI-generated, read-only quality investigation summary."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sample_number: str
+    summary: str
+    provider: str
+    model: str

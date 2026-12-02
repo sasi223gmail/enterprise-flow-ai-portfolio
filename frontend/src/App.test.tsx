@@ -3,14 +3,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import App from './App'
 import {
+  generateSampleAISummary,
   getSampleInvestigation,
   QualityApiError,
 } from './api/quality'
+import type { QualitySampleAISummary } from './api/quality'
 import type { QualitySampleInvestigation } from './types/quality'
 import { getSession } from './api/session'
 
 vi.mock('./api/quality', () => ({
   getSampleInvestigation: vi.fn(),
+  generateSampleAISummary: vi.fn(),
   QualityApiError: class QualityApiError extends Error {
     public readonly status: number
 
@@ -27,10 +30,14 @@ vi.mock('./api/session', () => ({
 }))
 
 const mockedGetSession = vi.mocked(getSession)
+const mockedGetSampleInvestigation = vi.mocked(getSampleInvestigation)
+const mockedGenerateSampleAISummary = vi.mocked(generateSampleAISummary)
+
+const sampleNumber = 'SMP-BAT-2026-000125-001'
 
 const sampleInvestigation: QualitySampleInvestigation = {
   sample: {
-    sample_number: 'SMP-BAT-2026-000125-001',
+    sample_number: sampleNumber,
     sample_identifier: 'LIMS-001',
     sample_sequence: 1,
     status: 'FAILED',
@@ -148,7 +155,13 @@ const sampleInvestigation: QualitySampleInvestigation = {
   ],
 }
 
-const mockedGetSampleInvestigation = vi.mocked(getSampleInvestigation)
+const aiSummaryResponse: QualitySampleAISummary = {
+  sample_number: sampleNumber,
+  summary:
+    'The sample failed the customer color requirement. The viscosity measurement passed. The associated batch is on an active quality hold. Rework is proposed and awaiting approval.',
+  provider: 'gemini',
+  model: 'gemini-3.5-flash-lite',
+}
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -180,7 +193,7 @@ describe('Sample Investigation screen', () => {
     render(<App />)
 
     fireEvent.change(screen.getByLabelText('Sample Number'), {
-      target: { value: 'SMP-BAT-2026-000125-001' },
+      target: { value: sampleNumber },
     })
 
     fireEvent.click(
@@ -191,7 +204,9 @@ describe('Sample Investigation screen', () => {
       await screen.findByText('BAT-2026-000125'),
     ).toBeInTheDocument()
 
-    expect(screen.getByText('Industrial Product (PROD-001)')).toBeInTheDocument()
+    expect(
+      screen.getByText('Industrial Product (PROD-001)'),
+    ).toBeInTheDocument()
     expect(screen.getByText('Chicago Manufacturing')).toBeInTheDocument()
     expect(screen.getByText('Viscosity')).toBeInTheDocument()
     expect(screen.getByText('Color')).toBeInTheDocument()
@@ -203,8 +218,73 @@ describe('Sample Investigation screen', () => {
       screen.getByText(/Certificate of Analysis \(COA\)/),
     ).toBeInTheDocument()
 
-    expect(mockedGetSampleInvestigation).toHaveBeenCalledWith(
-      'SMP-BAT-2026-000125-001',
+    expect(mockedGetSampleInvestigation).toHaveBeenCalledWith(sampleNumber)
+  })
+
+  it('generates and displays the AI quality summary', async () => {
+    mockedGetSampleInvestigation.mockResolvedValue(sampleInvestigation)
+    mockedGenerateSampleAISummary.mockResolvedValue(aiSummaryResponse)
+
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Sample Number'), {
+      target: { value: sampleNumber },
+    })
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Investigate sample' }),
+    )
+
+    expect(
+      await screen.findByText('BAT-2026-000125'),
+    ).toBeInTheDocument()
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Generate AI quality summary',
+      }),
+    )
+
+    expect(
+      await screen.findByText(aiSummaryResponse.summary),
+    ).toBeInTheDocument()
+
+    expect(screen.getByText(/Provider: gemini/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/Model: gemini-3.5-flash-lite/),
+    ).toBeInTheDocument()
+
+    expect(mockedGenerateSampleAISummary).toHaveBeenCalledWith(sampleNumber)
+  })
+
+  it('displays an error when AI summary generation times out', async () => {
+    mockedGetSampleInvestigation.mockResolvedValue(sampleInvestigation)
+    mockedGenerateSampleAISummary.mockRejectedValue(
+      new QualityApiError('The AI summary request timed out.', 504),
+    )
+
+    render(<App />)
+
+    fireEvent.change(screen.getByLabelText('Sample Number'), {
+      target: { value: sampleNumber },
+    })
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Investigate sample' }),
+    )
+
+    expect(
+      await screen.findByText('BAT-2026-000125'),
+    ).toBeInTheDocument()
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Generate AI quality summary',
+      }),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The AI summary request timed out.',
     )
   })
 
@@ -222,7 +302,7 @@ describe('Sample Investigation screen', () => {
     render(<App />)
 
     fireEvent.change(screen.getByLabelText('Sample Number'), {
-      target: { value: 'SMP-BAT-2026-000125-001' },
+      target: { value: sampleNumber },
     })
 
     fireEvent.click(
@@ -367,7 +447,7 @@ describe('Sample Investigation screen', () => {
     render(<App />)
 
     fireEvent.change(screen.getByLabelText('Sample Number'), {
-      target: { value: 'SMP-BAT-2026-000125-001' },
+      target: { value: sampleNumber },
     })
 
     fireEvent.click(

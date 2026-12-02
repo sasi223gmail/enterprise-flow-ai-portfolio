@@ -10,13 +10,9 @@ def create_ai_gateway(settings: Settings | None = None) -> AIGateway:
     configured_settings = settings or get_settings()
 
     if not configured_settings.ai_is_configured:
-        raise AIConfigurationError(
-            "The configured AI provider is not ready."
-        )
+        raise AIConfigurationError("The configured AI provider is not ready.")
 
     if configured_settings.ai_provider == "gemini":
         return GeminiAdapter(configured_settings)
 
-    raise AIConfigurationError(
-        "The configured AI provider is not supported yet."
-    )
+    raise AIConfigurationError("The configured AI provider is not supported yet.")

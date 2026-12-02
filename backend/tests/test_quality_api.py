@@ -3,13 +3,19 @@
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
+from enterprise_flow_ai_api.ai.exceptions import (
+    AIConfigurationError,
+    AIProviderError,
+    AITimeoutError,
+)
+from enterprise_flow_ai_api.ai.models import AIResponse
 from enterprise_flow_ai_api.api import dependencies
 from enterprise_flow_ai_api.api.dependencies import get_current_principal
 from enterprise_flow_ai_api.api.v1 import quality as quality_api
@@ -987,4 +993,156 @@ def test_read_sample_investigation_maps_service_not_found_to_404(
     assert response.status_code == 404
     assert response.json()["detail"] == "Quality sample was not found."
     db.commit.assert_not_called()
+    db.rollback.assert_called_once()
+
+
+def test_ai_summary_returns_generated_report(
+    client,
+    db,
+    principal,
+    monkeypatch,
+):
+    sample_number = "SMP-BAT-2026-000125-001"
+    investigation = SimpleNamespace(sample_number=sample_number)
+    generated = AIResponse(
+        text="The sample has a failed measurement and an active quality hold.",
+        provider="gemini",
+        model="gemini-3.5-flash-lite",
+    )
+
+    authorize = Mock()
+    retrieve = Mock(return_value=investigation)
+    generate = AsyncMock(return_value=generated)
+
+    monkeypatch.setattr(quality_api, "authorize_quality_sample", authorize)
+    monkeypatch.setattr(quality_api, "get_quality_sample_investigation", retrieve)
+    monkeypatch.setattr(quality_api, "create_ai_gateway", Mock(return_value=Mock()))
+    monkeypatch.setattr(quality_api, "generate_quality_sample_summary", generate)
+
+    response = client.post(f"/api/v1/quality/samples/{sample_number}/ai-summary")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "sample_number": sample_number,
+        "summary": generated.text,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+    }
+
+    authorize.assert_called_once_with(
+        db,
+        principal=principal,
+        sample_number=sample_number,
+        permission_code="quality.inspections.read",
+    )
+    retrieve.assert_called_once_with(
+        db,
+        organization_id=principal.organization.id,
+        sample_number=sample_number,
+    )
+    generate.assert_awaited_once()
+    db.commit.assert_not_called()
+    db.rollback.assert_not_called()
+
+
+def test_ai_summary_does_not_generate_when_authorization_fails(
+    client,
+    db,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        quality_api,
+        "authorize_quality_sample",
+        Mock(side_effect=HTTPException(status_code=403, detail="Forbidden")),
+    )
+    generate = AsyncMock()
+    monkeypatch.setattr(quality_api, "generate_quality_sample_summary", generate)
+
+    response = client.post("/api/v1/quality/samples/SMP-BAT-2026-000125-001/ai-summary")
+
+    assert response.status_code == 403
+    generate.assert_not_awaited()
+    db.rollback.assert_called_once()
+
+
+def test_ai_summary_maps_timeout_to_504(
+    client,
+    db,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        quality_api,
+        "authorize_quality_sample",
+        Mock(),
+    )
+    monkeypatch.setattr(
+        quality_api,
+        "get_quality_sample_investigation",
+        Mock(return_value=SimpleNamespace()),
+    )
+    monkeypatch.setattr(
+        quality_api,
+        "create_ai_gateway",
+        Mock(return_value=Mock()),
+    )
+    monkeypatch.setattr(
+        quality_api,
+        "generate_quality_sample_summary",
+        AsyncMock(side_effect=AITimeoutError()),
+    )
+
+    response = client.post("/api/v1/quality/samples/SMP-BAT-2026-000125-001/ai-summary")
+
+    assert response.status_code == 504
+    db.rollback.assert_called_once()
+
+
+def test_ai_summary_maps_provider_failure_to_502(
+    client,
+    db,
+    monkeypatch,
+):
+    monkeypatch.setattr(quality_api, "authorize_quality_sample", Mock())
+    monkeypatch.setattr(
+        quality_api,
+        "get_quality_sample_investigation",
+        Mock(return_value=SimpleNamespace()),
+    )
+    monkeypatch.setattr(
+        quality_api,
+        "create_ai_gateway",
+        Mock(return_value=Mock()),
+    )
+    monkeypatch.setattr(
+        quality_api,
+        "generate_quality_sample_summary",
+        AsyncMock(side_effect=AIProviderError()),
+    )
+
+    response = client.post("/api/v1/quality/samples/SMP-BAT-2026-000125-001/ai-summary")
+
+    assert response.status_code == 502
+    db.rollback.assert_called_once()
+
+
+def test_ai_summary_maps_configuration_failure_to_503(
+    client,
+    db,
+    monkeypatch,
+):
+    monkeypatch.setattr(quality_api, "authorize_quality_sample", Mock())
+    monkeypatch.setattr(
+        quality_api,
+        "get_quality_sample_investigation",
+        Mock(return_value=SimpleNamespace()),
+    )
+    monkeypatch.setattr(
+        quality_api,
+        "create_ai_gateway",
+        Mock(side_effect=AIConfigurationError()),
+    )
+
+    response = client.post("/api/v1/quality/samples/SMP-BAT-2026-000125-001/ai-summary")
+
+    assert response.status_code == 503
     db.rollback.assert_called_once()

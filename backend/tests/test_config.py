@@ -1,5 +1,5 @@
-from pydantic import ValidationError
 import pytest
+from pydantic import ValidationError
 
 from enterprise_flow_ai_api.core.config import Settings, get_settings
 

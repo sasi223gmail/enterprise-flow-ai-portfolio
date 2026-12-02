@@ -99,6 +99,7 @@ def test_start_inspection_returns_created_and_uses_principal_context(
     batch = SimpleNamespace(id=batch_id)
     service_result = SimpleNamespace(
         inspection_id=inspection_id,
+        sample_number="SMP-BAT-2026-000125-001",
         sample_sequence=1,
         status="IN_PROGRESS",
     )
@@ -117,6 +118,7 @@ def test_start_inspection_returns_created_and_uses_principal_context(
     assert response.status_code == 201
     assert response.json() == {
         "inspection_id": str(inspection_id),
+        "sample_number": "SMP-BAT-2026-000125-001",
         "sample_sequence": 1,
         "status": "IN_PROGRESS",
     }

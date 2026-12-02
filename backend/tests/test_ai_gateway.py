@@ -143,9 +143,9 @@ def test_gemini_adapter_maps_timeout(monkeypatch):
     settings = Settings(
         _env_file=None,
         gemini_api_key="test-key",
-        ai_timeout_seconds=0.01,
+        ai_timeout_seconds=1,
     )
-    models = FakeModels(SimpleNamespace(text="too late"), delay=0.05)
+    models = FakeModels(SimpleNamespace(text="too late"), delay=1.1)
     install_fake_client(monkeypatch, models)
 
     with pytest.raises(AITimeoutError):

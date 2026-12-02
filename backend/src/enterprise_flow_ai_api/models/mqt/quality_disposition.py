@@ -15,6 +15,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -65,7 +66,6 @@ class QualityDisposition(Base):
         ),
         UniqueConstraint("organization_id", "id"),
         UniqueConstraint("organization_id", "business_object_reference_id"),
-        UniqueConstraint("organization_id", "nonconformance_id"),
         UniqueConstraint("organization_id", "approval_request_id"),
         UniqueConstraint(
             "organization_id",
@@ -96,6 +96,14 @@ class QualityDisposition(Base):
             "ix_quality_dispositions_org_code",
             "organization_id",
             "disposition_code",
+        ),
+        Index(
+            "uq_quality_dispositions_one_pending_per_nonconformance",
+            "organization_id",
+            "nonconformance_id",
+            unique=True,
+            postgresql_where=text("status = 'PENDING_APPROVAL'"),
+            sqlite_where=text("status = 'PENDING_APPROVAL'"),
         ),
         {"schema": "mqt"},
     )

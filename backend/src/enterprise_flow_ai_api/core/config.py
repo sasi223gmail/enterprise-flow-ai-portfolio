@@ -49,16 +49,17 @@ class Settings(BaseSettings):
     session_idle_timeout_minutes: int = Field(default=15, gt=0)
     session_absolute_timeout_hours: int = Field(default=8, gt=0)
     database_host: str = "127.0.0.1"
-    database_port: int = 5432
-    database_name: str = "enterpriseflow_db"
-    database_user: str = "ef_app_user"
+    database_port: int = 5433
+    database_name: str = "enterpriseflow_portfolio_db"
+    database_testdb_name: str = "enterpriseflow_portfolio_test_db"
+    database_user: str = "ef_portfolio_app_user"
 
     database_password: SecretStr = Field(
         default=SecretStr(""),
         validation_alias="EF_APP_PASSWORD",
     )
 
-    migration_user: str = "ef_migration_user"
+    migration_user: str = "ef_portfolio_migration_user"
 
     migration_password: SecretStr = Field(
         default=SecretStr(""),

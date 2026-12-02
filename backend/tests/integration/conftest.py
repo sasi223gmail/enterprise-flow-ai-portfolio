@@ -10,8 +10,6 @@ from sqlalchemy.orm import Session
 
 from enterprise_flow_ai_api.core.config import get_settings
 
-TEST_DATABASE_NAME = "enterpriseflow_portfolio_test_db"
-
 
 @pytest.fixture(scope="session")
 def postgres_engine() -> Generator[Engine, None, None]:
@@ -33,7 +31,7 @@ def postgres_engine() -> Generator[Engine, None, None]:
         password=password,
         host=settings.database_host,
         port=settings.database_port,
-        database=TEST_DATABASE_NAME,
+        database=settings.database_testdb_name,
     )
 
     engine = create_engine(
@@ -50,7 +48,7 @@ def postgres_engine() -> Generator[Engine, None, None]:
             ).scalar_one()
             database_user = connection.execute(text("SELECT current_user")).scalar_one()
 
-        if database_name != TEST_DATABASE_NAME:
+        if database_name != settings.database_testdb_name:
             pytest.fail(
                 "Integration tests refused to run against unexpected "
                 f"database: {database_name}"

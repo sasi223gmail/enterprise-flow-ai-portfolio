@@ -35,11 +35,22 @@ def test_quality_disposition_is_registered():
     assert QualityDisposition.__table__.schema == "mqt"
 
 
-def test_quality_disposition_has_one_per_nonconformance():
-    assert (
+def test_quality_disposition_has_one_pending_per_nonconformance():
+    pending_index = next(
+        index
+        for index in QualityDisposition.__table__.indexes
+        if index.name == "uq_quality_dispositions_one_pending_per_nonconformance"
+    )
+
+    assert pending_index.unique is True
+    assert tuple(column.name for column in pending_index.columns) == (
         "organization_id",
         "nonconformance_id",
-    ) in _unique_sets(QualityDisposition)
+    )
+    assert (
+        str(pending_index.dialect_options["postgresql"]["where"])
+        == "status = 'PENDING_APPROVAL'"
+    )
 
 
 def test_quality_disposition_has_one_approval_request():

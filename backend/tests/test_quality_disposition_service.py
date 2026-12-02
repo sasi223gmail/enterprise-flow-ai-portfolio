@@ -182,7 +182,7 @@ def test_rejects_nonconformance_outside_eligible_status(status):
     db.add.assert_not_called()
 
 
-def test_rejects_duplicate_disposition():
+def test_rejects_existing_pending_disposition():
     organization_id = uuid4()
     nonconformance = make_nonconformance(organization_id=organization_id)
 
@@ -195,7 +195,7 @@ def test_rejects_duplicate_disposition():
 
     with pytest.raises(
         service.QualityDispositionConflictError,
-        match="already been proposed",
+        match="A disposition has already been proposed for this nonconformance.",
     ):
         service.propose_quality_disposition(
             db,
@@ -205,6 +205,9 @@ def test_rejects_duplicate_disposition():
             disposition_code="RELEASE",
             rationale="Release after review",
         )
+
+    pending_query = db.scalar.call_args_list[2].args[0]
+    assert "PENDING_APPROVAL" in pending_query.compile().params.values()
 
     db.add.assert_not_called()
 
@@ -503,6 +506,9 @@ def test_successful_proposal_creates_three_records_and_snapshots_evidence(
         disposition_code="RELEASE",
         rationale="All failed measurements have been reviewed.",
     )
+
+    pending_query = db.scalar.call_args_list[2].args[0]
+    assert "PENDING_APPROVAL" in pending_query.compile().params.values()
 
     validate_proposer.assert_called_once()
     assert validate_proposer.call_args.kwargs["facility_id"] == facility_id

@@ -37,8 +37,8 @@ def include_name(name: str | None, type_: str, parent_names: dict) -> bool:
     return True
 
 
-def get_migration_database_url() -> URL:
-    """Build the database URL using the dedicated migration account."""
+def get_migration_database_url(database_name: str | None = None) -> URL:
+    """Build the migration URL using the dedicated migration account."""
     password = settings.migration_password.get_secret_value()
 
     if not settings.migration_user or not password:
@@ -52,7 +52,22 @@ def get_migration_database_url() -> URL:
         password=password,
         host=settings.database_host,
         port=settings.database_port,
-        database=settings.database_name,
+        database=database_name or settings.database_name,
+    )
+
+
+def get_target_database_name() -> str:
+    """Select the application or test database explicitly."""
+    target = context.get_x_argument(as_dictionary=True).get("database", "application")
+
+    if target == "application":
+        return settings.database_name
+
+    if target == "test":
+        return settings.database_testdb_name
+
+    raise RuntimeError(
+        "Invalid migration target. Use -x database=application or -x database=test."
     )
 
 
@@ -71,7 +86,7 @@ def configure_context(**kwargs: object) -> None:
 def run_migrations_offline() -> None:
     """Render migration SQL without opening a database connection."""
     configure_context(
-        url=get_migration_database_url(),
+        url=get_migration_database_url(get_target_database_name()),
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
     )
@@ -83,7 +98,7 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     """Run migrations using the dedicated migration account."""
     connectable = create_engine(
-        get_migration_database_url(),
+        get_migration_database_url(get_target_database_name()),
         poolclass=pool.NullPool,
     )
 

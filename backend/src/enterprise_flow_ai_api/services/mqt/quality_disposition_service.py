@@ -359,6 +359,7 @@ def propose_quality_disposition(
         select(QualityDisposition.id).where(
             QualityDisposition.organization_id == organization_id,
             QualityDisposition.nonconformance_id == nonconformance_id,
+            QualityDisposition.status == "PENDING_APPROVAL",
         )
     )
 

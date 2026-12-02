@@ -76,3 +76,41 @@ def test_frontend_app_url_loads_from_environment(monkeypatch) -> None:
     settings = Settings(_env_file=None)
 
     assert settings.frontend_app_url == "http://localhost:5173/"
+    
+def test_default_ai_settings() -> None:
+    settings = Settings(_env_file=None)
+
+    assert settings.ai_provider == "gemini"
+    assert settings.ai_model == "gemini-3.5-flash-lite"
+    assert settings.ai_timeout_seconds == 30
+    assert settings.ai_max_output_tokens == 1024
+    assert settings.ai_temperature == 0.2
+    assert settings.gemini_api_key.get_secret_value() == ""
+    assert settings.ai_is_configured is False
+
+
+def test_ai_settings_load_from_environment(monkeypatch) -> None:
+    monkeypatch.setenv("AI_PROVIDER", "gemini")
+    monkeypatch.setenv("AI_MODEL", "gemini-3.5-flash-lite")
+    monkeypatch.setenv("AI_TIMEOUT_SECONDS", "45")
+    monkeypatch.setenv("AI_MAX_OUTPUT_TOKENS", "2048")
+    monkeypatch.setenv("AI_TEMPERATURE", "0.2")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.ai_provider == "gemini"
+    assert settings.ai_model == "gemini-3.5-flash-lite"
+    assert settings.ai_timeout_seconds == 45
+    assert settings.ai_max_output_tokens == 2048
+    assert settings.ai_temperature == 0.2
+    assert settings.gemini_api_key.get_secret_value() == "test-gemini-key"
+    assert settings.ai_is_configured is True
+
+
+def test_gemini_api_key_is_masked_in_repr(monkeypatch) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "do-not-display-this")
+
+    settings = Settings(_env_file=None)
+
+    assert "do-not-display-this" not in repr(settings)    

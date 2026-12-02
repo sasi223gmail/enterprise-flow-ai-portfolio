@@ -114,7 +114,7 @@ Authorization requirements:
 - derive organization, user, membership, and facility scope from the authenticated principal
 - resolve Sample Number only within the principal's organization
 - resolve the sample's batch and facility from persisted relationships
-- require the appropriate Quality read permission at the resolved facility, supporting existing organization-wide and facility-scoped assignment rules
+- require the existing `quality.inspections.read` permission at the resolved facility, supporting organization-wide and facility-scoped assignment rules
 - return the same not-found behavior for an unknown Sample Number and a Sample Number belonging to another organization
 - never accept organization, facility, or actor IDs from the request
 - never let an AI tool bypass the same authorization service used by the UI

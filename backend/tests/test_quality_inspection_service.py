@@ -8,7 +8,13 @@ from unittest.mock import Mock
 
 import pytest
 
-from enterprise_flow_ai_api.models.mqt import InspectionMeasurement
+from enterprise_flow_ai_api.models.mqt import (
+    InspectionMeasurement,
+    QualityInspection,
+)
+from enterprise_flow_ai_api.models.platform.business_object_reference import (
+    BusinessObjectReference,
+)
 from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     MeasurementInput,
     QualityInspectionDetail,
@@ -18,6 +24,7 @@ from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     _evaluate_measurement,
     _normalize_requirements,
     get_quality_inspection,
+    start_quality_inspection,
 )
 
 
@@ -601,3 +608,81 @@ def test_get_quality_inspection_performs_no_writes_or_commits():
     db.commit.assert_not_called()
     db.delete.assert_not_called()
     db.execute.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("last_sequence", "expected_sequence", "expected_sample_number"),
+    [
+        (0, 1, "SMP-BAT-2026-000125-001"),
+        (1, 2, "SMP-BAT-2026-000125-002"),
+        (999, 1000, "SMP-BAT-2026-000125-1000"),
+    ],
+)
+def test_start_quality_inspection_generates_sample_number(
+    last_sequence: int,
+    expected_sequence: int,
+    expected_sample_number: str,
+) -> None:
+    organization_id = uuid.uuid4()
+    batch_id = uuid.uuid4()
+    plan_id = uuid.uuid4()
+    membership_id = uuid.uuid4()
+    product_id = uuid.uuid4()
+
+    membership = SimpleNamespace(id=membership_id)
+
+    batch = SimpleNamespace(
+        id=batch_id,
+        batch_number="BAT-2026-000125",
+        product_reference_id=product_id,
+        status="PRODUCTION_RELEASED",
+    )
+
+    plan = SimpleNamespace(
+        id=plan_id,
+        product_reference_id=product_id,
+        status="ACTIVE",
+        effective_from=None,
+        effective_to=None,
+        plan_snapshot=snapshot(requirement()),
+    )
+
+    db = Mock()
+    db.scalar.side_effect = [
+        membership,  # Active membership
+        batch,  # Locked production batch
+        None,  # No active quality hold
+        plan,  # Inspection plan
+        None,  # No inspection in progress
+        last_sequence,  # Previous sample sequence
+    ]
+
+    added_objects = []
+    db.add.side_effect = added_objects.append
+
+    result = start_quality_inspection(
+        db,
+        organization_id=organization_id,
+        production_batch_reference_id=batch_id,
+        inspection_plan_reference_id=plan_id,
+        sampled_by_membership_id=membership_id,
+    )
+
+    assert result.sample_sequence == expected_sequence
+    assert result.sample_number == expected_sample_number
+    assert result.status == "IN_PROGRESS"
+
+    reference = next(
+        item for item in added_objects if isinstance(item, BusinessObjectReference)
+    )
+
+    inspection = next(
+        item for item in added_objects if isinstance(item, QualityInspection)
+    )
+
+    assert reference.external_record_id == expected_sample_number
+    assert reference.object_type_code == "QUALITY_INSPECTION"
+    assert reference.source_system_code == "ENTERPRISE_FLOW_AI"
+
+    assert inspection.sample_sequence == expected_sequence
+    assert inspection.business_object_reference_id == reference.id

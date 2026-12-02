@@ -8,7 +8,7 @@ The architecture separates business rules, application services, data access, AI
 
 ## High-level components
 
-1. **User experience:** React and TypeScript interfaces for business teams (planned).
+1. **User experience:** React and TypeScript; the read-only MQT Sample Investigation experience is implemented, with additional business-team screens planned.
 2. **Application API:** Python and FastAPI REST services under the versioned `/api/v1` prefix.
 3. **Business domain:** Manufacturing quality, batch traceability, finance, and document workflows.
 4. **Data platform:** PostgreSQL and controlled document storage.
@@ -63,6 +63,12 @@ Commit `5430e7a` adds the authenticated read endpoint `GET /api/v1/quality/sampl
 
 The route uses the authenticated principal's organization context, does not accept tenant or actor identity from the client, and does not commit a write transaction on successful reads. Unknown/cross-organization samples are returned as not found. Future assistant tools must call this authorized application boundary; the LLM has no direct database access. COA content remains unavailable and is explicitly represented as an evidence gap rather than inferred.
 
+### Authenticated React Sample Investigation experience — Stage 7.3
+
+Commit `4234e30` completes the session-aware React header for the read-only Sample Investigation screen. The frontend calls `GET /api/v1/auth/session` on initial load. The endpoint validates the backend-managed `ef_session` cookie using the authenticated principal and returns only the authenticated user's display name/email and organization code/name; it does not expose tokens, session identifiers, or OIDC claims. An unauthenticated request returns HTTP 401.
+
+The React application displays a session-checking state, then either the authenticated user and organization or the Microsoft sign-in link. Session verification failures are shown as an error. Authentication continues to use the existing Entra OIDC callback and HttpOnly backend session cookie; no MSAL flow, browser token storage, or second session mechanism was introduced. The Sample Investigation UI remains read-only and uses the authorized quality API for evidence retrieval.
+
 ## AI design principles
 
 - AI recommendations must be grounded in available business evidence.
@@ -75,8 +81,8 @@ The route uses the authenticated principal's organization context, does not acce
 
 ## Current Release 1 boundary
 
-The current implementation provides the Quality Inspection service and authenticated, tenant- and facility-aware API, Sample Number generation and investigation retrieval API, quality disposition proposal and human decision APIs, approval-controlled quality-hold release for approved `RELEASE` dispositions, PostgreSQL resubmission constraint, and explicit migration targeting for application/test databases. LLM orchestration, document RAG, frontend integration, deployment, observability, and the complete end-to-end assistant demonstration remain subsequent Release 1 work.
+The current implementation provides the Quality Inspection service and authenticated, tenant- and facility-aware API, Sample Number generation and investigation retrieval API, quality disposition proposal and human decision APIs, approval-controlled quality-hold release for approved `RELEASE` dispositions, PostgreSQL resubmission constraint, and explicit migration targeting for application/test databases. The read-only MQT Sample Investigation frontend and authenticated session integration are implemented. LLM orchestration, document RAG, additional business-team frontend workflows, deployment, observability, and the complete end-to-end assistant demonstration remain subsequent Release 1 work.
 
-Latest verification after commit `5430e7a`: **510 tests passed** with PostgreSQL integration enabled; Ruff checks passed; 140 Python files passed formatting checks; Alembic reports the single head `9b7d4e2c1a60`.
+Latest verification after frontend/session commit `4234e30`: backend **504 passed, 9 skipped**, Ruff passed; frontend **20 tests passed**, ESLint passed, and TypeScript/Vite production build passed. The prior Stage 7.2.2 backend verification after commit `5430e7a` recorded 510 tests passed with PostgreSQL integration enabled and Alembic head `9b7d4e2c1a60`. Stage 7.3 introduced no schema changes.
 
 This overview will be refined as releases are implemented and deployed.

@@ -1,6 +1,6 @@
 """Pydantic schemas for Quality API requests and responses."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
@@ -236,3 +236,119 @@ class QualityDispositionDecisionResponse(BaseModel):
         "DISPOSITIONED",
     ]
     quality_hold_released: bool
+
+
+class QualitySampleInvestigationSampleResponse(BaseModel):
+    sample_number: str
+    sample_identifier: str | None
+    sample_sequence: int
+    status: Literal["IN_PROGRESS", "PASSED", "FAILED", "CANCELLED"]
+    sampled_at: datetime
+    completed_at: datetime | None
+    inspection_plan_snapshot: dict[str, Any]
+    customer_requirement_snapshot: dict[str, Any] | None
+
+
+class QualitySampleInvestigationBatchResponse(BaseModel):
+    batch_number: str
+    status: str
+    production_started_at: datetime | None
+    production_completed_at: datetime | None
+    formula_version_code: str
+    formula_snapshot: dict[str, Any]
+    packaging_configuration_code: str
+    packaging_configuration_snapshot: dict[str, Any]
+    produced_quantity: Decimal | None
+    unit_of_measure_code: str | None
+
+
+class QualitySampleInvestigationProductResponse(BaseModel):
+    product_code: str
+    product_name: str
+    product_type_code: str
+
+
+class QualitySampleInvestigationFacilityResponse(BaseModel):
+    facility_code: str
+    facility_name: str
+
+
+class QualitySampleInvestigationPlanResponse(BaseModel):
+    plan_code: str
+    plan_version_code: str
+    status: str
+    effective_from: date | None
+    effective_to: date | None
+
+
+class QualitySampleInvestigationMeasurementResponse(BaseModel):
+    measurement_sequence: int
+    measurement_code: str
+    measurement_name: str
+    requirement_scope_code: Literal["INTERNAL", "CUSTOMER"]
+    test_method_code: str | None
+    numeric_value: Decimal | None
+    text_value: str | None
+    unit_of_measure_code: str | None
+    result_code: Literal["PASS", "FAIL"]
+    measured_at: datetime
+    requirement_snapshot: dict[str, Any]
+
+
+class QualitySampleInvestigationNonconformanceResponse(BaseModel):
+    nonconformance_number: str
+    status: str
+    reason_code: str
+    severity_code: str
+    description: str
+    detected_at: datetime
+    failure_evidence_snapshot: dict[str, Any]
+
+
+class QualitySampleInvestigationHoldResponse(BaseModel):
+    hold_number: str
+    status: str
+    hold_reason_code: str
+    hold_description: str
+    placed_at: datetime
+    released_at: datetime | None
+    release_reason: str | None
+
+
+class QualitySampleInvestigationDispositionResponse(BaseModel):
+    disposition_code: str
+    status: str
+    rationale: str
+    evidence_snapshot: dict[str, Any]
+    proposed_at: datetime
+    decided_at: datetime | None
+
+
+class QualitySampleInvestigationApprovalRequestResponse(BaseModel):
+    request_code: str
+    status: str
+    request_reason: str
+    submitted_at: datetime
+    completed_at: datetime | None
+
+
+class QualitySampleInvestigationApprovalAssignmentResponse(BaseModel):
+    status: str
+    assignment_order: int
+    assigned_at: datetime
+    completed_at: datetime | None
+
+
+class QualitySampleInvestigationResponse(BaseModel):
+    sample: QualitySampleInvestigationSampleResponse
+    batch: QualitySampleInvestigationBatchResponse
+    product: QualitySampleInvestigationProductResponse
+    facility: QualitySampleInvestigationFacilityResponse
+    inspection_plan: QualitySampleInvestigationPlanResponse
+    measurements: list[QualitySampleInvestigationMeasurementResponse]
+    nonconformance: QualitySampleInvestigationNonconformanceResponse | None
+    quality_hold: QualitySampleInvestigationHoldResponse | None
+    dispositions: list[QualitySampleInvestigationDispositionResponse]
+    approval_requests: list[QualitySampleInvestigationApprovalRequestResponse]
+    approval_assignments: list[QualitySampleInvestigationApprovalAssignmentResponse]
+    evidence_gaps: list[str]

@@ -25,12 +25,19 @@ from enterprise_flow_ai_api.models.mqt import (
     InspectionPlanReference,
     Nonconformance,
     ProductionBatchReference,
+    ProductReference,
+    QualityDisposition,
     QualityHold,
     QualityInspection,
 )
 from enterprise_flow_ai_api.models.platform.business_object_reference import (
     BusinessObjectReference,
 )
+from enterprise_flow_ai_api.models.platform.facility import Facility
+from enterprise_flow_ai_api.models.workflow.approval_assignment import (
+    ApprovalAssignment,
+)
+from enterprise_flow_ai_api.models.workflow.approval_request import ApprovalRequest
 
 
 class QualityInspectionError(ValueError):
@@ -67,6 +74,25 @@ class RecordedInspectionMeasurement:
 class QualityInspectionDetail:
     inspection: QualityInspection
     measurements: tuple[InspectionMeasurement, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class QualitySampleInvestigation:
+    sample_number: str
+    inspection: QualityInspection
+    batch: ProductionBatchReference
+    product: ProductReference
+    facility: Facility
+    inspection_plan: InspectionPlanReference
+    inspection_plan_snapshot: dict[str, Any]
+    customer_requirement_snapshot: dict[str, Any] | None
+    measurements: tuple[InspectionMeasurement, ...]
+    nonconformance: Nonconformance | None
+    quality_hold: QualityHold | None
+    dispositions: tuple[QualityDisposition, ...]
+    approval_requests: tuple[ApprovalRequest, ...]
+    approval_assignments: tuple[ApprovalAssignment, ...]
+    evidence_gaps: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -1047,4 +1073,163 @@ def get_quality_inspection(
     return QualityInspectionDetail(
         inspection=inspection,
         measurements=measurements,
+    )
+
+
+def get_quality_sample_investigation(
+    db: Session,
+    *,
+    organization_id: uuid.UUID,
+    sample_number: str,
+) -> QualitySampleInvestigation:
+    """Return a tenant-scoped investigation for a human-readable Sample Number."""
+
+    sample_reference = db.scalar(
+        select(BusinessObjectReference).where(
+            BusinessObjectReference.organization_id == organization_id,
+            BusinessObjectReference.source_system_code == "ENTERPRISE_FLOW_AI",
+            BusinessObjectReference.object_type_code == "QUALITY_INSPECTION",
+            BusinessObjectReference.external_record_id == sample_number,
+        )
+    )
+
+    if sample_reference is None:
+        raise QualityInspectionNotFoundError("Quality sample was not found.")
+
+    inspection = db.scalar(
+        select(QualityInspection).where(
+            QualityInspection.organization_id == organization_id,
+            QualityInspection.business_object_reference_id == sample_reference.id,
+        )
+    )
+
+    if inspection is None:
+        raise QualityInspectionNotFoundError("Quality sample was not found.")
+
+    batch = db.scalar(
+        select(ProductionBatchReference).where(
+            ProductionBatchReference.organization_id == organization_id,
+            ProductionBatchReference.id == inspection.production_batch_reference_id,
+        )
+    )
+
+    if batch is None:
+        raise QualityInspectionNotFoundError("Quality sample was not found.")
+
+    product = db.scalar(
+        select(ProductReference).where(
+            ProductReference.organization_id == organization_id,
+            ProductReference.id == batch.product_reference_id,
+        )
+    )
+
+    facility = db.scalar(
+        select(Facility).where(
+            Facility.organization_id == organization_id,
+            Facility.id == batch.facility_id,
+        )
+    )
+
+    inspection_plan = db.scalar(
+        select(InspectionPlanReference).where(
+            InspectionPlanReference.organization_id == organization_id,
+            InspectionPlanReference.id == inspection.inspection_plan_reference_id,
+        )
+    )
+
+    if product is None or facility is None or inspection_plan is None:
+        raise QualityInspectionNotFoundError("Quality sample was not found.")
+
+    measurements = tuple(
+        db.scalars(
+            select(InspectionMeasurement)
+            .where(
+                InspectionMeasurement.organization_id == organization_id,
+                InspectionMeasurement.quality_inspection_id == inspection.id,
+            )
+            .order_by(InspectionMeasurement.measurement_sequence)
+        ).all()
+    )
+
+    nonconformance = db.scalar(
+        select(Nonconformance).where(
+            Nonconformance.organization_id == organization_id,
+            Nonconformance.quality_inspection_id == inspection.id,
+        )
+    )
+
+    quality_hold = None
+    dispositions: tuple[QualityDisposition, ...] = ()
+    approval_requests: tuple[ApprovalRequest, ...] = ()
+    approval_assignments: tuple[ApprovalAssignment, ...] = ()
+
+    if nonconformance is not None:
+        quality_hold = db.scalar(
+            select(QualityHold).where(
+                QualityHold.organization_id == organization_id,
+                QualityHold.nonconformance_id == nonconformance.id,
+            )
+        )
+
+        dispositions = tuple(
+            db.scalars(
+                select(QualityDisposition)
+                .where(
+                    QualityDisposition.organization_id == organization_id,
+                    QualityDisposition.nonconformance_id == nonconformance.id,
+                )
+                .order_by(QualityDisposition.proposed_at.desc())
+            ).all()
+        )
+
+        approval_request_ids = [item.approval_request_id for item in dispositions]
+
+        if approval_request_ids:
+            approval_requests = tuple(
+                db.scalars(
+                    select(ApprovalRequest)
+                    .where(
+                        ApprovalRequest.organization_id == organization_id,
+                        ApprovalRequest.id.in_(approval_request_ids),
+                    )
+                    .order_by(ApprovalRequest.submitted_at.desc())
+                ).all()
+            )
+
+            approval_assignments = tuple(
+                db.scalars(
+                    select(ApprovalAssignment)
+                    .where(
+                        ApprovalAssignment.organization_id == organization_id,
+                        ApprovalAssignment.approval_request_id.in_(
+                            approval_request_ids
+                        ),
+                    )
+                    .order_by(
+                        ApprovalAssignment.assigned_at,
+                        ApprovalAssignment.assignment_order,
+                    )
+                ).all()
+            )
+
+    evidence_gaps = (
+        "COA data is not currently available from a verified application model.",
+    )
+
+    return QualitySampleInvestigation(
+        sample_number=sample_number,
+        inspection=inspection,
+        batch=batch,
+        product=product,
+        facility=facility,
+        inspection_plan=inspection_plan,
+        inspection_plan_snapshot=inspection.inspection_plan_snapshot,
+        customer_requirement_snapshot=inspection.customer_requirement_snapshot,
+        measurements=measurements,
+        nonconformance=nonconformance,
+        quality_hold=quality_hold,
+        dispositions=dispositions,
+        approval_requests=approval_requests,
+        approval_assignments=approval_assignments,
+        evidence_gaps=evidence_gaps,
     )

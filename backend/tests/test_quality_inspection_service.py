@@ -20,10 +20,12 @@ from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     QualityInspectionDetail,
     QualityInspectionError,
     QualityInspectionNotFoundError,
+    QualitySampleInvestigation,
     _effective_requirements,
     _evaluate_measurement,
     _normalize_requirements,
     get_quality_inspection,
+    get_quality_sample_investigation,
     start_quality_inspection,
 )
 
@@ -686,3 +688,204 @@ def test_start_quality_inspection_generates_sample_number(
 
     assert inspection.sample_sequence == expected_sequence
     assert inspection.business_object_reference_id == reference.id
+
+
+def test_sample_investigation_returns_complete_evidence_chain():
+    organization_id = uuid.uuid4()
+    sample_number = "SMP-BAT-2026-000125-001"
+
+    reference = SimpleNamespace(id=uuid.uuid4())
+    batch_id = uuid.uuid4()
+    product_id = uuid.uuid4()
+    facility_id = uuid.uuid4()
+    plan_id = uuid.uuid4()
+
+    inspection = SimpleNamespace(
+        id=uuid.uuid4(),
+        production_batch_reference_id=batch_id,
+        inspection_plan_reference_id=plan_id,
+        inspection_plan_snapshot={"requirements": [{"measurement_code": "PH"}]},
+        customer_requirement_snapshot={"requirements": [{"measurement_code": "COLOR"}]},
+    )
+
+    batch = SimpleNamespace(
+        id=batch_id,
+        product_reference_id=product_id,
+        facility_id=facility_id,
+    )
+    product = SimpleNamespace(id=product_id)
+    facility = SimpleNamespace(id=facility_id)
+    plan = SimpleNamespace(id=plan_id)
+    measurement_row = SimpleNamespace(measurement_sequence=1)
+    nonconformance = SimpleNamespace(id=uuid.uuid4())
+
+    first_disposition = SimpleNamespace(
+        id=uuid.uuid4(),
+        approval_request_id=uuid.uuid4(),
+    )
+    second_disposition = SimpleNamespace(
+        id=uuid.uuid4(),
+        approval_request_id=uuid.uuid4(),
+    )
+    quality_hold = SimpleNamespace(id=uuid.uuid4())
+    approval_requests = [
+        SimpleNamespace(id=first_disposition.approval_request_id),
+        SimpleNamespace(id=second_disposition.approval_request_id),
+    ]
+    approval_assignments = [SimpleNamespace(id=uuid.uuid4())]
+
+    db = Mock()
+    db.scalar.side_effect = [
+        reference,
+        inspection,
+        batch,
+        product,
+        facility,
+        plan,
+        nonconformance,
+        quality_hold,
+    ]
+
+    scalar_results = [
+        [measurement_row],
+        [first_disposition, second_disposition],
+        approval_requests,
+        approval_assignments,
+    ]
+    db.scalars.side_effect = [
+        Mock(all=Mock(return_value=rows)) for rows in scalar_results
+    ]
+
+    result = get_quality_sample_investigation(
+        db,
+        organization_id=organization_id,
+        sample_number=sample_number,
+    )
+
+    assert isinstance(result, QualitySampleInvestigation)
+    assert result.sample_number == sample_number
+    assert result.inspection is inspection
+    assert result.batch is batch
+    assert result.product is product
+    assert result.facility is facility
+    assert result.inspection_plan is plan
+    assert result.measurements == (measurement_row,)
+    assert result.nonconformance is nonconformance
+    assert result.quality_hold is quality_hold
+    assert result.dispositions == (first_disposition, second_disposition)
+    assert result.approval_requests == tuple(approval_requests)
+    assert result.approval_assignments == tuple(approval_assignments)
+    assert result.inspection_plan_snapshot == inspection.inspection_plan_snapshot
+    assert (
+        result.customer_requirement_snapshot == inspection.customer_requirement_snapshot
+    )
+    assert any("COA" in gap for gap in result.evidence_gaps)
+
+
+def test_sample_investigation_returns_not_found_for_unknown_sample():
+    db = Mock()
+    db.scalar.return_value = None
+
+    with pytest.raises(QualityInspectionNotFoundError):
+        get_quality_sample_investigation(
+            db,
+            organization_id=uuid.uuid4(),
+            sample_number="SMP-UNKNOWN-001",
+        )
+
+    db.scalars.assert_not_called()
+
+
+def test_sample_investigation_scopes_sample_reference_to_organization():
+    organization_id = uuid.uuid4()
+    db = Mock()
+    db.scalar.return_value = None
+
+    with pytest.raises(QualityInspectionNotFoundError):
+        get_quality_sample_investigation(
+            db,
+            organization_id=organization_id,
+            sample_number="SMP-BAT-2026-000125-001",
+        )
+
+    query = db.scalar.call_args.args[0]
+    query_text = str(query)
+
+    assert "organization_id" in query_text
+    assert "source_system_code" in query_text
+    assert "object_type_code" in query_text
+    assert "external_record_id" in query_text
+
+
+def test_sample_investigation_without_nonconformance_has_no_hold_or_dispositions():
+    organization_id = uuid.uuid4()
+    reference = SimpleNamespace(id=uuid.uuid4())
+
+    batch_id = uuid.uuid4()
+    product_id = uuid.uuid4()
+    facility_id = uuid.uuid4()
+    plan_id = uuid.uuid4()
+
+    inspection = SimpleNamespace(
+        id=uuid.uuid4(),
+        production_batch_reference_id=batch_id,
+        inspection_plan_reference_id=plan_id,
+        inspection_plan_snapshot={"requirements": [{"measurement_code": "PH"}]},
+        customer_requirement_snapshot={"requirements": [{"measurement_code": "COLOR"}]},
+    )
+
+    batch = SimpleNamespace(
+        id=batch_id,
+        product_reference_id=product_id,
+        facility_id=facility_id,
+    )
+    product = SimpleNamespace(id=product_id)
+    facility = SimpleNamespace(id=facility_id)
+    plan = SimpleNamespace(id=plan_id)
+
+    db = Mock()
+    db.scalar.side_effect = [
+        reference,
+        inspection,
+        batch,
+        product,
+        facility,
+        plan,
+        None,
+    ]
+    db.scalars.return_value.all.return_value = []
+
+    result = get_quality_sample_investigation(
+        db,
+        organization_id=organization_id,
+        sample_number="SMP-BAT-2026-000125-001",
+    )
+
+    assert result.nonconformance is None
+    assert result.quality_hold is None
+    assert result.dispositions == ()
+    assert result.approval_requests == ()
+    assert result.approval_assignments == ()
+    assert result.measurements == ()
+    assert db.scalar.call_count == 7
+    assert db.scalars.call_count == 1
+
+
+def test_sample_investigation_performs_no_writes_or_commits():
+    organization_id = uuid.uuid4()
+    db = Mock()
+    db.scalar.return_value = None
+
+    with pytest.raises(QualityInspectionNotFoundError):
+        get_quality_sample_investigation(
+            db,
+            organization_id=organization_id,
+            sample_number="SMP-UNKNOWN-001",
+        )
+
+    db.add.assert_not_called()
+    db.add_all.assert_not_called()
+    db.flush.assert_not_called()
+    db.commit.assert_not_called()
+    db.delete.assert_not_called()
+    db.execute.assert_not_called()

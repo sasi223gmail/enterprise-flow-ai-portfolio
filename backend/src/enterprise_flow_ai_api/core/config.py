@@ -35,10 +35,8 @@ class Settings(BaseSettings):
     # AI model provider configuration
     ai_provider: Literal["gemini", "azure_openai"] = "gemini"
     ai_model: str = "gemini-3.5-flash-lite"
-
     ai_timeout_seconds: int = Field(default=30, gt=0)
     ai_max_output_tokens: int = Field(default=1024, gt=0)
-    ai_temperature: float = Field(default=0.2, ge=0.0, le=2.0)
 
     # Gemini configuration
     gemini_api_key: SecretStr = Field(
@@ -57,17 +55,14 @@ class Settings(BaseSettings):
 
     @property
     def ai_is_configured(self) -> bool:
+        """Check whether credentials for the selected provider are present."""
         if self.ai_provider == "gemini":
             return bool(self.gemini_api_key.get_secret_value())
 
         if self.ai_provider == "azure_openai":
-            return bool(
-                self.azure_openai_endpoint
-                and self.azure_openai_deployment
-                and self.azure_openai_api_key.get_secret_value()
-            )
+            return self.azure_openai_is_configured
 
-        return False    
+        return False
 
     @property
     def azure_openai_is_configured(self) -> bool:
@@ -76,7 +71,7 @@ class Settings(BaseSettings):
             self.azure_openai_endpoint
             and self.azure_openai_deployment
             and self.azure_openai_api_key.get_secret_value()
-        )    
+        )
 
     @property
     def entra_authority(self) -> str:
@@ -93,13 +88,6 @@ class Settings(BaseSettings):
             and self.entra_client_id
             and self.entra_client_secret.get_secret_value()
         )
-
-    @property
-    def llm_is_configured(self) -> bool:
-        """Return whether the selected LLM provider has its credentials."""
-        if self.llm_provider == "gemini":
-            return bool(self.gemini_api_key.get_secret_value())
-        return False
 
     session_idle_timeout_minutes: int = Field(default=15, gt=0)
     session_absolute_timeout_hours: int = Field(default=8, gt=0)

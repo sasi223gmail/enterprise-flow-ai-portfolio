@@ -57,6 +57,12 @@ The backend verification after API commit `d34218e` completed with **497 passing
 
 The PostgreSQL-backed human decision tests exercise both approval and rejection against persisted organization, membership, role/permission, approval policy, batch, inspection, nonconformance, hold, and proposal records. They verify decision, assignment, request, disposition, nonconformance, hold, and audit-event lifecycle persistence. The integration fixture uses the dedicated test database and caller-owned rollback-only transactions.
 
+### Sample Number investigation API — Stage 7.2.2
+
+Commit `5430e7a` adds the authenticated read endpoint `GET /api/v1/quality/samples/{sample_number}/investigation`. The endpoint accepts the human-readable Sample Number, resolves it through the organization-scoped `BusinessObjectReference`, derives the associated production batch and facility, and requires `quality.inspections.read` at that facility. It returns a typed investigation aggregate containing sample and frozen requirement snapshots, batch/product/facility/inspection-plan context, ordered measurements, nonconformance and hold details, disposition history, approval request/assignment history, and explicit evidence gaps.
+
+The route uses the authenticated principal's organization context, does not accept tenant or actor identity from the client, and does not commit a write transaction on successful reads. Unknown/cross-organization samples are returned as not found. Future assistant tools must call this authorized application boundary; the LLM has no direct database access. COA content remains unavailable and is explicitly represented as an evidence gap rather than inferred.
+
 ## AI design principles
 
 - AI recommendations must be grounded in available business evidence.
@@ -69,6 +75,8 @@ The PostgreSQL-backed human decision tests exercise both approval and rejection 
 
 ## Current Release 1 boundary
 
-The current implementation provides the Quality Inspection service and authenticated, tenant- and facility-aware API, quality disposition proposal and human decision APIs, approval-controlled quality-hold release for approved `RELEASE` dispositions, PostgreSQL resubmission constraint, and explicit migration targeting for application/test databases. Evidence retrieval, AI investigation, deployment, and end-to-end demonstration remain subsequent Release 1 work.
+The current implementation provides the Quality Inspection service and authenticated, tenant- and facility-aware API, Sample Number generation and investigation retrieval API, quality disposition proposal and human decision APIs, approval-controlled quality-hold release for approved `RELEASE` dispositions, PostgreSQL resubmission constraint, and explicit migration targeting for application/test databases. LLM orchestration, document RAG, frontend integration, deployment, observability, and the complete end-to-end assistant demonstration remain subsequent Release 1 work.
+
+Latest verification after commit `5430e7a`: **510 tests passed** with PostgreSQL integration enabled; Ruff checks passed; 140 Python files passed formatting checks; Alembic reports the single head `9b7d4e2c1a60`.
 
 This overview will be refined as releases are implemented and deployed.

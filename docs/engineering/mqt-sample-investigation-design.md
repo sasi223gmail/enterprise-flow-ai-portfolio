@@ -1,7 +1,7 @@
 # MQT Sample Investigation — Engineering Design
 
 **Document type:** Private engineering reference  
-**Status:** Stage 7.1 Sample Number generation and Stage 7.2 Sample Investigation service/API are implemented and pushed. The authenticated read endpoint is available; frontend integration, LLM tools, RAG, and end-to-end demonstration remain future work. No database migration was required for Stages 7.1–7.2.  
+**Status:** Stages 7.1–7.2 and Stage 7.3.2 authenticated React Sample Investigation experience are implemented and pushed. The backend Sample Investigation API, authenticated session endpoint, Entra sign-in integration, and read-only React screen are implemented. LLM tools, RAG, and end-to-end AI demonstration remain future work. No database migration was required for Stages 7.1–7.3.  
 **Scope:** MQT Sample identity, investigation retrieval, and API contract for the Quality Team Assistant
 
 ## 1. Objective
@@ -183,7 +183,7 @@ Stage 7.2.2 verification after commit `5430e7a`: **510 tests passed** with Postg
 2. [x] Add a typed Sample investigation service and response schemas.
 3. [x] Add the authorized Sample Number investigation endpoint and API tests.
 4. [x] Verify COA availability; record it as an evidence gap because no verified COA model/source is currently available.
-5. Add frontend screens that consume the same APIs.
+5. [x] Add the React Sample Investigation screen consuming the authorized quality API.
 6. Add the LLM gateway and typed tool orchestration.
 7. Add document ingestion/RAG, grounded citations, evaluation, guardrails, and observability.
 8. Demonstrate Sample lookup through AI investigation and a human-controlled disposition decision.
@@ -195,7 +195,7 @@ This is a private engineering reference, not a public portfolio document. It rec
 
 ## 11. Stage 7.3 — React Sample Investigation experience
 
-**Status:** Design approved for implementation; frontend code is not yet present in the repository.
+**Status:** Implemented and pushed through commit `4234e30` for the authenticated React session integration; the read-only Sample Investigation UI is available in `frontend/`.
 
 ### Frontend structure
 
@@ -215,13 +215,13 @@ The current OIDC callback redirects to `/`. During Vite development that would s
 
 The Vite proxy forwards browser cookies to FastAPI. The existing session cookie is HttpOnly and scoped to `/api/v1`; the CSRF cookie is readable by the frontend, but the initial investigation experience is read-only and uses GET requests. Any future unsafe request must send the CSRF cookie value in `X-CSRF-Token`, with credentials included.
 
-There is no current authenticated-user profile endpoint. The first screen therefore provides an explicit **Sign in with Microsoft** action and attempts the investigation only after the user submits a Sample Number. A 401 response presents the sign-in path; a 403 response explains that the signed-in user lacks the required facility permission. Do not infer authentication from a frontend-only flag.
+The backend exposes `GET /api/v1/auth/session`, which validates the backend-managed `ef_session` cookie through the authenticated-principal dependency and returns safe display information for the authenticated user and organization. It returns HTTP 401 when no valid session exists. The React application calls this endpoint on initial load: it displays a session-checking state, then the authenticated user's display name, email, and organization, or the **Sign in with Microsoft** action when unauthenticated. Session verification errors are surfaced to the user. The browser does not store access tokens or session identifiers. A 401 from the investigation API presents the sign-in path; a 403 explains that the signed-in user lacks the required facility permission.
 
 ### Screen scope
 
 The first screen is a single Sample Investigation workspace:
 
-1. Header with EnterpriseFlow AI / Manufacturing Quality context and Entra sign-in action.
+1. Header with EnterpriseFlow AI / Manufacturing Quality context and session-aware user/organization display or Entra sign-in action.
 2. Sample Number lookup field and submit action.
 3. Clear loading, not-found, unauthenticated, forbidden, server-error, and empty states.
 4. Sample summary: Sample Number, status, sequence, sampled/completed times.
@@ -247,6 +247,6 @@ Render snapshot objects as safely escaped structured JSON or a readable key/valu
 
 Frontend tests should cover rendering a successful investigation, measurement PASS/FAIL presentation, absent optional NC/hold/disposition data, evidence gaps, loading state, unknown Sample Number (404), unauthenticated (401), forbidden (403), and unexpected API errors. Verify that the API request uses the encoded Sample Number and relative `/api/v1` path.
 
-Backend tests must cover the configurable post-login redirect. Existing backend tests, Ruff, formatting, and Alembic-head checks must remain green. No database schema change or migration is expected for Stage 7.3.
+Backend tests cover the authenticated session endpoint and configurable post-login redirect. Frontend tests cover session loading, authenticated user/organization display, unauthenticated sign-in, and session verification errors. Verification after commit `4234e30`: frontend 20 tests passed without React `act(...)` warnings, ESLint passed, and the TypeScript/Vite production build passed. Backend verification: 504 passed, 9 skipped; Ruff passed. No database schema change or migration was required for Stage 7.3.
 
 After implementation is locally tested and pushed, update the architecture and Release 1 documentation to mark the frontend integration status accurately.

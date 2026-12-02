@@ -116,6 +116,14 @@ Both request schemas reject extra fields, including client-supplied proposer or 
 
 The API tests cover successful proposal and decision responses, principal-derived actor context, authorization and conflict/not-found error mapping, rollback behavior, and rejection of client-supplied identities.
 
+## Implemented Sample Number investigation API — commit `5430e7a`
+
+The Quality API now exposes `GET /samples/{sample_number}/investigation` under `/api/v1/quality`. The route accepts the human-readable Sample Number, resolves it within the authenticated organization, derives the associated batch and facility, and requires `quality.inspections.read` at that facility. It calls the read-only investigation service and returns sample details, frozen inspection/customer requirement snapshots, batch/product/facility/plan context, ordered measurements, nonconformance and quality hold details, disposition history, approval requests/assignments, and explicit evidence gaps.
+
+Unknown and cross-organization Sample Numbers return the same not-found behavior. Tenant and actor identity are derived from the authenticated principal, not supplied by the client. Successful reads do not commit; authorization and service failures roll back. The AI assistant is not yet connected to this endpoint and must use this authorized application boundary rather than direct database access.
+
+COA evidence remains explicitly unavailable because no verified COA model/source is currently present. No database migration was required.
+
 ## Database migration and environment isolation — commit `0015e1b`
 
 The resubmission rule is enforced in PostgreSQL by migration `9b7d4e2c1a60`:
@@ -144,9 +152,17 @@ Latest backend verification after commit `d34218e`:
 - Earlier checks confirmed both the application and test migration targets at revision `9b7d4e2c1a60`, and verified the test database's partial unique index directly.
 - Earlier live local checks verified `/health` and `/health/ready` against the running Portfolio PostgreSQL service.
 
+## Latest backend verification — commit `5430e7a`
+
+- Full suite with `EF_RUN_POSTGRES_INTEGRATION=1`: **510 passed**.
+- Ruff lint: passed.
+- Ruff format check: all 140 Python files already formatted.
+- Alembic: single head `9b7d4e2c1a60`.
+- No schema migration was required for Sample investigation retrieval.
+
 ## Remaining Release 1 work
 
-- Add AI/RAG investigation grounded in authorized quality and document evidence.
+- Connect the Quality Team Assistant to authorized quality investigation tools and add AI/RAG investigation grounded in quality and document evidence.
 - Integrate the Quality Team Assistant.
 - Complete deployment, observability, and end-to-end demonstration.
 

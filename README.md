@@ -49,7 +49,8 @@ The portfolio is being developed around:
 
 ## Local development
 
-[Local installation and startup guide](docs/development/local-environment-setup.md) — prerequisites, local environment configuration, independent PostgreSQL setup, DBeaver connections, and the normal one-command startup workflow.
+- [Local installation and startup guide](docs/development/local-environment-setup.md) — prerequisites, local environment configuration, independent PostgreSQL setup, DBeaver connections, and the backend startup workflow.
+- [Frontend installation and Microsoft Entra identity setup](docs/development/frontend-setup.md) — Node/npm setup, frontend installation and startup, tests/build, OIDC issuer and subject claims, and identity-link provisioning.
 
 ## Engineering principles
 

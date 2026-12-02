@@ -132,6 +132,7 @@ def create_quality_inspection(
 
         return QualityInspectionStartedResponse(
             inspection_id=result.inspection_id,
+            sample_number=result.sample_number,
             sample_sequence=result.sample_sequence,
             status=result.status,
         )

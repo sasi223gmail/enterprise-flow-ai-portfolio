@@ -165,6 +165,7 @@ def test_measurement_request_rejects_invalid_failure_reason() -> None:
 def test_start_response_validates_service_result() -> None:
     response = QualityInspectionStartedResponse(
         inspection_id=uuid4(),
+        sample_number="SMP-BAT-2026-000125-001",
         sample_sequence=1,
         status="IN_PROGRESS",
     )

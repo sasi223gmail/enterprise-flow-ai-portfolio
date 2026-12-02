@@ -117,6 +117,7 @@ class QualityInspectionStartedResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     inspection_id: UUID
+    sample_number: str = Field(min_length=1, max_length=255)
     sample_sequence: int = Field(gt=0)
     status: Literal["IN_PROGRESS"]
 

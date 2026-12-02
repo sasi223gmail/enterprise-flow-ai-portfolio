@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     # Microsoft Entra ID — workforce OIDC configuration
     entra_tenant_id: str = ""
     entra_client_id: str = ""
+    frontend_app_url: str = "/"
 
     entra_client_secret: SecretStr = Field(
         default=SecretStr(""),

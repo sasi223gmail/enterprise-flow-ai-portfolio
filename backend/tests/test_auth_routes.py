@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+from enterprise_flow_ai_api.api.dependencies import get_current_principal
 from enterprise_flow_ai_api.api.v1 import auth
 from enterprise_flow_ai_api.db.session import get_db
 from enterprise_flow_ai_api.main import app
@@ -40,6 +41,7 @@ def configured_settings(monkeypatch):
         entra_client_secret=SecretStr("test-client-secret"),
         entra_redirect_uri="http://localhost:8000/api/v1/auth/callback",
         entra_scopes="openid profile email",
+        frontend_app_url="http://localhost:5173/",
         oidc_encryption_key=SecretStr("test-encryption-key"),
         session_idle_timeout_minutes=15,
         session_absolute_timeout_hours=8,
@@ -247,7 +249,7 @@ def test_callback_creates_session_and_sets_security_cookies(
     )
 
     assert response.status_code == 303
-    assert response.headers["location"] == "/"
+    assert response.headers["location"] == configured_settings.frontend_app_url
 
     calls = fake_callback_services
     assert calls["consume"] == {
@@ -364,3 +366,42 @@ def test_callback_rejects_invalid_or_replayed_transaction(
 
     assert response.status_code == 401
     assert response.json()["detail"] == "Authentication could not be completed."
+
+
+def test_session_returns_authenticated_user_and_organization(
+    client,
+):
+    principal = SimpleNamespace(
+        user=SimpleNamespace(
+            display_name="Northstar Quality Viewer",
+            email="quality.viewer@example.com",
+        ),
+        organization=SimpleNamespace(
+            code="NORTHSTAR",
+            name="Northstar Chocolate Manufacturing Group",
+        ),
+    )
+
+    app.dependency_overrides[get_current_principal] = lambda: principal
+
+    response = client.get("/api/v1/auth/session")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "authenticated": True,
+        "user": {
+            "display_name": "Northstar Quality Viewer",
+            "email": "quality.viewer@example.com",
+        },
+        "organization": {
+            "code": "NORTHSTAR",
+            "name": "Northstar Chocolate Manufacturing Group",
+        },
+    }
+
+
+def test_session_rejects_unauthenticated_browser(client):
+    response = client.get("/api/v1/auth/session")
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Authentication is required."

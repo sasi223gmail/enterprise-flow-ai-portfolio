@@ -1,0 +1,306 @@
+"""Provision the local Northstar development identity and read-only role."""
+
+from getpass import getpass
+
+from sqlalchemy import select
+
+from enterprise_flow_ai_api.core.config import get_settings
+from enterprise_flow_ai_api.core.permission_catalog import (
+    QUALITY_INSPECTIONS_READ,
+)
+from enterprise_flow_ai_api.db.session import SessionLocal, engine
+from enterprise_flow_ai_api.models.identity import (
+    OrganizationMembership,
+    Permission,
+    Role,
+    RolePermission,
+    User,
+    UserIdentityLink,
+    UserRoleAssignment,
+)
+from enterprise_flow_ai_api.models.platform import Facility, Organization
+
+ORG_CODE = "NORTHSTAR"
+ORG_NAME = "Northstar Chocolate Manufacturing Group"
+FACILITY_CODE = "MIAMI"
+FACILITY_NAME = "Northstar Chocolate Manufacturing Plant — Miami"
+ROLE_CODE = "QUALITY_VIEWER"
+ROLE_NAME = "Quality Viewer"
+PROVIDER = "MICROSOFT_ENTRA"
+
+
+def get_or_create(db, model, *, lookup, values):
+    """Reuse an exact existing record or create it; reject conflicting data."""
+    record = db.scalar(select(model).where(*lookup))
+
+    if record is None:
+        record = model(**values)
+        db.add(record)
+        db.flush()
+        return record
+
+    for field, expected in values.items():
+        if getattr(record, field) != expected:
+            raise RuntimeError(
+                f"Existing {model.__name__} conflicts on field {field!r}. "
+                "No changes were committed."
+            )
+
+    return record
+
+
+def main() -> None:
+    settings = get_settings()
+
+    if settings.environment != "development":
+        raise RuntimeError("This bootstrap is restricted to development.")
+
+    expected_issuer = (
+        f"https://login.microsoftonline.com/{settings.entra_tenant_id}/v2.0"
+    )
+
+    print("Northstar local identity bootstrap")
+    print("Enter the values from the validated Entra callback log.")
+    print("Issuer and subject are hidden and will not be printed.")
+
+    issuer = getpass("Validated Entra issuer: ").strip()
+    subject = getpass("Validated Entra subject: ").strip()
+
+    if issuer != expected_issuer:
+        raise RuntimeError(
+            "Issuer does not match the configured Entra tenant. Nothing was written."
+        )
+
+    if not subject or len(subject) > 255 or subject != subject.strip():
+        raise RuntimeError("Invalid Entra subject. Nothing was written.")
+
+    email = input("Your Entra account email (optional): ").strip() or None
+    display_name = input("Your display name (optional): ").strip() or None
+
+    if email and len(email) > 320:
+        raise RuntimeError("Email exceeds the supported length.")
+
+    if display_name and len(display_name) > 200:
+        raise RuntimeError("Display name exceeds the supported length.")
+
+    print()
+    print("Provisioning plan:")
+    print(f"  Organization: {ORG_NAME} ({ORG_CODE})")
+    print(f"  Facility:     {FACILITY_NAME} ({FACILITY_CODE})")
+    print(f"  Role:         {ROLE_NAME} ({ROLE_CODE})")
+    print(f"  Permission:   {QUALITY_INSPECTIONS_READ.code}")
+    print("  Scope:        Miami facility only")
+    print("  Entra link:   validated issuer and subject")
+    print()
+    confirmation = input("Type CREATE to proceed: ").strip()
+
+    if confirmation != "CREATE":
+        print("Cancelled. No database changes were made.")
+        return
+
+    # Prevent SQLAlchemy development echo from printing bound identity values.
+    engine.echo = False
+
+    db = SessionLocal()
+
+    try:
+        with db.begin():
+            organization = get_or_create(
+                db,
+                Organization,
+                lookup=[Organization.code == ORG_CODE],
+                values={
+                    "code": ORG_CODE,
+                    "name": ORG_NAME,
+                    "status": "ACTIVE",
+                },
+            )
+
+            facility = get_or_create(
+                db,
+                Facility,
+                lookup=[
+                    Facility.organization_id == organization.id,
+                    Facility.code == FACILITY_CODE,
+                ],
+                values={
+                    "organization_id": organization.id,
+                    "code": FACILITY_CODE,
+                    "name": FACILITY_NAME,
+                    "status": "ACTIVE",
+                },
+            )
+
+            permission = get_or_create(
+                db,
+                Permission,
+                lookup=[
+                    Permission.code == QUALITY_INSPECTIONS_READ.code,
+                ],
+                values={
+                    "code": QUALITY_INSPECTIONS_READ.code,
+                    "name": QUALITY_INSPECTIONS_READ.name,
+                    "description": QUALITY_INSPECTIONS_READ.description,
+                    "status": "ACTIVE",
+                },
+            )
+
+            role = get_or_create(
+                db,
+                Role,
+                lookup=[
+                    Role.organization_id == organization.id,
+                    Role.code == ROLE_CODE,
+                ],
+                values={
+                    "organization_id": organization.id,
+                    "code": ROLE_CODE,
+                    "name": ROLE_NAME,
+                    "description": (
+                        "Read-only access to quality inspections "
+                        "at the assigned facility."
+                    ),
+                    "status": "ACTIVE",
+                },
+            )
+
+            identity_link = db.scalar(
+                select(UserIdentityLink).where(
+                    UserIdentityLink.issuer == issuer,
+                    UserIdentityLink.subject == subject,
+                )
+            )
+
+            if identity_link is None:
+                user = None
+
+                if email:
+                    existing_email_user = db.scalar(
+                        select(User).where(User.email.ilike(email))
+                    )
+                    if existing_email_user is not None:
+                        raise RuntimeError(
+                            "That email is already linked to a local user. "
+                            "Refusing to attach a new Entra identity by "
+                            "email alone."
+                        )
+
+                user = User(
+                    email=email,
+                    display_name=display_name,
+                    status="ACTIVE",
+                )
+                db.add(user)
+                db.flush()
+
+                identity_link = UserIdentityLink(
+                    user_id=user.id,
+                    provider=PROVIDER,
+                    issuer=issuer,
+                    subject=subject,
+                    email=email,
+                    email_verified=False,
+                )
+                db.add(identity_link)
+                db.flush()
+            else:
+                user = db.get(User, identity_link.user_id)
+
+                if user is None or user.status != "ACTIVE":
+                    raise RuntimeError(
+                        "The existing Entra identity is linked to an "
+                        "inactive or missing user."
+                    )
+
+                if email and user.email and user.email.lower() != email.lower():
+                    raise RuntimeError(
+                        "The existing identity link has a different email. "
+                        "No changes were committed."
+                    )
+
+            membership = db.scalar(
+                select(OrganizationMembership).where(
+                    OrganizationMembership.user_id == user.id,
+                    OrganizationMembership.organization_id == organization.id,
+                )
+            )
+
+            if membership is None:
+                membership = OrganizationMembership(
+                    user_id=user.id,
+                    organization_id=organization.id,
+                    status="ACTIVE",
+                )
+                db.add(membership)
+                db.flush()
+            elif membership.status != "ACTIVE":
+                raise RuntimeError(
+                    "An inactive membership already exists. No changes were committed."
+                )
+
+            role_permission = db.get(
+                RolePermission,
+                (role.id, permission.id),
+            )
+
+            if role_permission is None:
+                db.add(
+                    RolePermission(
+                        organization_id=organization.id,
+                        role_id=role.id,
+                        permission_id=permission.id,
+                    )
+                )
+
+            assignment = db.scalar(
+                select(UserRoleAssignment).where(
+                    UserRoleAssignment.organization_id == organization.id,
+                    UserRoleAssignment.membership_id == membership.id,
+                    UserRoleAssignment.role_id == role.id,
+                    UserRoleAssignment.facility_id == facility.id,
+                    UserRoleAssignment.status == "ACTIVE",
+                )
+            )
+
+            if assignment is None:
+                organization_wide_assignment = db.scalar(
+                    select(UserRoleAssignment).where(
+                        UserRoleAssignment.organization_id == organization.id,
+                        UserRoleAssignment.membership_id == membership.id,
+                        UserRoleAssignment.role_id == role.id,
+                        UserRoleAssignment.facility_id.is_(None),
+                        UserRoleAssignment.status == "ACTIVE",
+                    )
+                )
+
+                if organization_wide_assignment is not None:
+                    raise RuntimeError(
+                        "An organization-wide assignment already exists. "
+                        "Refusing to broaden or duplicate access."
+                    )
+
+                db.add(
+                    UserRoleAssignment(
+                        organization_id=organization.id,
+                        membership_id=membership.id,
+                        role_id=role.id,
+                        facility_id=facility.id,
+                        status="ACTIVE",
+                    )
+                )
+
+        print()
+        print("Bootstrap committed successfully.")
+        print("Organization: NORTHSTAR")
+        print("Facility:     MIAMI")
+        print("Role:         QUALITY_VIEWER")
+        print("Permission:   quality.inspections.read")
+        print("Scope:        MIAMI facility only")
+        print("No sample or production data was created.")
+
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    main()

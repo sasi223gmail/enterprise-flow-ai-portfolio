@@ -6,6 +6,10 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from enterprise_flow_ai_api.api.dependencies import (
+    AuthenticatedPrincipal,
+    get_current_principal,
+)
 from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.db.session import get_db
 from enterprise_flow_ai_api.models.identity.organization_membership import (
@@ -262,10 +266,9 @@ def oidc_callback(
         raise
 
     response = RedirectResponse(
-        url="/",
+        url=settings.frontend_app_url,
         status_code=status.HTTP_303_SEE_OTHER,
     )
-
     secure_cookie = settings.environment != "development"
     session_max_age = settings.session_absolute_timeout_hours * 60 * 60
 
@@ -300,3 +303,24 @@ def oidc_callback(
     )
 
     return response
+
+
+@router.get("/session", name="get_session")
+def get_session(
+    principal: Annotated[
+        AuthenticatedPrincipal,
+        Depends(get_current_principal),
+    ],
+) -> dict:
+    """Return safe display information for the authenticated browser session."""
+    return {
+        "authenticated": True,
+        "user": {
+            "display_name": principal.user.display_name,
+            "email": principal.user.email,
+        },
+        "organization": {
+            "code": principal.organization.code,
+            "name": principal.organization.name,
+        },
+    }

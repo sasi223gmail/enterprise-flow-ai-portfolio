@@ -16,6 +16,7 @@ def test_default_settings() -> None:
     assert settings.entra_scopes == "openid profile email"
     assert settings.entra_authority == ""
     assert settings.entra_is_configured is False
+    assert settings.frontend_app_url == "/"
 
 
 def test_get_settings_returns_cached_instance() -> None:
@@ -67,3 +68,11 @@ def test_session_lifetime_settings_load_from_environment(monkeypatch) -> None:
 
     assert settings.session_idle_timeout_minutes == 20
     assert settings.session_absolute_timeout_hours == 10
+
+
+def test_frontend_app_url_loads_from_environment(monkeypatch) -> None:
+    monkeypatch.setenv("FRONTEND_APP_URL", "http://localhost:5173/")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.frontend_app_url == "http://localhost:5173/"

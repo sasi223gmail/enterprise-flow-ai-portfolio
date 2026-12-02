@@ -160,10 +160,29 @@ Latest backend verification after commit `d34218e`:
 - Alembic: single head `9b7d4e2c1a60`.
 - No schema migration was required for Sample investigation retrieval.
 
+## Implemented Sample Investigation frontend and session integration — Stage 7.3.2
+
+Commit `4234e30` integrates the authenticated session into the React Sample Investigation experience.
+
+- The frontend calls `GET /api/v1/auth/session` on initial load using the backend-managed session cookie.
+- The backend validates the session through the authenticated-principal dependency and returns safe user display information and organization details. Unauthenticated requests return HTTP 401.
+- The header displays a session-checking state, then the signed-in user's display name, email, and organization, or a Microsoft sign-in link when unauthenticated.
+- Session verification failures are displayed without exposing tokens, session identifiers, or OIDC claims.
+- The Sample Investigation screen remains read-only. Quality evidence is retrieved through the authorized Sample Number investigation endpoint; the frontend does not implement business authorization or mutate quality state.
+- Entra OIDC and the HttpOnly `ef_session` cookie remain the only authentication/session mechanism. No MSAL client flow or browser token storage was added.
+- No database migration was required.
+
+Verification after commit `4234e30`:
+- Frontend: **20 tests passed**, with no React `act(...)` warnings.
+- Frontend ESLint: passed.
+- Frontend TypeScript and Vite production build: passed.
+- Backend: **504 passed, 9 skipped**.
+- Backend Ruff: passed.
+
 ## Remaining Release 1 work
 
 - Connect the Quality Team Assistant to authorized quality investigation tools and add AI/RAG investigation grounded in quality and document evidence.
-- Integrate the Quality Team Assistant.
+- Connect the Quality Team Assistant to the authorized Sample Investigation API through typed tools.
 - Complete deployment, observability, and end-to-end demonstration.
 
 ## Demonstration

@@ -1,6 +1,6 @@
 """HTTP-level tests for the Quality inspection API."""
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -768,3 +768,223 @@ def test_decide_disposition_rejects_client_supplied_reviewer_identity(
     assert response.status_code == 422
     decide.assert_not_called()
     db.commit.assert_not_called()
+
+
+def test_read_sample_investigation_returns_evidence_and_uses_principal_context(
+    client,
+    db,
+    principal,
+    monkeypatch,
+):
+    sample_number = "SMP-BAT-2026-000125-001"
+    now = datetime.now(UTC)
+
+    result = SimpleNamespace(
+        sample_number=sample_number,
+        inspection=SimpleNamespace(
+            sample_identifier="LIMS-001",
+            sample_sequence=1,
+            status="FAILED",
+            sampled_at=now,
+            completed_at=now,
+        ),
+        batch=SimpleNamespace(
+            batch_number="BAT-2026-000125",
+            status="RELEASED",
+            production_started_at=now,
+            production_completed_at=now,
+            formula_version_code="FORMULA-01",
+            formula_snapshot={"version": "1"},
+            packaging_configuration_code="PACK-01",
+            packaging_configuration_snapshot={"type": "DRUM"},
+            produced_quantity=Decimal(100),
+            unit_of_measure_code="LB",
+        ),
+        product=SimpleNamespace(
+            product_code="PROD-001",
+            product_name="Test Product",
+            product_type_code="FINISHED_GOOD",
+        ),
+        facility=SimpleNamespace(code="CHI-01", name="Chicago Plant"),
+        inspection_plan=SimpleNamespace(
+            plan_code="IP-001",
+            plan_version_code="1",
+            status="ACTIVE",
+            effective_from=date(2026, 1, 1),
+            effective_to=None,
+        ),
+        inspection_plan_snapshot={"plan": "snapshot"},
+        customer_requirement_snapshot={"requirement": "snapshot"},
+        measurements=(
+            SimpleNamespace(
+                measurement_sequence=1,
+                measurement_code="PH",
+                measurement_name="pH",
+                requirement_scope_code="INTERNAL",
+                test_method_code="PH-METER",
+                result_value_numeric=Decimal("7.25"),
+                result_value_text=None,
+                unit_of_measure_code="PH",
+                result_code="FAIL",
+                measured_at=now,
+                requirement_snapshot={"minimum": 7.5, "maximum": 8.5},
+            ),
+        ),
+        nonconformance=SimpleNamespace(
+            nonconformance_number="NC-001",
+            status="OPEN",
+            reason_code="OUT_OF_SPEC",
+            severity_code="MAJOR",
+            description="pH below specification",
+            detected_at=now,
+            failure_evidence_snapshot={"actual": "7.25"},
+        ),
+        quality_hold=SimpleNamespace(
+            hold_number="QH-001",
+            status="ACTIVE",
+            hold_reason_code="NONCONFORMANCE",
+            hold_description="Batch held for review",
+            placed_at=now,
+            released_at=None,
+            release_reason=None,
+        ),
+        dispositions=(
+            SimpleNamespace(
+                disposition_code="REWORK",
+                status="PENDING_APPROVAL",
+                rationale="Investigate rework option",
+                evidence_snapshot={"source": "quality"},
+                proposed_at=now,
+                decided_at=None,
+            ),
+        ),
+        approval_requests=(
+            SimpleNamespace(
+                request_code="APR-001",
+                status="PENDING",
+                request_reason="Disposition review",
+                submitted_at=now,
+                completed_at=None,
+            ),
+        ),
+        approval_assignments=(
+            SimpleNamespace(
+                status="PENDING",
+                assignment_order=1,
+                assigned_at=now,
+                completed_at=None,
+            ),
+        ),
+        evidence_gaps=("Certificate of Analysis is unavailable.",),
+    )
+
+    authorize = Mock(return_value=SimpleNamespace(id=uuid4()))
+    investigate = Mock(return_value=result)
+
+    monkeypatch.setattr(quality_api, "authorize_quality_sample", authorize)
+    monkeypatch.setattr(
+        quality_api,
+        "get_quality_sample_investigation",
+        investigate,
+    )
+
+    response = client.get(f"/api/v1/quality/samples/{sample_number}/investigation")
+
+    assert response.status_code == 200
+    body = response.json()
+
+    assert body["sample"]["sample_number"] == sample_number
+    assert body["sample"]["status"] == "FAILED"
+    assert body["batch"]["batch_number"] == "BAT-2026-000125"
+    assert body["product"]["product_code"] == "PROD-001"
+    assert body["facility"]["facility_code"] == "CHI-01"
+    assert body["measurements"][0]["result_code"] == "FAIL"
+    assert body["measurements"][0]["numeric_value"] == "7.25"
+    assert body["nonconformance"]["nonconformance_number"] == "NC-001"
+    assert body["quality_hold"]["hold_number"] == "QH-001"
+    assert body["dispositions"][0]["disposition_code"] == "REWORK"
+    assert body["approval_requests"][0]["request_code"] == "APR-001"
+    assert body["approval_assignments"][0]["assignment_order"] == 1
+    assert body["evidence_gaps"] == ["Certificate of Analysis is unavailable."]
+
+    authorize.assert_called_once_with(
+        db,
+        principal=principal,
+        sample_number=sample_number,
+        permission_code="quality.inspections.read",
+    )
+    investigate.assert_called_once_with(
+        db,
+        organization_id=principal.organization.id,
+        sample_number=sample_number,
+    )
+
+    db.commit.assert_not_called()
+    db.rollback.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("status_code", "detail"),
+    [
+        (404, "Quality sample was not found."),
+        (403, "The required permission is not assigned."),
+    ],
+)
+def test_read_sample_investigation_handles_authorization_failure(
+    client,
+    db,
+    monkeypatch,
+    status_code,
+    detail,
+):
+    investigate = Mock()
+
+    monkeypatch.setattr(
+        quality_api,
+        "authorize_quality_sample",
+        Mock(
+            side_effect=HTTPException(
+                status_code=status_code,
+                detail=detail,
+            )
+        ),
+    )
+    monkeypatch.setattr(
+        quality_api,
+        "get_quality_sample_investigation",
+        investigate,
+    )
+
+    response = client.get("/api/v1/quality/samples/SMP-UNKNOWN/investigation")
+
+    assert response.status_code == status_code
+    assert response.json()["detail"] == detail
+    investigate.assert_not_called()
+    db.commit.assert_not_called()
+    db.rollback.assert_called_once()
+
+
+def test_read_sample_investigation_maps_service_not_found_to_404(
+    client,
+    db,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        quality_api,
+        "authorize_quality_sample",
+        Mock(return_value=SimpleNamespace(id=uuid4())),
+    )
+    monkeypatch.setattr(
+        quality_api,
+        "get_quality_sample_investigation",
+        Mock(
+            side_effect=QualityInspectionNotFoundError("Quality sample was not found.")
+        ),
+    )
+
+    response = client.get("/api/v1/quality/samples/SMP-UNKNOWN/investigation")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Quality sample was not found."
+    db.commit.assert_not_called()
+    db.rollback.assert_called_once()

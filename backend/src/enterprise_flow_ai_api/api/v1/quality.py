@@ -11,6 +11,7 @@ from enterprise_flow_ai_api.api.dependencies import (
     authorize_nonconformance,
     authorize_production_batch,
     authorize_quality_inspection,
+    authorize_quality_sample,
     get_current_principal,
 )
 from enterprise_flow_ai_api.api.schemas.quality import (
@@ -24,6 +25,18 @@ from enterprise_flow_ai_api.api.schemas.quality import (
     QualityInspectionMeasurementDetailResponse,
     QualityInspectionStartedResponse,
     QualityInspectionStartRequest,
+    QualitySampleInvestigationApprovalAssignmentResponse,
+    QualitySampleInvestigationApprovalRequestResponse,
+    QualitySampleInvestigationBatchResponse,
+    QualitySampleInvestigationDispositionResponse,
+    QualitySampleInvestigationFacilityResponse,
+    QualitySampleInvestigationHoldResponse,
+    QualitySampleInvestigationMeasurementResponse,
+    QualitySampleInvestigationNonconformanceResponse,
+    QualitySampleInvestigationPlanResponse,
+    QualitySampleInvestigationProductResponse,
+    QualitySampleInvestigationResponse,
+    QualitySampleInvestigationSampleResponse,
 )
 from enterprise_flow_ai_api.db.session import get_db
 from enterprise_flow_ai_api.services.mqt.quality_disposition_service import (
@@ -39,6 +52,7 @@ from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     QualityInspectionError,
     QualityInspectionNotFoundError,
     get_quality_inspection,
+    get_quality_sample_investigation,
     record_inspection_measurement,
     start_quality_inspection,
 )
@@ -263,6 +277,160 @@ def read_quality_inspection(
                 )
                 for item in detail.measurements
             ],
+        )
+
+    except QualityInspectionError as exc:
+        _raise_service_error(db, exc)
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise
+
+
+@router.get(
+    "/samples/{sample_number}/investigation",
+    response_model=QualitySampleInvestigationResponse,
+    status_code=status.HTTP_200_OK,
+)
+def read_quality_sample_investigation(
+    sample_number: str,
+    db: DatabaseSession,
+    principal: CurrentPrincipal,
+) -> QualitySampleInvestigationResponse:
+    """Return an authorized, read-only investigation for a quality sample."""
+    try:
+        authorize_quality_sample(
+            db,
+            principal=principal,
+            sample_number=sample_number,
+            permission_code="quality.inspections.read",
+        )
+
+        result = get_quality_sample_investigation(
+            db,
+            organization_id=principal.organization.id,
+            sample_number=sample_number,
+        )
+
+        inspection = result.inspection
+        batch = result.batch
+        nonconformance = result.nonconformance
+        quality_hold = result.quality_hold
+
+        return QualitySampleInvestigationResponse(
+            sample=QualitySampleInvestigationSampleResponse(
+                sample_number=result.sample_number,
+                sample_identifier=inspection.sample_identifier,
+                sample_sequence=inspection.sample_sequence,
+                status=inspection.status,
+                sampled_at=inspection.sampled_at,
+                completed_at=inspection.completed_at,
+                inspection_plan_snapshot=result.inspection_plan_snapshot,
+                customer_requirement_snapshot=result.customer_requirement_snapshot,
+            ),
+            batch=QualitySampleInvestigationBatchResponse(
+                batch_number=batch.batch_number,
+                status=batch.status,
+                production_started_at=batch.production_started_at,
+                production_completed_at=batch.production_completed_at,
+                formula_version_code=batch.formula_version_code,
+                formula_snapshot=batch.formula_snapshot,
+                packaging_configuration_code=batch.packaging_configuration_code,
+                packaging_configuration_snapshot=batch.packaging_configuration_snapshot,
+                produced_quantity=batch.produced_quantity,
+                unit_of_measure_code=batch.unit_of_measure_code,
+            ),
+            product=QualitySampleInvestigationProductResponse(
+                product_code=result.product.product_code,
+                product_name=result.product.product_name,
+                product_type_code=result.product.product_type_code,
+            ),
+            facility=QualitySampleInvestigationFacilityResponse(
+                facility_code=result.facility.code,
+                facility_name=result.facility.name,
+            ),
+            inspection_plan=QualitySampleInvestigationPlanResponse(
+                plan_code=result.inspection_plan.plan_code,
+                plan_version_code=result.inspection_plan.plan_version_code,
+                status=result.inspection_plan.status,
+                effective_from=result.inspection_plan.effective_from,
+                effective_to=result.inspection_plan.effective_to,
+            ),
+            measurements=[
+                QualitySampleInvestigationMeasurementResponse(
+                    measurement_sequence=item.measurement_sequence,
+                    measurement_code=item.measurement_code,
+                    measurement_name=item.measurement_name,
+                    requirement_scope_code=item.requirement_scope_code,
+                    test_method_code=item.test_method_code,
+                    numeric_value=item.result_value_numeric,
+                    text_value=item.result_value_text,
+                    unit_of_measure_code=item.unit_of_measure_code,
+                    result_code=item.result_code,
+                    measured_at=item.measured_at,
+                    requirement_snapshot=item.requirement_snapshot,
+                )
+                for item in result.measurements
+            ],
+            nonconformance=(
+                QualitySampleInvestigationNonconformanceResponse(
+                    nonconformance_number=nonconformance.nonconformance_number,
+                    status=nonconformance.status,
+                    reason_code=nonconformance.reason_code,
+                    severity_code=nonconformance.severity_code,
+                    description=nonconformance.description,
+                    detected_at=nonconformance.detected_at,
+                    failure_evidence_snapshot=nonconformance.failure_evidence_snapshot,
+                )
+                if nonconformance is not None
+                else None
+            ),
+            quality_hold=(
+                QualitySampleInvestigationHoldResponse(
+                    hold_number=quality_hold.hold_number,
+                    status=quality_hold.status,
+                    hold_reason_code=quality_hold.hold_reason_code,
+                    hold_description=quality_hold.hold_description,
+                    placed_at=quality_hold.placed_at,
+                    released_at=quality_hold.released_at,
+                    release_reason=quality_hold.release_reason,
+                )
+                if quality_hold is not None
+                else None
+            ),
+            dispositions=[
+                QualitySampleInvestigationDispositionResponse(
+                    disposition_code=item.disposition_code,
+                    status=item.status,
+                    rationale=item.rationale,
+                    evidence_snapshot=item.evidence_snapshot,
+                    proposed_at=item.proposed_at,
+                    decided_at=item.decided_at,
+                )
+                for item in result.dispositions
+            ],
+            approval_requests=[
+                QualitySampleInvestigationApprovalRequestResponse(
+                    request_code=item.request_code,
+                    status=item.status,
+                    request_reason=item.request_reason,
+                    submitted_at=item.submitted_at,
+                    completed_at=item.completed_at,
+                )
+                for item in result.approval_requests
+            ],
+            approval_assignments=[
+                QualitySampleInvestigationApprovalAssignmentResponse(
+                    status=item.status,
+                    assignment_order=item.assignment_order,
+                    assigned_at=item.assigned_at,
+                    completed_at=item.completed_at,
+                )
+                for item in result.approval_assignments
+            ],
+            evidence_gaps=list(result.evidence_gaps),
         )
 
     except QualityInspectionError as exc:

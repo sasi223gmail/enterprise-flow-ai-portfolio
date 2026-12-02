@@ -28,6 +28,9 @@ from enterprise_flow_ai_api.models.mqt import (
     ProductionBatchReference,
     QualityInspection,
 )
+from enterprise_flow_ai_api.models.platform.business_object_reference import (
+    BusinessObjectReference,
+)
 from enterprise_flow_ai_api.models.platform.organization import Organization
 from enterprise_flow_ai_api.services.identity.application_session_service import (
     ApplicationSessionError,
@@ -201,6 +204,53 @@ def authorize_nonconformance(
     )
 
     return nonconformance
+
+
+def authorize_quality_sample(
+    db: Session,
+    *,
+    principal: AuthenticatedPrincipal,
+    sample_number: str,
+    permission_code: str,
+) -> ProductionBatchReference:
+    """Resolve a sample number and authorize access at its batch facility."""
+
+    business_object_reference = db.scalar(
+        select(BusinessObjectReference).where(
+            BusinessObjectReference.organization_id == principal.organization.id,
+            BusinessObjectReference.source_system_code == "ENTERPRISE_FLOW_AI",
+            BusinessObjectReference.object_type_code == "QUALITY_INSPECTION",
+            BusinessObjectReference.external_record_id == sample_number,
+        )
+    )
+
+    if business_object_reference is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Quality sample was not found.",
+        )
+
+    inspection = db.scalar(
+        select(QualityInspection).where(
+            QualityInspection.organization_id == principal.organization.id,
+            QualityInspection.business_object_reference_id
+            == business_object_reference.id,
+        )
+    )
+
+    if inspection is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Quality sample was not found.",
+        )
+
+    return authorize_production_batch(
+        db,
+        principal=principal,
+        batch_id=inspection.production_batch_reference_id,
+        permission_code=permission_code,
+        lock=False,
+    )
 
 
 def authorize_quality_inspection(

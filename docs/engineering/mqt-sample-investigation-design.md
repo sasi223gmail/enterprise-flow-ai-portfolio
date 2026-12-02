@@ -191,3 +191,62 @@ Stage 7.2.2 verification after commit `5430e7a`: **510 tests passed** with Postg
 ## 10. Change control
 
 This is a private engineering reference, not a public portfolio document. It records a proposed implementation direction and does not itself authorize a schema migration, alter historical migrations, or mark any implementation complete. Update this document after the implementation is committed and verified.
+
+
+## 11. Stage 7.3 — React Sample Investigation experience
+
+**Status:** Design approved for implementation; frontend code is not yet present in the repository.
+
+### Frontend structure
+
+Create one root-level `frontend/` application using React, TypeScript, and Vite. Do not introduce another backend, duplicate API, or a second frontend framework.
+
+- Vite development server: `http://localhost:5173`.
+- FastAPI remains at `http://localhost:8000`.
+- Vite proxies `/api` requests to FastAPI so browser requests use relative same-origin paths and do not require permissive CORS configuration.
+- Frontend API calls use `/api/v1/...`; do not hardcode API hostnames into components.
+- Keep the frontend dependency and build configuration isolated in `frontend/package.json` and Vite configuration.
+
+### Authentication integration
+
+Reuse the existing Microsoft Entra OIDC flow and backend-managed `ef_session` cookie. Do not implement client-side token storage, MSAL authentication in parallel, or a second session mechanism.
+
+The current OIDC callback redirects to `/`. During Vite development that would send the browser to the FastAPI origin rather than the frontend dev server. Add a backend setting `FRONTEND_APP_URL` (development default `http://localhost:5173`) and have the successful callback redirect to that configured frontend URL. Keep the Entra redirect URI pointed at the existing backend callback `http://localhost:8000/api/v1/auth/callback`; do not change the Entra app registration redirect URI for this development setup.
+
+The Vite proxy forwards browser cookies to FastAPI. The existing session cookie is HttpOnly and scoped to `/api/v1`; the CSRF cookie is readable by the frontend, but the initial investigation experience is read-only and uses GET requests. Any future unsafe request must send the CSRF cookie value in `X-CSRF-Token`, with credentials included.
+
+There is no current authenticated-user profile endpoint. The first screen therefore provides an explicit **Sign in with Microsoft** action and attempts the investigation only after the user submits a Sample Number. A 401 response presents the sign-in path; a 403 response explains that the signed-in user lacks the required facility permission. Do not infer authentication from a frontend-only flag.
+
+### Screen scope
+
+The first screen is a single Sample Investigation workspace:
+
+1. Header with EnterpriseFlow AI / Manufacturing Quality context and Entra sign-in action.
+2. Sample Number lookup field and submit action.
+3. Clear loading, not-found, unauthenticated, forbidden, server-error, and empty states.
+4. Sample summary: Sample Number, status, sequence, sampled/completed times.
+5. Batch, product, facility, and inspection-plan context.
+6. Measurement table with actual result, unit, PASS/FAIL, requirement scope, test method, measured time, and the frozen requirement snapshot used for that measurement.
+7. Nonconformance and quality-hold sections when present.
+8. Disposition and approval history when present.
+9. Explicit evidence-gaps panel, including the unavailable COA evidence.
+10. Responsive layout and accessible labels, keyboard navigation, and status text that does not rely on color alone.
+
+Render snapshot objects as safely escaped structured JSON or a readable key/value view in the first iteration. Do not assume undocumented snapshot property names or invent numeric specification limits. Do not display internal UUIDs, membership IDs, or organization IDs.
+
+### API and security rules
+
+- Call only `GET /api/v1/quality/samples/{encoded_sample_number}/investigation` for the investigation view.
+- Use `encodeURIComponent(sampleNumber)` for the path segment.
+- Treat the API response as the authoritative evidence; do not calculate or mutate business status in React.
+- Do not add sample browsing, batch investigation, disposition actions, or chatbot controls to this milestone.
+- Never put access tokens, session identifiers, or secrets in local storage, session storage, URLs, or logs.
+- Never bypass backend authorization; a hidden UI control is not an authorization boundary.
+
+### Verification
+
+Frontend tests should cover rendering a successful investigation, measurement PASS/FAIL presentation, absent optional NC/hold/disposition data, evidence gaps, loading state, unknown Sample Number (404), unauthenticated (401), forbidden (403), and unexpected API errors. Verify that the API request uses the encoded Sample Number and relative `/api/v1` path.
+
+Backend tests must cover the configurable post-login redirect. Existing backend tests, Ruff, formatting, and Alembic-head checks must remain green. No database schema change or migration is expected for Stage 7.3.
+
+After implementation is locally tested and pushed, update the architecture and Release 1 documentation to mark the frontend integration status accurately.

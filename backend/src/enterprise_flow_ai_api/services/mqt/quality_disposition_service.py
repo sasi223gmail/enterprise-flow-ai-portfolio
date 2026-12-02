@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from enterprise_flow_ai_api.models.audit.audit_event import AuditEvent
 from enterprise_flow_ai_api.models.identity.organization_membership import (
     OrganizationMembership,
 )
@@ -33,6 +34,9 @@ from enterprise_flow_ai_api.models.platform.business_object_reference import (
 from enterprise_flow_ai_api.models.platform.organization import Organization
 from enterprise_flow_ai_api.models.workflow.approval_assignment import (
     ApprovalAssignment,
+)
+from enterprise_flow_ai_api.models.workflow.approval_decision import (
+    ApprovalDecision,
 )
 from enterprise_flow_ai_api.models.workflow.approval_policy import ApprovalPolicy
 from enterprise_flow_ai_api.models.workflow.approval_policy_version import (
@@ -519,4 +523,291 @@ def propose_quality_disposition(
         approval_request_id=approval_request.id,
         approval_assignment_id=assignment.id,
         reviewer_membership_id=reviewer.id,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class QualityDispositionDecisionResult:
+    """Identifiers and outcome of a completed human decision."""
+
+    organization_id: UUID
+    disposition_id: UUID
+    approval_request_id: UUID
+    approval_assignment_id: UUID
+    decision: str
+    disposition_status: str
+    nonconformance_status: str
+    quality_hold_released: bool
+
+
+def decide_quality_disposition(
+    db: Session,
+    *,
+    organization_id: UUID,
+    disposition_id: UUID,
+    reviewer_membership_id: UUID,
+    decision: str,
+    comments: str | None = None,
+) -> QualityDispositionDecisionResult:
+    """Record an assigned human review decision atomically.
+
+    The caller owns transaction commit and rollback.
+    AutoUser and other service principals cannot make decisions.
+    """
+    if decision not in {"APPROVED", "REJECTED"}:
+        raise QualityDispositionConflictError("Decision must be APPROVED or REJECTED.")
+
+    if comments is not None and (
+        not isinstance(comments, str) or len(comments.strip()) > 2000
+    ):
+        raise QualityDispositionConflictError(
+            "Decision comments must not exceed 2000 characters."
+        )
+
+    # Discover the parent NC without locking. The NC is the serialization
+    # point shared with proposal processing.
+    nonconformance_id = db.scalar(
+        select(QualityDisposition.nonconformance_id).where(
+            QualityDisposition.id == disposition_id,
+            QualityDisposition.organization_id == organization_id,
+        )
+    )
+
+    if nonconformance_id is None:
+        raise QualityDispositionNotFoundError("Quality disposition was not found.")
+
+    nonconformance = db.scalar(
+        select(Nonconformance)
+        .where(
+            Nonconformance.id == nonconformance_id,
+            Nonconformance.organization_id == organization_id,
+        )
+        .with_for_update()
+    )
+
+    if nonconformance is None:
+        raise QualityDispositionNotFoundError("Nonconformance was not found.")
+
+    disposition = db.scalar(
+        select(QualityDisposition)
+        .where(
+            QualityDisposition.id == disposition_id,
+            QualityDisposition.organization_id == organization_id,
+            QualityDisposition.nonconformance_id == nonconformance.id,
+        )
+        .with_for_update()
+    )
+
+    if disposition is None:
+        raise QualityDispositionNotFoundError("Quality disposition was not found.")
+
+    if disposition.status != "PENDING_APPROVAL":
+        raise QualityDispositionConflictError(
+            "The quality disposition is no longer pending approval."
+        )
+
+    if nonconformance.status != "DISPOSITION_PENDING":
+        raise QualityDispositionConflictError(
+            "The nonconformance is not awaiting a disposition decision."
+        )
+
+    approval_request = db.scalar(
+        select(ApprovalRequest)
+        .where(
+            ApprovalRequest.id == disposition.approval_request_id,
+            ApprovalRequest.organization_id == organization_id,
+        )
+        .with_for_update()
+    )
+
+    if approval_request is None:
+        raise QualityDispositionConflictError(
+            "The disposition approval request was not found."
+        )
+
+    if approval_request.status != "PENDING":
+        raise QualityDispositionConflictError(
+            "The approval request is no longer pending."
+        )
+
+    assignment = db.scalar(
+        select(ApprovalAssignment)
+        .where(
+            ApprovalAssignment.organization_id == organization_id,
+            ApprovalAssignment.approval_request_id == approval_request.id,
+            ApprovalAssignment.assigned_to_membership_id == reviewer_membership_id,
+            ApprovalAssignment.status == "PENDING",
+        )
+        .with_for_update()
+    )
+
+    if assignment is None:
+        raise QualityDispositionAuthorizationError(
+            "The disposition is not assigned to this reviewer."
+        )
+
+    if approval_request.requested_by_membership_id == reviewer_membership_id:
+        raise QualityDispositionAuthorizationError(
+            "The proposer cannot approve their own disposition."
+        )
+
+    reviewer = _require_active_membership(
+        db,
+        organization_id=organization_id,
+        membership_id=reviewer_membership_id,
+    )
+
+    if reviewer.user_id is None or reviewer.service_principal_id is not None:
+        raise QualityDispositionAuthorizationError(
+            "Only an active human reviewer may decide a disposition."
+        )
+
+    reviewer_user = db.get(User, reviewer.user_id)
+
+    if reviewer_user is None or reviewer_user.status != "ACTIVE":
+        raise QualityDispositionAuthorizationError(
+            "The reviewer must have an active human user account."
+        )
+
+    facility_id = db.scalar(
+        select(ProductionBatchReference.facility_id).where(
+            ProductionBatchReference.id == nonconformance.production_batch_reference_id,
+            ProductionBatchReference.organization_id == organization_id,
+        )
+    )
+
+    if facility_id is None:
+        raise QualityDispositionConflictError(
+            "The nonconformance references a batch without a valid facility."
+        )
+
+    # Recheck authorization at decision time. Proposal-time authorization
+    # is not sufficient because roles and memberships can change.
+    if not _has_permission(
+        db,
+        organization_id=organization_id,
+        membership_id=reviewer.id,
+        permission_code=APPROVER_PERMISSION,
+        facility_id=facility_id,
+    ):
+        raise QualityDispositionAuthorizationError(
+            "The reviewer no longer has quality.dispositions.approve permission."
+        )
+
+    now = datetime.now(UTC)
+    normalized_comments = comments.strip() if comments else None
+
+    # Persist the approval decision and all lifecycle changes in the
+    # caller's transaction.
+    approval_decision = ApprovalDecision(
+        organization_id=organization_id,
+        approval_assignment_id=assignment.id,
+        decided_by_membership_id=reviewer.id,
+        decision=decision,
+        comments=normalized_comments,
+        decided_at=now,
+    )
+    db.add(approval_decision)
+
+    assignment.status = "COMPLETED"
+    assignment.completed_at = now
+
+    approval_request.status = decision
+    approval_request.completed_at = now
+
+    disposition.status = decision
+    disposition.decided_at = now
+
+    if decision == "REJECTED":
+        nonconformance.status = "UNDER_REVIEW"
+        quality_hold_released = False
+    else:
+        nonconformance.status = "DISPOSITIONED"
+        quality_hold_released = False
+
+        if disposition.disposition_code == "RELEASE":
+            hold = db.scalar(
+                select(QualityHold)
+                .where(
+                    QualityHold.organization_id == organization_id,
+                    QualityHold.nonconformance_id == nonconformance.id,
+                    QualityHold.status == "ACTIVE",
+                )
+                .with_for_update()
+            )
+
+            if hold is None:
+                raise QualityDispositionConflictError(
+                    "An active quality hold is required to approve RELEASE."
+                )
+
+            hold.status = "RELEASED"
+            hold.released_at = now
+            hold.released_by_membership_id = reviewer.id
+            hold.release_reason = (
+                normalized_comments or "Released through approved quality disposition."
+            )
+            hold.release_quality_disposition_id = disposition.id
+            quality_hold_released = True
+
+    # Human decision audit event.
+    db.add(
+        AuditEvent(
+            organization_id=organization_id,
+            facility_id=facility_id,
+            actor_type="HUMAN",
+            actor_user_id=reviewer.user_id,
+            actor_identifier=None,
+            event_type="QUALITY_DISPOSITION",
+            action=f"DISPOSITION_{decision}",
+            target_type="QUALITY_DISPOSITION",
+            target_id=str(disposition.id),
+            occurred_at=now,
+            outcome="SUCCESS",
+            event_metadata={
+                "approval_request_id": str(approval_request.id),
+                "approval_assignment_id": str(assignment.id),
+                "nonconformance_id": str(nonconformance.id),
+                "disposition_code": disposition.disposition_code,
+                "decision": decision,
+                "quality_hold_released": quality_hold_released,
+            },
+        )
+    )
+
+    # A separate event makes the operational hold release independently
+    # visible in the audit trail.
+    if quality_hold_released:
+        db.add(
+            AuditEvent(
+                organization_id=organization_id,
+                facility_id=facility_id,
+                actor_type="HUMAN",
+                actor_user_id=reviewer.user_id,
+                actor_identifier=None,
+                event_type="QUALITY_HOLD",
+                action="RELEASE_QUALITY_HOLD",
+                target_type="QUALITY_HOLD",
+                target_id=str(hold.id),
+                occurred_at=now,
+                outcome="SUCCESS",
+                event_metadata={
+                    "nonconformance_id": str(nonconformance.id),
+                    "quality_disposition_id": str(disposition.id),
+                    "approval_request_id": str(approval_request.id),
+                },
+            )
+        )
+
+    db.flush()
+
+    return QualityDispositionDecisionResult(
+        organization_id=organization_id,
+        disposition_id=disposition.id,
+        approval_request_id=approval_request.id,
+        approval_assignment_id=assignment.id,
+        decision=decision,
+        disposition_status=disposition.status,
+        nonconformance_status=nonconformance.status,
+        quality_hold_released=quality_hold_released,
     )

@@ -4,6 +4,7 @@ from google import genai
 from google.genai import errors, types
 
 from enterprise_flow_ai_api.ai.exceptions import (
+    AIConfigurationError,
     AIEmptyResponseError,
     AIProviderError,
     AITimeoutError,
@@ -22,17 +23,15 @@ class GeminiAdapter:
         api_key = self._settings.gemini_api_key.get_secret_value()
 
         if not api_key:
-            raise AIProviderError("AI provider is not configured.")
-
-        client = genai.Client(api_key=api_key)
-
-        config = types.GenerateContentConfig(
-            system_instruction=request.system_instruction,
-            max_output_tokens=self._settings.ai_max_output_tokens,
-            temperature=self._settings.ai_temperature,
-        )
+            raise AIConfigurationError("Gemini API credentials are missing.")
 
         try:
+            client = genai.Client(api_key=api_key)
+            config = types.GenerateContentConfig(
+                system_instruction=request.system_instruction,
+                max_output_tokens=self._settings.ai_max_output_tokens,
+            )
+
             async with client.aio as async_client:
                 response = await asyncio.wait_for(
                     async_client.models.generate_content(
@@ -66,7 +65,7 @@ class GeminiAdapter:
                 "The AI provider could not complete the request."
             ) from exc
 
-        except (AIEmptyResponseError, AITimeoutError, AIProviderError):
+        except (AIEmptyResponseError, AIConfigurationError, AITimeoutError, AIProviderError):
             raise
 
         except Exception as exc:

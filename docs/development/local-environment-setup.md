@@ -253,3 +253,20 @@ The last command starts FastAPI in the foreground. Leave this terminal open whil
 ## Database migration status
 
 Starting PostgreSQL does not create the application's domain schemas or tables. Database migration generation, review, and application are separate engineering steps. Do not run alembic upgrade head until the migration has been generated, reviewed, and explicitly approved for application.
+
+
+## Frontend installation and startup
+
+The React + TypeScript frontend is maintained in the repository's `frontend/` directory. Complete the backend and database setup in this guide, then follow the dedicated [Frontend Installation and Microsoft Entra Identity Configuration](frontend-setup.md) guide.
+
+Quick start after Node.js and npm are installed:
+
+```bash
+cd /home/sasi/projects/enterprise-flow-ai-portfolio/frontend
+npm ci
+npm run dev
+```
+
+The frontend is available at http://localhost:5173/. Keep the FastAPI backend running at http://localhost:8000/ in a separate terminal. The Vite development server proxies `/api` requests to FastAPI.
+
+The frontend guide also documents the distinction between the Entra callback URI and frontend post-login destination, and how the validated OIDC `issuer` and `subject` claims are linked to an existing EnterpriseFlow user.

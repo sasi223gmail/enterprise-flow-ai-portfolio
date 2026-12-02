@@ -65,7 +65,12 @@ class GeminiAdapter:
                 "The AI provider could not complete the request."
             ) from exc
 
-        except (AIEmptyResponseError, AIConfigurationError, AITimeoutError, AIProviderError):
+        except (
+            AIEmptyResponseError,
+            AIConfigurationError,
+            AITimeoutError,
+            AIProviderError,
+        ):
             raise
 
         except Exception as exc:

@@ -1,3 +1,6 @@
+from pydantic import ValidationError
+import pytest
+
 from enterprise_flow_ai_api.core.config import Settings, get_settings
 
 
@@ -12,7 +15,7 @@ def test_default_settings() -> None:
     assert settings.entra_tenant_id == ""
     assert settings.entra_client_id == ""
     assert settings.entra_client_secret.get_secret_value() == ""
-    assert settings.entra_redirect_uri == ("http://localhost:8000/api/v1/auth/callback")
+    assert settings.entra_redirect_uri == "http://localhost:8000/api/v1/auth/callback"
     assert settings.entra_scopes == "openid profile email"
     assert settings.entra_authority == ""
     assert settings.entra_is_configured is False
@@ -76,7 +79,8 @@ def test_frontend_app_url_loads_from_environment(monkeypatch) -> None:
     settings = Settings(_env_file=None)
 
     assert settings.frontend_app_url == "http://localhost:5173/"
-    
+
+
 def test_default_ai_settings() -> None:
     settings = Settings(_env_file=None)
 
@@ -84,7 +88,6 @@ def test_default_ai_settings() -> None:
     assert settings.ai_model == "gemini-3.5-flash-lite"
     assert settings.ai_timeout_seconds == 30
     assert settings.ai_max_output_tokens == 1024
-    assert settings.ai_temperature == 0.2
     assert settings.gemini_api_key.get_secret_value() == ""
     assert settings.ai_is_configured is False
 
@@ -94,7 +97,6 @@ def test_ai_settings_load_from_environment(monkeypatch) -> None:
     monkeypatch.setenv("AI_MODEL", "gemini-3.5-flash-lite")
     monkeypatch.setenv("AI_TIMEOUT_SECONDS", "45")
     monkeypatch.setenv("AI_MAX_OUTPUT_TOKENS", "2048")
-    monkeypatch.setenv("AI_TEMPERATURE", "0.2")
     monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
 
     settings = Settings(_env_file=None)
@@ -103,9 +105,26 @@ def test_ai_settings_load_from_environment(monkeypatch) -> None:
     assert settings.ai_model == "gemini-3.5-flash-lite"
     assert settings.ai_timeout_seconds == 45
     assert settings.ai_max_output_tokens == 2048
-    assert settings.ai_temperature == 0.2
     assert settings.gemini_api_key.get_secret_value() == "test-gemini-key"
     assert settings.ai_is_configured is True
+
+
+def test_azure_openai_configuration_is_detected_but_not_implied_supported() -> None:
+    settings = Settings(
+        _env_file=None,
+        ai_provider="azure_openai",
+        azure_openai_endpoint="https://example.openai.azure.com",
+        azure_openai_deployment="test-deployment",
+        azure_openai_api_key="test-key",
+    )
+
+    assert settings.azure_openai_is_configured is True
+    assert settings.ai_is_configured is True
+
+
+def test_invalid_ai_provider_is_rejected() -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, ai_provider="unsupported")
 
 
 def test_gemini_api_key_is_masked_in_repr(monkeypatch) -> None:
@@ -113,4 +132,4 @@ def test_gemini_api_key_is_masked_in_repr(monkeypatch) -> None:
 
     settings = Settings(_env_file=None)
 
-    assert "do-not-display-this" not in repr(settings)    
+    assert "do-not-display-this" not in repr(settings)

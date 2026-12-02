@@ -100,7 +100,21 @@ The proposal service enforces the following controls:
 
 For an accepted proposal, the service creates a `BusinessObjectReference`, a pending `ApprovalRequest`, a pending `ApprovalAssignment`, and a `QualityDisposition` in `PENDING_APPROVAL` status. It snapshots the nonconformance, failure evidence, source evidence, active quality hold, proposed disposition, rationale, and published policy/reviewer identity. The nonconformance moves to `DISPOSITION_PENDING`.
 
-The service flushes its records but never commits or rolls back; transaction ownership remains with the caller. Human decision processing is implemented in `decide_quality_disposition(...)` in `backend/src/enterprise_flow_ai_api/services/mqt/quality_disposition_service.py` (commit `d0eeaf3`). Only the assigned active human reviewer may decide, and authorization is rechecked at decision time. Proposer self-approval is blocked; AutoUser cannot decide. Approval completes the approval request and assignment and records an `ApprovalDecision`. An approved `RELEASE` disposition releases the active quality hold with actor, timestamp, reason, and disposition reference recorded. Rejection returns the nonconformance to `UNDER_REVIEW` and leaves the hold active. Decision and hold-release audit events are recorded. The service leaves commit/rollback to the caller. Public API endpoints for proposal and decision operations are not implemented yet.
+The service flushes its records but never commits or rolls back; transaction ownership remains with the caller. Human decision processing is implemented in `decide_quality_disposition(...)` in `backend/src/enterprise_flow_ai_api/services/mqt/quality_disposition_service.py` (commit `d0eeaf3`). Only the assigned active human reviewer may decide, and authorization is rechecked at decision time. Proposer self-approval is blocked; AutoUser cannot decide. Approval completes the approval request and assignment and records an `ApprovalDecision`. An approved `RELEASE` disposition releases the active quality hold with actor, timestamp, reason, and disposition reference recorded. Rejection returns the nonconformance to `UNDER_REVIEW` and leaves the hold active. Decision and hold-release audit events are recorded. The service leaves commit/rollback to the caller.
+
+
+## Implemented quality disposition APIs — commit `d34218e`
+
+The authenticated FastAPI routes now expose the proposal and human decision workflows under `/api/v1/quality`:
+
+- `POST /nonconformances/{nonconformance_id}/dispositions` — creates a proposal and returns HTTP 201 with disposition, approval request, assignment, reviewer membership, and `PENDING_APPROVAL` status.
+- `POST /dispositions/{disposition_id}/decision` — records an assigned reviewer's `APPROVED` or `REJECTED` decision and returns the disposition, approval, nonconformance, and quality-hold outcome.
+
+The proposal route resolves the nonconformance within the authenticated organization, resolves its production-batch facility, and checks `quality.dispositions.propose` at that facility. The decision route passes organization and reviewer membership from the authenticated principal to the decision service; the client cannot nominate a reviewer. The decision service performs the authoritative assignment and reviewer authorization checks at decision time.
+
+Both request schemas reject extra fields, including client-supplied proposer or reviewer identity. Rationale is required and nonblank; optional decision comments must be nonblank when supplied. Successful writes commit at the API boundary. Service errors, authorization failures, HTTP errors, and unexpected failures roll back. Service errors map to HTTP 404 (not found), 403 (authorization), or 409 (conflict).
+
+The API tests cover successful proposal and decision responses, principal-derived actor context, authorization and conflict/not-found error mapping, rollback behavior, and rejection of client-supplied identities.
 
 ## Database migration and environment isolation — commit `0015e1b`
 
@@ -117,9 +131,9 @@ Both local databases were verified at Alembic revision `9b7d4e2c1a60`. The Postg
 
 ## Verification status
 
-Latest backend verification after commit `7c24075`:
+Latest backend verification after commit `d34218e`:
 
-- Full suite with `EF_RUN_POSTGRES_INTEGRATION=1`: **489 passed**.
+- Full suite with `EF_RUN_POSTGRES_INTEGRATION=1`: **497 passed**.
 - The enabled PostgreSQL integration suite includes four AutoUser provisioning tests, two quality-disposition partial-index/uniqueness tests, and two human approval/rejection lifecycle tests.
 - The decision integration tests execute the proposal and decision services against persisted PostgreSQL organization, membership, role/permission, approval-policy, batch, inspection, nonconformance, and quality-hold records.
 - Both decision outcomes are covered: approval releases the hold for the proposed `RELEASE` disposition; rejection retains the hold and returns the nonconformance to `UNDER_REVIEW`.
@@ -132,7 +146,6 @@ Latest backend verification after commit `7c24075`:
 
 ## Remaining Release 1 work
 
-- Expose and secure the quality disposition proposal and decision API routes, with explicit API-level transaction commit/rollback behavior.
 - Add AI/RAG investigation grounded in authorized quality and document evidence.
 - Integrate the Quality Team Assistant.
 - Complete deployment, observability, and end-to-end demonstration.

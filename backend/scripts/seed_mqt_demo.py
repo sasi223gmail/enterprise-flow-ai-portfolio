@@ -1,5 +1,5 @@
 
-"""Seed a deterministic Northstar MQT demo dataset.
+"""Seed the deterministic Northstar AI MVP MQT dataset.
 
 Dry-run by default. Pass --apply to commit the transaction.
 
@@ -49,10 +49,16 @@ from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
 )
 
 ORG_CODE = "NORTHSTAR"
-BATCH_PREFIX = "NS-DEMO-"
+DATASET_ID = "NORTHSTAR_AI_MVP"
+BATCH_YEAR = 2026
+FIRST_BATCH_SEQUENCE = 125
+BATCH_PREFIX = f"BAT-{BATCH_YEAR}-"
 START_DATE = date(2025, 11, 1)
 END_DATE = date(2026, 12, 2)
-SEED_NAMESPACE = uuid5(NAMESPACE_URL, "enterprise-flow-ai:northstar:mqt-demo:v1")
+SEED_NAMESPACE = uuid5(
+    NAMESPACE_URL,
+    f"enterprise-flow-ai:{DATASET_ID}:v1",
+)
 
 FACILITY_DATA = (
     ("ATLANTA", "Northstar Chocolate Manufacturing Plant — Atlanta"),
@@ -260,7 +266,7 @@ def ensure_products_and_plans(db, organization_id):
                 status="ACTIVE",
                 base_unit_of_measure_code=uom,
                 source_snapshot={
-                    "source": "NORTHSTAR_DEMO_SEED",
+                    "source": DATASET_ID,
                     "synthetic": True,
                 },
             )
@@ -292,7 +298,7 @@ def ensure_products_and_plans(db, organization_id):
                 effective_to=None,
                 plan_snapshot=snapshot,
                 source_snapshot={
-                    "source": "NORTHSTAR_DEMO_SEED",
+                    "source": DATASET_ID,
                     "synthetic": True,
                 },
             )
@@ -362,7 +368,7 @@ def ensure_roles(db, organization_id):
                     organization_id=organization_id,
                     code=code,
                     name=name,
-                    description=f"Northstar demo role: {name}",
+                    description=f"Northstar AI MVP role: {name}",
                     status="ACTIVE",
                 )
             )
@@ -374,7 +380,7 @@ def ensure_roles(db, organization_id):
 def ensure_batches(db, organization_id, facilities, products, plans):
     batches = []
     for index in range(120):
-        batch_number = f"{BATCH_PREFIX}{index + 1:04d}"
+        batch_number = f"{BATCH_PREFIX}{index + FIRST_BATCH_SEQUENCE:06d}"
         existing = db.scalar(
             select(ProductionBatchReference).where(
                 ProductionBatchReference.organization_id == organization_id,
@@ -383,7 +389,7 @@ def ensure_batches(db, organization_id, facilities, products, plans):
         )
         if existing:
             raise RuntimeError(
-                f"Demo batch {batch_number} already exists. "
+                f"Northstar AI MVP batch {batch_number} already exists. "
                 "Refusing to create a partial or duplicate dataset."
             )
 
@@ -439,7 +445,7 @@ def ensure_batches(db, organization_id, facilities, products, plans):
             produced_quantity=Decimal("1000.000000"),
             unit_of_measure_code="KG",
             source_snapshot={
-                "source": "NORTHSTAR_DEMO_SEED",
+                "source": DATASET_ID,
                 "synthetic": True,
                 "production_order": order_number,
             },
@@ -468,9 +474,9 @@ def create_sample(
         inspection_plan_reference_id=plan.id,
         sampled_by_membership_id=membership_id,
         sampled_at=sampled_at,
-        sample_identifier=f"{batch.batch_number}-S{sample_index}",
+        sample_identifier=f"SMP-{batch.batch_number}-{sample_index:03d}",
         source_snapshot={
-            "source": "NORTHSTAR_DEMO_SEED",
+            "source": DATASET_ID,
             "synthetic": True,
             "scenario": outcome,
         },
@@ -496,12 +502,12 @@ def create_sample(
                 numeric_value=value,
                 unit_of_measure_code=test["uom"],
                 source_snapshot={
-                    "source": "NORTHSTAR_DEMO_SEED",
+                    "source": DATASET_ID,
                     "synthetic": True,
                 },
             ),
             failure_description=(
-                f"Demo result outside the approved range for {test['name']}."
+                f"Synthetic result outside the approved range for {test['name']}."
                 if is_failure
                 else None
             ),
@@ -545,8 +551,8 @@ def seed(db):
     )
     if existing_demo_batches is not None:
         raise RuntimeError(
-            "Northstar demo batches already exist. "
-            "This seed intentionally refuses to duplicate or partially repair them."
+            "Northstar AI MVP batches already exist. "
+            "This seed intentionally refuses to duplicate or partially repair the dataset."
         )
 
     facilities = ensure_facilities(db, organization.id, miami)
@@ -577,7 +583,7 @@ def seed(db):
         measurements_expected += 4
         scenario_counts["PASS"] += 1
 
-        # The second sample is deliberately varied for the demo.
+        # The second sample is deliberately varied for the MVP dataset.
         if index % 10 == 0:
             outcome = "INCOMPLETE"
         elif index % 7 == 0:
@@ -627,14 +633,14 @@ def main():
     try:
         summary = seed(db)
 
-        print("\nNorthstar MQT demo seed summary")
+        print("\nNorthstar AI MVP MQT seed summary")
         print("--------------------------------")
         for key, value in summary.items():
             print(f"{key}: {value}")
 
         if args.apply:
             db.commit()
-            print("\nCOMMITTED: demo data was saved.")
+            print("\nCOMMITTED: Northstar AI MVP data was saved.")
         else:
             db.rollback()
             print("\nDRY RUN: transaction rolled back; no data was saved.")

@@ -1,5 +1,6 @@
 
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { getSession, type AuthenticatedSession } from './api/session'
 import {
   getSampleInvestigation,
   QualityApiError,
@@ -330,6 +331,41 @@ function App() {
     useState<QualitySampleInvestigation | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [session, setSession] = useState<AuthenticatedSession | null>(null)
+  const [sessionLoading, setSessionLoading] = useState(true)
+  const [sessionError, setSessionError] = useState('')
+
+  useEffect(() => {
+    let active = true
+
+    async function loadSession() {
+      try {
+        const result = await getSession()
+        if (active) {
+          setSession(result)
+          setSessionError('')
+        }
+      } catch (err) {
+        if (active) {
+          setSessionError(
+            err instanceof Error
+              ? err.message
+              : 'Unable to verify your sign-in session.',
+          )
+        }
+      } finally {
+        if (active) {
+          setSessionLoading(false)
+        }
+      }
+    }
+
+    void loadSession()
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -358,13 +394,28 @@ function App() {
           <span className="brand-mark">EF</span>
           <span>EnterpriseFlow <strong>AI</strong></span>
         </a>
-        <div className="topbar-right">
+	<div className="topbar-right">
           <span className="environment-label">Manufacturing intelligence</span>
-          <a className="sign-in-link" href="/api/v1/auth/login">
-            Sign in with Microsoft
-          </a>
+          {sessionLoading ? (
+            <span className="session-label">Checking session…</span>
+          ) : session ? (
+            <div className="user-session" aria-label="Authenticated user">
+              <span className="user-session-name">{session.user.display_name}</span>
+              <span className="user-session-detail">{session.user.email}</span>
+              <span className="user-session-detail">{session.organization.name}</span>
+            </div>
+          ) : (
+            <a className="sign-in-link" href="/api/v1/auth/login">
+              Sign in with Microsoft
+            </a>
+          )}
         </div>
       </header>
+      {sessionError && (
+        <div className="session-error" role="alert">
+          {sessionError}
+        </div>
+      )}
 
       <main className="main-content">
         <div className="page-heading">

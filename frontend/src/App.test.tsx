@@ -7,6 +7,7 @@ import {
   QualityApiError,
 } from './api/quality'
 import type { QualitySampleInvestigation } from './types/quality'
+import { getSession } from './api/session'
 
 vi.mock('./api/quality', () => ({
   getSampleInvestigation: vi.fn(),
@@ -20,6 +21,12 @@ vi.mock('./api/quality', () => ({
     }
   },
 }))
+
+vi.mock('./api/session', () => ({
+  getSession: vi.fn(),
+}))
+
+const mockedGetSession = vi.mocked(getSession)
 
 const sampleInvestigation: QualitySampleInvestigation = {
   sample: {
@@ -145,10 +152,13 @@ const mockedGetSampleInvestigation = vi.mocked(getSampleInvestigation)
 
 beforeEach(() => {
   vi.resetAllMocks()
+  mockedGetSession.mockResolvedValue(null)
 })
 
 describe('Sample Investigation screen', () => {
   it('shows the initial search state', () => {
+    mockedGetSession.mockReturnValue(new Promise(() => {}))
+
     render(<App />)
 
     expect(
@@ -283,6 +293,65 @@ describe('Sample Investigation screen', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Network connection failed',
+    )
+  })
+
+  it('shows a loading state while checking the authenticated session', () => {
+    mockedGetSession.mockReturnValue(new Promise(() => {}))
+
+    render(<App />)
+
+    expect(screen.getByText('Checking session…')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: 'Sign in with Microsoft' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('displays authenticated user and organization information', async () => {
+    mockedGetSession.mockResolvedValue({
+      authenticated: true,
+      user: {
+        display_name: 'Quality Viewer',
+        email: 'quality@example.com',
+      },
+      organization: {
+        code: 'NORTHSTAR',
+        name: 'Northstar Chocolate Manufacturing Group',
+      },
+    })
+
+    render(<App />)
+
+    expect(await screen.findByText('Quality Viewer')).toBeInTheDocument()
+    expect(screen.getByText('quality@example.com')).toBeInTheDocument()
+    expect(
+      screen.getByText('Northstar Chocolate Manufacturing Group'),
+    ).toBeInTheDocument()
+
+    expect(
+      screen.queryByRole('link', { name: 'Sign in with Microsoft' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('shows Microsoft sign-in when the session is unauthenticated', async () => {
+    mockedGetSession.mockResolvedValue(null)
+
+    render(<App />)
+
+    expect(
+      await screen.findByRole('link', { name: 'Sign in with Microsoft' }),
+    ).toHaveAttribute('href', '/api/v1/auth/login')
+  })
+
+  it('displays an error when session verification fails', async () => {
+    mockedGetSession.mockRejectedValue(
+      new Error('Unable to verify your sign-in session. Please try again.'),
+    )
+
+    render(<App />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Unable to verify your sign-in session.',
     )
   })
 

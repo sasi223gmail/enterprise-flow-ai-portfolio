@@ -40,13 +40,20 @@ The MQT quality disposition application service adds a deterministic service-lay
 - The service requires an active `QUALITY_DISPOSITION` policy with a published version. The configured reviewer must be a different active human membership with an active user account and facility-effective `quality.dispositions.approve` permission.
 - A proposal creates a business-object reference, pending approval request, pending human assignment, and `PENDING_APPROVAL` quality disposition. It captures a deep-copied evidence snapshot and moves the nonconformance to `DISPOSITION_PENDING`.
 - Supported proposed outcomes are `RELEASE`, `REWORK`, `SCRAP`, `RETURN_TO_SUPPLIER`, and `HOLD`.
+- Only one proposal may be pending approval for a nonconformance at a time. Rejected proposals remain in history and a subsequent proposal can be submitted after reassessment.
 - The service leaves commit and rollback to its caller and does not independently approve a proposal or release a quality hold.
 
 This is currently a service-layer capability. Public proposal/decision routes, human approval/rejection processing, decision-time authorization rechecks, and the controlled quality-hold release operation are not yet implemented. The AI agent is not an approver; AutoUser is restricted to proposing.
 
-The HTTP-level tests currently verify route contracts and behavior using dependency overrides and mocked service/authorization boundaries. The quality disposition service has 24 focused unit tests. The full backend suite passed 472 tests with the PostgreSQL integration flag enabled; those database-backed tests currently cover AutoUser provisioning, not quality disposition proposal persistence or concurrency. PostgreSQL-backed integration coverage for the disposition service remains outstanding.
+### Database migration and environment isolation
 
-The initial application-schema migration has been applied to the local Portfolio database. The quality disposition service implementation did not require a schema migration. Subsequent schema changes remain subject to migration generation, review, and explicit approval.
+The quality-disposition resubmission change is implemented by Alembic revision `9b7d4e2c1a60`. PostgreSQL enforces at most one `PENDING_APPROVAL` disposition per organization/nonconformance pair through a partial unique index; rejected proposals remain historical records. The supporting composite unique constraint required by the quality-hold foreign key remains intact.
+
+Alembic database targeting is explicit: `-x database=application` selects the application database and `-x database=test` selects the dedicated test database. Both database names are centralized in application settings, and integration fixtures use the configured test database name. Migrations and schema changes use the migration role; the application uses a restricted runtime role.
+
+The backend verification after commit `0015e1b` completed with 474 passing tests, including six PostgreSQL integration tests. Ruff checks passed, all 137 Python files passed formatting checks, and both database targets reported the single Alembic head `9b7d4e2c1a60`.
+
+The PostgreSQL integration tests currently cover AutoUser provisioning and the quality-disposition partial index/uniqueness rule. Full PostgreSQL-backed integration coverage for quality disposition proposal persistence, transaction behavior, and concurrency remains outstanding.
 
 ## AI design principles
 
@@ -60,6 +67,6 @@ The initial application-schema migration has been applied to the local Portfolio
 
 ## Current Release 1 boundary
 
-The current implementation provides the Quality Inspection service and its authenticated, tenant- and facility-aware API foundation, plus the quality disposition proposal service and pending human-approval handoff. Evidence retrieval, AI investigation, the human approval/rejection decision path, controlled quality-hold release, disposition API routes, deployment, and end-to-end demonstration remain subsequent Release 1 work.
+The current implementation provides the Quality Inspection service and its authenticated, tenant- and facility-aware API foundation, plus the quality disposition proposal service, pending human-approval handoff, PostgreSQL resubmission constraint, and explicit migration targeting for application/test databases. Evidence retrieval, AI investigation, the human approval/rejection decision path, controlled quality-hold release, disposition API routes, deployment, and end-to-end demonstration remain subsequent Release 1 work.
 
 This overview will be refined as releases are implemented and deployed.

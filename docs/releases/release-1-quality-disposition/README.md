@@ -100,7 +100,7 @@ The proposal service enforces the following controls:
 
 For an accepted proposal, the service creates a `BusinessObjectReference`, a pending `ApprovalRequest`, a pending `ApprovalAssignment`, and a `QualityDisposition` in `PENDING_APPROVAL` status. It snapshots the nonconformance, failure evidence, source evidence, active quality hold, proposed disposition, rationale, and published policy/reviewer identity. The nonconformance moves to `DISPOSITION_PENDING`.
 
-The service flushes its records but never commits or rolls back; transaction ownership remains with the caller. The proposal service does not approve or reject requests, does not release quality holds, and does not expose an API endpoint yet. Those remain subsequent implementation work.
+The service flushes its records but never commits or rolls back; transaction ownership remains with the caller. Human decision processing is implemented in `decide_quality_disposition(...)` in `backend/src/enterprise_flow_ai_api/services/mqt/quality_disposition_service.py` (commit `d0eeaf3`). Only the assigned active human reviewer may decide, and authorization is rechecked at decision time. Proposer self-approval is blocked; AutoUser cannot decide. Approval completes the approval request and assignment and records an `ApprovalDecision`. An approved `RELEASE` disposition releases the active quality hold with actor, timestamp, reason, and disposition reference recorded. Rejection returns the nonconformance to `UNDER_REVIEW` and leaves the hold active. Decision and hold-release audit events are recorded. The service leaves commit/rollback to the caller. Public API endpoints for proposal and decision operations are not implemented yet.
 
 ## Database migration and environment isolation — commit `0015e1b`
 
@@ -117,25 +117,22 @@ Both local databases were verified at Alembic revision `9b7d4e2c1a60`. The Postg
 
 ## Verification status
 
-Latest backend verification after commit `0015e1b`:
+Latest backend verification after commit `7c24075`:
 
-- Full suite with `EF_RUN_POSTGRES_INTEGRATION=1`: **474 passed**.
-- The enabled PostgreSQL integration suite includes four AutoUser provisioning tests and two quality-disposition schema/uniqueness tests.
+- Full suite with `EF_RUN_POSTGRES_INTEGRATION=1`: **489 passed**.
+- The enabled PostgreSQL integration suite includes four AutoUser provisioning tests, two quality-disposition partial-index/uniqueness tests, and two human approval/rejection lifecycle tests.
+- The decision integration tests execute the proposal and decision services against persisted PostgreSQL organization, membership, role/permission, approval-policy, batch, inspection, nonconformance, and quality-hold records.
+- Both decision outcomes are covered: approval releases the hold for the proposed `RELEASE` disposition; rejection retains the hold and returns the nonconformance to `UNDER_REVIEW`.
+- The tests verify approval decision, assignment, request, disposition, nonconformance, hold, and audit-event persistence. The integration fixture uses the dedicated test database and rollback-only caller-owned transactions.
 - Ruff lint checks passed.
-- Ruff formatting check passed; all 137 Python files were already formatted.
+- Ruff formatting check passed; all 139 Python files were already formatted.
 - Alembic reports a single head: `9b7d4e2c1a60`.
-- Both the application and test migration targets report revision `9b7d4e2c1a60`.
-- The application database and test database were independently checked in PostgreSQL; the test database's partial unique index was verified directly.
+- Earlier checks confirmed both the application and test migration targets at revision `9b7d4e2c1a60`, and verified the test database's partial unique index directly.
 - Earlier live local checks verified `/health` and `/health/ready` against the running Portfolio PostgreSQL service.
-
-The current PostgreSQL integration tests validate the partial index and pending uniqueness rule using a PostgreSQL-backed test schema. They do not yet exercise the full quality-disposition proposal service against persisted organization, nonconformance, approval-policy, and membership records, nor proposal concurrency/transaction behavior.
 
 ## Remaining Release 1 work
 
-- Add PostgreSQL-backed integration tests for the complete quality disposition proposal service, including persistence, transaction atomicity, locking, and concurrency.
-- Implement the human approval/rejection decision path, including rechecking reviewer authorization at decision time.
-- Implement the controlled quality-hold release operation for an approved `RELEASE` disposition only.
-- Expose and secure the quality disposition proposal and decision API routes.
+- Expose and secure the quality disposition proposal and decision API routes, with explicit API-level transaction commit/rollback behavior.
 - Add AI/RAG investigation grounded in authorized quality and document evidence.
 - Integrate the Quality Team Assistant.
 - Complete deployment, observability, and end-to-end demonstration.

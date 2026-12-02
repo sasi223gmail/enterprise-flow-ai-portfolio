@@ -15,6 +15,11 @@ from enterprise_flow_ai_api.api.dependencies import get_current_principal
 from enterprise_flow_ai_api.api.v1 import quality as quality_api
 from enterprise_flow_ai_api.db.session import get_db
 from enterprise_flow_ai_api.main import app
+from enterprise_flow_ai_api.services.mqt.quality_disposition_service import (
+    QualityDispositionAuthorizationError,
+    QualityDispositionConflictError,
+    QualityDispositionNotFoundError,
+)
 from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     QualityInspectionConflictError,
     QualityInspectionNotFoundError,
@@ -489,3 +494,275 @@ def test_unsafe_request_rejects_invalid_csrf_token(
 
     assert response.status_code == 403
     assert response.json()["detail"] == "CSRF validation failed."
+
+
+def test_propose_disposition_returns_created_and_uses_principal_context(
+    client,
+    db,
+    principal,
+    monkeypatch,
+):
+    nonconformance_id = uuid4()
+    result = SimpleNamespace(
+        disposition_id=uuid4(),
+        approval_request_id=uuid4(),
+        approval_assignment_id=uuid4(),
+        reviewer_membership_id=uuid4(),
+    )
+
+    authorize = Mock(return_value=SimpleNamespace(id=nonconformance_id))
+    propose = Mock(return_value=result)
+
+    monkeypatch.setattr(quality_api, "authorize_nonconformance", authorize)
+    monkeypatch.setattr(quality_api, "propose_quality_disposition", propose)
+
+    response = client.post(
+        f"/api/v1/quality/nonconformances/{nonconformance_id}/dispositions",
+        json={
+            "disposition_code": "RELEASE",
+            "rationale": "All required quality checks have passed.",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json() == {
+        "disposition_id": str(result.disposition_id),
+        "approval_request_id": str(result.approval_request_id),
+        "approval_assignment_id": str(result.approval_assignment_id),
+        "reviewer_membership_id": str(result.reviewer_membership_id),
+        "status": "PENDING_APPROVAL",
+    }
+
+    authorize.assert_called_once_with(
+        db,
+        principal=principal,
+        nonconformance_id=nonconformance_id,
+        permission_code="quality.dispositions.propose",
+    )
+
+    kwargs = propose.call_args.kwargs
+    assert kwargs["organization_id"] == principal.organization.id
+    assert kwargs["nonconformance_id"] == nonconformance_id
+    assert kwargs["proposer_membership_id"] == principal.membership.id
+    assert kwargs["disposition_code"] == "RELEASE"
+    assert kwargs["rationale"] == "All required quality checks have passed."
+
+    db.commit.assert_called_once()
+    db.rollback.assert_not_called()
+
+
+def test_propose_disposition_rolls_back_when_authorization_fails(
+    client,
+    db,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        quality_api,
+        "authorize_nonconformance",
+        Mock(
+            side_effect=HTTPException(
+                status_code=403,
+                detail="The required permission is not assigned.",
+            )
+        ),
+    )
+    propose = Mock()
+    monkeypatch.setattr(quality_api, "propose_quality_disposition", propose)
+
+    response = client.post(
+        f"/api/v1/quality/nonconformances/{uuid4()}/dispositions",
+        json={
+            "disposition_code": "RELEASE",
+            "rationale": "Quality checks passed.",
+        },
+    )
+
+    assert response.status_code == 403
+    propose.assert_not_called()
+    db.commit.assert_not_called()
+    db.rollback.assert_called_once()
+
+
+def test_propose_disposition_maps_service_conflict_to_409(
+    client,
+    db,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        quality_api,
+        "authorize_nonconformance",
+        Mock(return_value=SimpleNamespace(id=uuid4())),
+    )
+    monkeypatch.setattr(
+        quality_api,
+        "propose_quality_disposition",
+        Mock(
+            side_effect=QualityDispositionConflictError(
+                "A disposition has already been proposed."
+            )
+        ),
+    )
+
+    response = client.post(
+        f"/api/v1/quality/nonconformances/{uuid4()}/dispositions",
+        json={
+            "disposition_code": "RELEASE",
+            "rationale": "Quality checks passed.",
+        },
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == ("A disposition has already been proposed.")
+    db.commit.assert_not_called()
+    db.rollback.assert_called_once()
+
+
+def test_propose_disposition_rejects_client_supplied_identity(
+    client,
+    db,
+    monkeypatch,
+):
+    propose = Mock()
+    monkeypatch.setattr(quality_api, "propose_quality_disposition", propose)
+
+    response = client.post(
+        f"/api/v1/quality/nonconformances/{uuid4()}/dispositions",
+        json={
+            "disposition_code": "RELEASE",
+            "rationale": "Quality checks passed.",
+            "proposer_membership_id": str(uuid4()),
+        },
+    )
+
+    assert response.status_code == 422
+    propose.assert_not_called()
+    db.commit.assert_not_called()
+
+
+def test_decide_disposition_returns_decision_and_uses_principal_context(
+    client,
+    db,
+    principal,
+    monkeypatch,
+):
+    disposition_id = uuid4()
+    result = SimpleNamespace(
+        disposition_id=disposition_id,
+        approval_request_id=uuid4(),
+        approval_assignment_id=uuid4(),
+        decision="APPROVED",
+        disposition_status="APPROVED",
+        nonconformance_status="DISPOSITIONED",
+        quality_hold_released=True,
+    )
+
+    decide = Mock(return_value=result)
+    monkeypatch.setattr(
+        quality_api,
+        "decide_quality_disposition",
+        decide,
+    )
+
+    response = client.post(
+        f"/api/v1/quality/dispositions/{disposition_id}/decision",
+        json={
+            "decision": "APPROVED",
+            "comments": "Release approved after review.",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "disposition_id": str(disposition_id),
+        "approval_request_id": str(result.approval_request_id),
+        "approval_assignment_id": str(result.approval_assignment_id),
+        "decision": "APPROVED",
+        "disposition_status": "APPROVED",
+        "nonconformance_status": "DISPOSITIONED",
+        "quality_hold_released": True,
+    }
+
+    kwargs = decide.call_args.kwargs
+    assert kwargs["organization_id"] == principal.organization.id
+    assert kwargs["disposition_id"] == disposition_id
+    assert kwargs["reviewer_membership_id"] == principal.membership.id
+    assert kwargs["decision"] == "APPROVED"
+    assert kwargs["comments"] == "Release approved after review."
+
+    db.commit.assert_called_once()
+    db.rollback.assert_not_called()
+
+
+def test_decide_disposition_maps_not_found_to_404(
+    client,
+    db,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        quality_api,
+        "decide_quality_disposition",
+        Mock(
+            side_effect=QualityDispositionNotFoundError(
+                "Quality disposition was not found."
+            )
+        ),
+    )
+
+    response = client.post(
+        f"/api/v1/quality/dispositions/{uuid4()}/decision",
+        json={"decision": "REJECTED"},
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Quality disposition was not found."
+    db.commit.assert_not_called()
+    db.rollback.assert_called_once()
+
+
+def test_decide_disposition_maps_authorization_failure_to_403(
+    client,
+    db,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        quality_api,
+        "decide_quality_disposition",
+        Mock(
+            side_effect=QualityDispositionAuthorizationError(
+                "The disposition is not assigned to this reviewer."
+            )
+        ),
+    )
+
+    response = client.post(
+        f"/api/v1/quality/dispositions/{uuid4()}/decision",
+        json={"decision": "APPROVED"},
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == (
+        "The disposition is not assigned to this reviewer."
+    )
+    db.commit.assert_not_called()
+    db.rollback.assert_called_once()
+
+
+def test_decide_disposition_rejects_client_supplied_reviewer_identity(
+    client,
+    db,
+    monkeypatch,
+):
+    decide = Mock()
+    monkeypatch.setattr(quality_api, "decide_quality_disposition", decide)
+
+    response = client.post(
+        f"/api/v1/quality/dispositions/{uuid4()}/decision",
+        json={
+            "decision": "APPROVED",
+            "reviewer_membership_id": str(uuid4()),
+        },
+    )
+
+    assert response.status_code == 422
+    decide.assert_not_called()
+    db.commit.assert_not_called()

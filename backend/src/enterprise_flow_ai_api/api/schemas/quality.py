@@ -168,3 +168,70 @@ class QualityInspectionDetailResponse(BaseModel):
     sampled_by_membership_id: UUID
     completed_at: datetime | None = None
     measurements: list[QualityInspectionMeasurementDetailResponse]
+
+
+class QualityDispositionProposalRequest(BaseModel):
+    """Request to propose a formal nonconformance disposition."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    disposition_code: Literal[
+        "RELEASE",
+        "REWORK",
+        "SCRAP",
+        "RETURN_TO_SUPPLIER",
+        "HOLD",
+    ]
+    rationale: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("rationale")
+    @classmethod
+    def validate_rationale(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("rationale cannot be blank.")
+        return value
+
+
+class QualityDispositionDecisionRequest(BaseModel):
+    """Request for an assigned reviewer to approve or reject a disposition."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    decision: Literal["APPROVED", "REJECTED"]
+    comments: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("comments")
+    @classmethod
+    def validate_comments(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            raise ValueError("comments cannot be blank.")
+        return value
+
+
+class QualityDispositionProposedResponse(BaseModel):
+    """Identifiers returned after a successful disposition proposal."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    disposition_id: UUID
+    approval_request_id: UUID
+    approval_assignment_id: UUID
+    reviewer_membership_id: UUID
+    status: Literal["PENDING_APPROVAL"]
+
+
+class QualityDispositionDecisionResponse(BaseModel):
+    """Outcome returned after a human disposition decision."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    disposition_id: UUID
+    approval_request_id: UUID
+    approval_assignment_id: UUID
+    decision: Literal["APPROVED", "REJECTED"]
+    disposition_status: Literal["APPROVED", "REJECTED"]
+    nonconformance_status: Literal[
+        "UNDER_REVIEW",
+        "DISPOSITIONED",
+    ]
+    quality_hold_released: bool

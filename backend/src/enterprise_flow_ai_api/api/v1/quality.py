@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from enterprise_flow_ai_api.api.dependencies import (
     AuthenticatedPrincipal,
+    authorize_nonconformance,
     authorize_production_batch,
     authorize_quality_inspection,
     get_current_principal,
@@ -15,12 +16,24 @@ from enterprise_flow_ai_api.api.dependencies import (
 from enterprise_flow_ai_api.api.schemas.quality import (
     InspectionMeasurementRecordedResponse,
     InspectionMeasurementRequest,
+    QualityDispositionDecisionRequest,
+    QualityDispositionDecisionResponse,
+    QualityDispositionProposalRequest,
+    QualityDispositionProposedResponse,
     QualityInspectionDetailResponse,
     QualityInspectionMeasurementDetailResponse,
     QualityInspectionStartedResponse,
     QualityInspectionStartRequest,
 )
 from enterprise_flow_ai_api.db.session import get_db
+from enterprise_flow_ai_api.services.mqt.quality_disposition_service import (
+    QualityDispositionAuthorizationError,
+    QualityDispositionConflictError,
+    QualityDispositionError,
+    QualityDispositionNotFoundError,
+    decide_quality_disposition,
+    propose_quality_disposition,
+)
 from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     MeasurementInput,
     QualityInspectionError,
@@ -49,6 +62,31 @@ def _raise_service_error(
     if isinstance(exc, QualityInspectionNotFoundError):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+    raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail=str(exc),
+    ) from exc
+
+
+def _raise_disposition_service_error(
+    db: Session,
+    exc: QualityDispositionError,
+) -> None:
+    """Roll back and translate disposition service errors into HTTP errors."""
+    db.rollback()
+
+    if isinstance(exc, QualityDispositionNotFoundError):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+    if isinstance(exc, QualityDispositionAuthorizationError):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
             detail=str(exc),
         ) from exc
 
@@ -234,3 +272,102 @@ def read_quality_inspection(
     except Exception:
         db.rollback()
         raise
+
+
+@router.post(
+    "/nonconformances/{nonconformance_id}/dispositions",
+    response_model=QualityDispositionProposedResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_quality_disposition(
+    nonconformance_id: UUID,
+    request: QualityDispositionProposalRequest,
+    db: DatabaseSession,
+    principal: CurrentPrincipal,
+) -> QualityDispositionProposedResponse:
+    """Propose a disposition for an authorized nonconformance."""
+    try:
+        nonconformance = authorize_nonconformance(
+            db,
+            principal=principal,
+            nonconformance_id=nonconformance_id,
+            permission_code="quality.dispositions.propose",
+        )
+
+        result = propose_quality_disposition(
+            db,
+            organization_id=principal.organization.id,
+            nonconformance_id=nonconformance.id,
+            proposer_membership_id=principal.membership.id,
+            disposition_code=request.disposition_code,
+            rationale=request.rationale,
+        )
+
+        db.commit()
+
+        return QualityDispositionProposedResponse(
+            disposition_id=result.disposition_id,
+            approval_request_id=result.approval_request_id,
+            approval_assignment_id=result.approval_assignment_id,
+            reviewer_membership_id=result.reviewer_membership_id,
+            status="PENDING_APPROVAL",
+        )
+
+    except QualityDispositionError as exc:
+        _raise_disposition_service_error(db, exc)
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise
+
+
+@router.post(
+    "/dispositions/{disposition_id}/decision",
+    response_model=QualityDispositionDecisionResponse,
+)
+def decide_quality_disposition_route(
+    disposition_id: UUID,
+    payload: QualityDispositionDecisionRequest,
+    db: Session = Depends(get_db),  # noqa: B008
+    principal: AuthenticatedPrincipal = Depends(get_current_principal),  # noqa: B008
+) -> QualityDispositionDecisionResponse:
+    try:
+        result = decide_quality_disposition(
+            db,
+            organization_id=principal.organization.id,
+            disposition_id=disposition_id,
+            reviewer_membership_id=principal.membership.id,
+            decision=payload.decision,
+            comments=payload.comments,
+        )
+        db.commit()
+    except QualityDispositionNotFoundError as exc:
+        db.rollback()
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except QualityDispositionAuthorizationError as exc:
+        db.rollback()
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except QualityDispositionConflictError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except QualityDispositionError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise
+
+    return QualityDispositionDecisionResponse(
+        disposition_id=result.disposition_id,
+        approval_request_id=result.approval_request_id,
+        approval_assignment_id=result.approval_assignment_id,
+        decision=result.decision,
+        disposition_status=result.disposition_status,
+        nonconformance_status=result.nonconformance_status,
+        quality_hold_released=result.quality_hold_released,
+    )

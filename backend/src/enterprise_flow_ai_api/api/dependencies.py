@@ -24,6 +24,7 @@ from enterprise_flow_ai_api.models.identity.user_role_assignment import (
     UserRoleAssignment,
 )
 from enterprise_flow_ai_api.models.mqt import (
+    Nonconformance,
     ProductionBatchReference,
     QualityInspection,
 )
@@ -156,6 +157,50 @@ def authorize_production_batch(
     )
 
     return batch
+
+
+def authorize_nonconformance(
+    db: Session,
+    *,
+    principal: AuthenticatedPrincipal,
+    nonconformance_id: uuid.UUID,
+    permission_code: str,
+) -> Nonconformance:
+    """Resolve a nonconformance and authorize access at its batch facility."""
+    statement = select(Nonconformance).where(
+        Nonconformance.id == nonconformance_id,
+        Nonconformance.organization_id == principal.organization.id,
+    )
+
+    nonconformance = db.scalar(statement)
+
+    if nonconformance is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Nonconformance was not found.",
+        )
+
+    batch = db.scalar(
+        select(ProductionBatchReference).where(
+            ProductionBatchReference.id == nonconformance.production_batch_reference_id,
+            ProductionBatchReference.organization_id == principal.organization.id,
+        )
+    )
+
+    if batch is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Nonconformance was not found.",
+        )
+
+    require_permission(
+        db,
+        principal=principal,
+        permission_code=permission_code,
+        facility_id=batch.facility_id,
+    )
+
+    return nonconformance
 
 
 def authorize_quality_inspection(

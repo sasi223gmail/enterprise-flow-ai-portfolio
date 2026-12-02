@@ -1,7 +1,7 @@
 # MQT Sample Investigation — Engineering Design
 
 **Document type:** Private engineering reference  
-**Status:** Proposed design; no implementation or database migration authorized by this document  
+**Status:** Stage 7.1 Sample Number generation is implemented and pushed; Sample Investigation retrieval remains proposed. No database migration was required for Stage 7.1.  
 **Scope:** MQT Sample identity, investigation retrieval, and API contract for the Quality Team Assistant
 
 ## 1. Objective
@@ -49,6 +49,19 @@ This is deterministic and unique within an organization because batch numbers ar
 The existing business-object-reference uniqueness constraint provides the database uniqueness boundary for the generated Sample Number. The implementation must reject or safely handle a collision; it must never return another tenant's record.
 
 This recommendation avoids a duplicate entity and avoids a new database column or migration for the initial Sample Number. It does require changing the inspection creation service to create the reference with the generated Sample Number instead of the UUID string. The API must resolve the reference by authenticated organization, object type, source system, and exact Sample Number.
+
+### Stage 7.1 implementation record
+
+The following part of this design is implemented on GitHub:
+
+- `start_quality_inspection()` locks the released batch before calculating the next sample sequence.
+- It generates `SMP-{batch_number}-{sequence:03d}` (for example, `SMP-BAT-2026-000125-001`).
+- It persists that Sample Number as the `external_record_id` for a business-object reference with `source_system_code = ENTERPRISE_FLOW_AI` and `object_type_code = QUALITY_INSPECTION`.
+- The service result and `QualityInspectionStartedResponse` expose the Sample Number; the API schema requires it.
+- The existing `sample_identifier` remains separate and optional for an external/LIMS identifier.
+- No schema migration was required. The existing organization-scoped business-object-reference uniqueness constraint remains the persistence uniqueness boundary.
+
+Pushed implementation commits include `0318681` (service generation), `a9d2c9b` (API test response fixture), and `6ea9846` (API response schema/handler and PostgreSQL uniqueness test). The user reported local verification of 501 passing tests, Ruff passing, 140 files formatted, and Alembic head `9b7d4e2c1a60`. The additional local modification to `backend/tests/test_quality_inspection_service.py` was not included in commit `6ea9846` and remains to be reviewed/committed separately if it contains the intended service-level tests.
 
 ## 4. Scope boundary: physical sample versus retest
 
@@ -162,7 +175,7 @@ Run focused tests, the full test suite with PostgreSQL integration enabled, Ruff
 
 ## 9. Implementation sequence
 
-1. Implement generated Sample Number in the existing inspection creation service and return it from the start-inspection API response.
+1. [x] Implement generated Sample Number in the existing inspection creation service and return it from the start-inspection API response.
 2. Add a typed Sample investigation service and response schemas.
 3. Add the authorized Sample Number investigation endpoint and integration tests.
 4. Verify whether COA data exists in the current repository; document the source/model gap rather than inventing one.

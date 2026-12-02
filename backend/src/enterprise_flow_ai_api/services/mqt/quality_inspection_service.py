@@ -48,6 +48,7 @@ class QualityInspectionConflictError(QualityInspectionError):
 @dataclass(frozen=True, slots=True)
 class StartedQualityInspection:
     inspection_id: uuid.UUID
+    sample_number: str
     sample_sequence: int
     status: str
 
@@ -581,12 +582,13 @@ def start_quality_inspection(
 
     sequence = (last_sequence or 0) + 1
     inspection_id = uuid.uuid4()
+    sample_number = f"SMP-{batch.batch_number}-{sequence:03d}"
 
     object_reference = _new_business_object_reference(
         db,
         organization_id=organization_id,
         object_type_code="QUALITY_INSPECTION",
-        external_record_id=str(inspection_id),
+        external_record_id=sample_number,
     )
 
     inspection = QualityInspection(
@@ -611,6 +613,7 @@ def start_quality_inspection(
 
     return StartedQualityInspection(
         inspection_id=inspection.id,
+        sample_number=sample_number,
         sample_sequence=sequence,
         status=inspection.status,
     )

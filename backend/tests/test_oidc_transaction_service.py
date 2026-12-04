@@ -7,6 +7,9 @@ from unittest.mock import MagicMock
 from uuid import UUID
 
 import pytest
+from sqlalchemy.dialects import postgresql
+from sqlalchemy.sql import Update
+
 from enterprise_flow_ai_api.core.crypto import (
     hash_token,
 )
@@ -17,8 +20,6 @@ from enterprise_flow_ai_api.services.identity.oidc_transaction_service import (
     consume_login_transaction,
     create_login_transaction,
 )
-from sqlalchemy.dialects import postgresql
-from sqlalchemy.sql import Update
 
 
 @pytest.fixture

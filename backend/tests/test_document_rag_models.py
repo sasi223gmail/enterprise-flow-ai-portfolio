@@ -1,0 +1,211 @@
+
+"""Tests for versioned RAG document governance models."""
+
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
+
+from enterprise_flow_ai_api.db.session import Base
+from enterprise_flow_ai_api.models.documents import (
+    DocumentChunk,
+    DocumentChunkSet,
+    DocumentExtraction,
+    DocumentRetrievalDecision,
+)
+
+
+def get_table(model):
+    return Base.metadata.tables[f"documents.{model.__tablename__}"]
+
+
+def get_checks(table):
+    return {
+        constraint.name.removeprefix(f"ck_{table.name}_"): str(
+            constraint.sqltext
+        )
+        for constraint in table.constraints
+        if isinstance(constraint, CheckConstraint)
+    }
+
+def get_foreign_keys(table):
+    return {
+        constraint.name: constraint
+        for constraint in table.constraints
+        if isinstance(constraint, ForeignKeyConstraint)
+    }
+
+
+def get_unique_constraints(table):
+    return {
+        constraint.name: tuple(constraint.columns.keys())
+        for constraint in table.constraints
+        if isinstance(constraint, UniqueConstraint)
+    }
+
+
+def test_document_rag_models_are_registered():
+    assert DocumentChunkSet.__tablename__ == "document_chunk_sets"
+    assert DocumentChunk.__tablename__ == "document_chunks"
+    assert DocumentRetrievalDecision.__tablename__ == (
+        "document_retrieval_decisions"
+    )
+
+    assert get_table(DocumentChunkSet).schema == "documents"
+    assert get_table(DocumentChunk).schema == "documents"
+    assert get_table(DocumentRetrievalDecision).schema == "documents"
+
+
+def test_chunk_set_has_tenant_and_source_relationships():
+    table = get_table(DocumentChunkSet)
+    foreign_keys = get_foreign_keys(table)
+
+    assert "fk_document_chunk_sets_organization" in foreign_keys
+    assert "fk_document_chunk_sets_document" in foreign_keys
+    assert "fk_document_chunk_sets_version" in foreign_keys
+    assert "fk_document_chunk_sets_extraction" in foreign_keys
+
+    extraction_fk = foreign_keys[
+        "fk_document_chunk_sets_extraction"
+    ]
+
+    assert tuple(extraction_fk.column_keys) == (
+        "organization_id",
+        "document_version_id",
+        "extraction_id",
+    )
+
+    assert tuple(
+        element.target_fullname for element in extraction_fk.elements
+    ) == (
+        "documents.document_extractions.organization_id",
+        "documents.document_extractions.document_version_id",
+        "documents.document_extractions.id",
+    )
+
+
+def test_extraction_has_composite_version_identity():
+    table = get_table(DocumentExtraction)
+    unique_constraints = get_unique_constraints(table)
+
+    assert (
+        "organization_id",
+        "document_version_id",
+        "id",
+    ) in unique_constraints.values()
+
+
+def test_chunk_set_has_lifecycle_and_scope_constraints():
+    checks = get_checks(get_table(DocumentChunkSet))
+
+    assert "scope_code_valid" in checks
+    assert "status_valid" in checks
+    assert "chunk_count_nonnegative" in checks
+    assert "embedding_dimensions_positive" in checks
+    assert "embedding_task_type_valid" in checks
+    assert "chunked_state_consistent" in checks
+
+    assert "MQT_QUALITY" in checks["scope_code_valid"]
+    assert "CHUNKED" in checks["status_valid"]
+
+
+def test_chunk_set_has_idempotency_and_version_uniqueness():
+    unique_constraints = get_unique_constraints(
+        get_table(DocumentChunkSet)
+    )
+
+    assert (
+        "organization_id",
+        "idempotency_key",
+    ) in unique_constraints.values()
+
+    assert (
+        "organization_id",
+        "document_id",
+        "document_version_id",
+        "id",
+    ) in unique_constraints.values()
+
+
+def test_chunks_have_provenance_and_integrity_constraints():
+    table = get_table(DocumentChunk)
+    checks = get_checks(table)
+    foreign_keys = get_foreign_keys(table)
+    unique_constraints = get_unique_constraints(table)
+
+    assert "chunk_ordinal_nonnegative" in checks
+    assert "content_sha256_length" in checks
+    assert "page_start_positive" in checks
+    assert "page_end_positive" in checks
+    assert "page_range_valid" in checks
+
+    assert "fk_document_chunks_chunk_set" in foreign_keys
+
+    assert (
+        "organization_id",
+        "chunk_set_id",
+        "chunk_ordinal",
+    ) in unique_constraints.values()
+
+
+def test_retrieval_decisions_reference_exact_chunk_set():
+    table = get_table(DocumentRetrievalDecision)
+    foreign_keys = get_foreign_keys(table)
+
+    decision_fk = foreign_keys[
+        "fk_document_retrieval_decisions_chunk_set"
+    ]
+
+    assert tuple(decision_fk.column_keys) == (
+        "organization_id",
+        "document_id",
+        "document_version_id",
+        "chunk_set_id",
+    )
+
+    assert tuple(
+        element.target_fullname for element in decision_fk.elements
+    ) == (
+        "documents.document_chunk_sets.organization_id",
+        "documents.document_chunk_sets.document_id",
+        "documents.document_chunk_sets.document_version_id",
+        "documents.document_chunk_sets.id",
+    )
+
+
+def test_retrieval_decisions_enforce_valid_types_and_sequence():
+    table = get_table(DocumentRetrievalDecision)
+    checks = get_checks(table)
+    unique_constraints = get_unique_constraints(table)
+
+    assert "decision_type_valid" in checks
+    assert "decision_sequence_positive" in checks
+
+    assert "APPROVED" in checks["decision_type_valid"]
+    assert "REVOKED" in checks["decision_type_valid"]
+
+    assert (
+        "organization_id",
+        "chunk_set_id",
+        "decision_sequence",
+    ) in unique_constraints.values()
+
+
+def test_retrieval_decisions_reference_tenant_membership():
+    foreign_keys = get_foreign_keys(
+        get_table(DocumentRetrievalDecision)
+    )
+
+    membership_fk = foreign_keys[
+        "fk_document_retrieval_decisions_membership"
+    ]
+
+    assert tuple(membership_fk.column_keys) == (
+        "organization_id",
+        "decided_by_membership_id",
+    )
+
+    assert tuple(
+        element.target_fullname for element in membership_fk.elements
+    ) == (
+        "identity.organization_memberships.organization_id",
+        "identity.organization_memberships.id",
+    )
+

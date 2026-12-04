@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     ai_timeout_seconds: int = Field(default=30, gt=0)
     ai_max_output_tokens: int = Field(default=1024, gt=0)
 
+    # RAG embedding configuration
+    ai_embedding_model: str = "gemini-embedding-2"
+    ai_embedding_dimensions: int = Field(default=768, gt=0, le=3072)
+
     # Gemini configuration
     gemini_api_key: SecretStr = Field(
         default=SecretStr(""),

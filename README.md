@@ -94,3 +94,12 @@ Start with the [local environment setup guide](docs/developer/development/local-
 ## Project status
 
 This is an actively developed portfolio project, not a claim of a fully deployed production service. Release 1 is in development; the AI assistant/RAG integration, complete end-to-end demonstration, deployment, and operational readiness work remain outstanding.
+
+## Contact
+
+I'm interested in connecting with engineering leaders, recruiters, and teams working on enterprise AI, Agentic AI, and software engineering.
+
+- **LinkedIn:** [Connect with me](https://www.linkedin.com/in/sasiadusumilli/)
+- **GitHub:** [View my GitHub profile](https://github.com/sasi223gmail)
+
+Feel free to reach out for professional discussions, collaboration, or opportunities related to enterprise AI and application engineering.

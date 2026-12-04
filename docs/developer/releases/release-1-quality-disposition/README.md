@@ -85,7 +85,7 @@ The readiness endpoint confirms basic database connectivity and query execution;
 
 ## Implemented quality disposition proposal service — commit `bf14a8f`
 
-A deterministic application service creates a quality disposition proposal and hands it to the configured human approval workflow. This remains a service-layer capability; public HTTP routes for disposition proposals and human decisions have not yet been implemented.
+A deterministic application service creates a quality disposition proposal and hands it to the configured human approval workflow. Authenticated HTTP routes for disposition proposals and assigned human decisions are implemented; see the API section below.
 
 The proposal service enforces the following controls:
 
@@ -137,7 +137,11 @@ Database targeting is explicit in Alembic. Use `-x database=application` for the
 
 Both local databases were verified at Alembic revision `9b7d4e2c1a60`. The PostgreSQL integration tests verify the database-backed AutoUser provisioning behavior, the partial index, and pending-disposition uniqueness.
 
-## Verification status
+## Historical verification snapshots
+
+The test results below are historical snapshots tied to the listed commits. They are not a claim about the current branch head; rerun the checks against the exact commit being evaluated before reporting current results.
+
+## Verification status at the recorded commits
 
 Latest backend verification after commit `d34218e`:
 
@@ -152,7 +156,7 @@ Latest backend verification after commit `d34218e`:
 - Earlier checks confirmed both the application and test migration targets at revision `9b7d4e2c1a60`, and verified the test database's partial unique index directly.
 - Earlier live local checks verified `/health` and `/health/ready` against the running Portfolio PostgreSQL service.
 
-## Latest backend verification — commit `5430e7a`
+## Historical backend verification — commit `5430e7a`
 
 - Full suite with `EF_RUN_POSTGRES_INTEGRATION=1`: **510 passed**.
 - Ruff lint: passed.

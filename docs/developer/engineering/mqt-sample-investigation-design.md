@@ -1,6 +1,6 @@
 # MQT Sample Investigation — Engineering Design
 
-**Document type:** Private engineering reference  
+**Document type:** Public developer engineering record
 **Status:** Stages 7.1–7.2 and Stage 7.3.2 authenticated React Sample Investigation experience are implemented and pushed. The backend Sample Investigation API, authenticated session endpoint, Entra sign-in integration, and read-only React screen are implemented. LLM tools, RAG, and end-to-end AI demonstration remain future work. No database migration was required for Stages 7.1–7.3.  
 **Scope:** MQT Sample identity, investigation retrieval, and API contract for the Quality Team Assistant
 
@@ -190,7 +190,7 @@ Stage 7.2.2 verification after commit `5430e7a`: **510 tests passed** with Postg
 
 ## 10. Change control
 
-This is a private engineering reference, not a public portfolio document. It records a proposed implementation direction and does not itself authorize a schema migration, alter historical migrations, or mark any implementation complete. Update this document after the implementation is committed and verified.
+This is a public developer engineering record for the MQT Sample Investigation capability. It captures the design rationale, implementation boundaries, and historical stage decisions. It does not authorize a schema migration, alter historical migrations, or mark any implementation complete. Keep implementation status and verification claims aligned with committed code and recorded evidence.
 
 
 ## 11. Stage 7.3 — React Sample Investigation experience

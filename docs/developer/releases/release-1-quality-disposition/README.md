@@ -139,7 +139,7 @@ Both local databases were verified at Alembic revision `9b7d4e2c1a60`. The Postg
 
 ## Historical verification snapshots
 
-The test results below are historical snapshots tied to the listed commits. They are not a claim about the current branch head; rerun the checks against the commit being evaluated before reporting current results.
+The test results below are historical snapshots tied to the listed commits. They are not a claim about the current branch head; rerun the checks against the exact commit being evaluated before reporting current results.
 
 ## Verification status at the recorded commits
 

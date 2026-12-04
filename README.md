@@ -81,6 +81,19 @@ See the [collaboration workflow](docs/developer/collaboration/human-ai-engineeri
 
 Start with the [local environment setup guide](docs/developer/development/local-environment-setup.md). It covers the backend, independent PostgreSQL service, environment configuration, and API startup. The [frontend guide](docs/developer/development/frontend-setup.md) covers React setup and the Microsoft Entra identity flow.
 
+## Automated testing
+
+The backend test suite includes unit and PostgreSQL integration tests. In the latest local verification, **531 tests passed**: 522 in the regular suite and 9 PostgreSQL integration tests. The integration tests are opt-in and require a dedicated test database.
+
+Run the regular suite and the PostgreSQL integration tests separately:
+
+```bash
+pytest -q
+EF_RUN_POSTGRES_INTEGRATION=1 pytest -q backend/tests/integration/
+```
+
+The reported test count reflects this verification run and may change as coverage evolves.
+
 ## Engineering principles
 
 - Evidence-grounded AI responses with explicit unknowns and source traceability.

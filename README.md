@@ -57,6 +57,7 @@ AI is intended to assist investigation and recommend actions. Deterministic appl
 
 ## Architecture and developer documentation
 
+- [Developer documentation index](docs/developer/README.md)
 - [Architecture and implementation boundary](docs/developer/architecture/README.md)
 - [Local development environment setup](docs/developer/development/local-environment-setup.md)
 - [Frontend and Microsoft Entra setup](docs/developer/development/frontend-setup.md)

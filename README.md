@@ -1,10 +1,25 @@
-# EnterpriseFlow AI Portfolio
+# EnterpriseFlow AI
 
-**Agentic AI applications for manufacturing quality and enterprise business operations.**
+**An AI-assisted enterprise application portfolio for manufacturing quality and business operations.**
 
-EnterpriseFlow AI is a portfolio of practical, end-to-end AI applications designed around real enterprise workflows. It demonstrates how AI agents, retrieval-augmented generation (RAG), workflow automation, and enterprise application architecture can work together to solve business problems.
+EnterpriseFlow AI demonstrates how enterprise software engineering, controlled workflows, and AI capabilities can be combined to address operational business problems. The repository contains the application source code and its supporting engineering documentation.
 
-## Project roadmap
+The project is developed as a human-led, AI-assisted engineering effort. Business requirements, architecture choices, scope, and acceptance decisions remain human-owned. AI is used as an engineering collaborator for exploration, implementation assistance, test development, debugging, and documentation; its output is reviewed and verified before adoption.
+
+## Project at a glance
+
+| Area | Current direction |
+|---|---|
+| Architecture | Modular monolith |
+| Backend | Python 3.12, FastAPI, SQLAlchemy, Alembic |
+| Data | PostgreSQL |
+| Frontend | React, TypeScript, Vite |
+| Identity | Microsoft Entra ID using backend-managed OIDC sessions |
+| AI | Provider-neutral AI gateway with Gemini adapter; RAG and agent workflows are being developed |
+| Local environment | Docker Compose |
+| Cloud direction | Microsoft Azure |
+
+## Release roadmap
 
 | Release | Application | Business team | Status |
 |---|---|---|---|
@@ -14,58 +29,67 @@ EnterpriseFlow AI is a portfolio of practical, end-to-end AI applications design
 | 4 | Customer Payment Reconciliation | Finance | Planned |
 | 5 | Document Processing and Approval | Operations / Finance | Planned |
 
-## Release 1 — Quality Disposition
+## Release 1 — Manufacturing Quality Disposition
 
-The first application focuses on helping manufacturing quality teams investigate failed inspections, understand relevant quality evidence, and make controlled disposition decisions.
+The first application focuses on helping manufacturing quality teams investigate sample and batch evidence and manage controlled disposition decisions.
 
-Planned capabilities include:
+### Implemented foundation
 
-- Inspection and measurement evidence management.
-- Nonconformance identification and quality holds.
-- Retrieval of relevant quality SOPs and specifications.
-- AI-assisted investigation with evidence-backed recommendations.
-- Human approval and controlled disposition workflows.
-- A conversational Quality Team Assistant.
-- Secure deployment on Microsoft Azure.
+- Deterministic quality inspection and measurement processing.
+- Nonconformance and quality-hold creation for failed measurements.
+- Authenticated, tenant-aware and facility-aware quality APIs.
+- Disposition proposal and assigned human approval/rejection workflows.
+- Approval-controlled release of a quality hold for an approved RELEASE disposition.
+- Sample Number investigation API with explicit evidence gaps.
+- Read-only React Sample Investigation experience with backend-managed session integration.
+- Provider-neutral AI gateway foundation with a Gemini adapter.
 
-AI supports investigation and decision-making. Deterministic business rules and authorized human approvals govern consequential actions such as releasing a quality hold.
+### Remaining Release 1 work
 
-[Explore Release 1](docs/releases/release-1-quality-disposition/README.md)
+- Connect the Quality Team Assistant to authorized investigation tools.
+- Implement document ingestion and quality-document RAG.
+- Complete evidence-grounded AI investigation and evaluation.
+- Complete operational observability, deployment, and an end-to-end demonstration.
 
-## Architecture and engineering
+AI is intended to assist investigation and recommend actions. Deterministic application rules and authorized human approval govern consequential actions; an AI model does not independently approve a disposition or release a quality hold.
 
-The portfolio is being developed around:
+[Release 1 implementation details](docs/developer/releases/release-1-quality-disposition/README.md)
 
-- Python and FastAPI
-- PostgreSQL
-- React and TypeScript
-- Agentic AI and LLM orchestration
-- Retrieval-Augmented Generation (RAG)
-- Enterprise authentication and authorization
-- Evaluation, observability, and AI security
-- Microsoft Azure
+## Architecture and developer documentation
 
-[Architecture overview](docs/architecture/README.md)
+- [Architecture and implementation boundary](docs/developer/architecture/README.md)
+- [Local development environment setup](docs/developer/development/local-environment-setup.md)
+- [Frontend and Microsoft Entra setup](docs/developer/development/frontend-setup.md)
+- [Human–AI collaboration and engineering workflow](docs/developer/collaboration/human-ai-engineering-workflow.md)
+
+The developer documentation is part of this public repository and describes the design, implementation, local setup, and engineering workflow. Examples use synthetic development data. Never place credentials, tokens, private keys, production records, or confidential employer/customer material in the repository.
+
+## Human–AI collaboration
+
+This project is human-led and AI-assisted:
+
+- The human project owner defines business requirements, prioritizes scope, evaluates trade-offs, and approves material design and implementation decisions.
+- AI assists with design exploration, code drafting, test scenarios, debugging hypotheses, and documentation.
+- Changes are reviewed against requirements, existing architecture, security boundaries, and test evidence before they are accepted.
+- Database migrations, authorization behavior, and consequential workflow changes use explicit review and approval gates.
+- Implementation status is documented separately from planned capabilities; AI-generated output is not treated as verified merely because it was generated.
+
+See the [collaboration workflow](docs/developer/collaboration/human-ai-engineering-workflow.md) for the detailed process and responsibilities.
 
 ## Local development
 
-- [Local installation and startup guide](docs/development/local-environment-setup.md) — prerequisites, local environment configuration, independent PostgreSQL setup, DBeaver connections, and the backend startup workflow.
-- [Frontend installation and Microsoft Entra identity setup](docs/development/frontend-setup.md) — Node/npm setup, frontend installation and startup, tests/build, OIDC issuer and subject claims, and identity-link provisioning.
+Start with the [local environment setup guide](docs/developer/development/local-environment-setup.md). It covers the backend, independent PostgreSQL service, environment configuration, and API startup. The [frontend guide](docs/developer/development/frontend-setup.md) covers React setup and the Microsoft Entra identity flow.
 
 ## Engineering principles
 
-Each release is intended to be a complete, demonstrable business use case rather than an isolated prototype.
+- Evidence-grounded AI responses with explicit unknowns and source traceability.
+- Tenant-aware and facility-aware authorization at application boundaries.
+- No unrestricted LLM access to the database.
+- Deterministic business rules for business-critical state transitions.
+- Human approval for consequential quality decisions.
+- Auditable workflows, automated tests, and explicit verification evidence.
+- Clear separation between implemented capabilities and roadmap items.
 
-The project emphasizes:
+## Project status
 
-- Grounded AI responses with traceable evidence.
-- Tenant-aware access control and secure tool execution.
-- Human oversight for consequential business decisions.
-- Reusable enterprise application foundations.
-- Testing, evaluation, monitoring, and operational readiness.
-
-## Demonstrations
-
-Release demonstrations, architecture diagrams, evaluation results, and verified deployment information will be published as each release is completed.
-
-**Current focus:** Release 1 is in development.
+This is an actively developed portfolio project, not a claim of a fully deployed production service. Release 1 is in development; the AI assistant/RAG integration, complete end-to-end demonstration, deployment, and operational readiness work remain outstanding.

@@ -1,9 +1,8 @@
 """Structural tests for MQT lot genealogy link models."""
 
+from enterprise_flow_ai_api.models.mqt import LotGenealogyLink
 from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
-
-from enterprise_flow_ai_api.models.mqt import LotGenealogyLink
 
 
 def _unique_sets(model):

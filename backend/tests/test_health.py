@@ -1,11 +1,10 @@
 from unittest.mock import Mock
 
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy.exc import OperationalError
-
 from enterprise_flow_ai_api.db.session import get_db
 from enterprise_flow_ai_api.main import app
+from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
 
 
 @pytest.fixture

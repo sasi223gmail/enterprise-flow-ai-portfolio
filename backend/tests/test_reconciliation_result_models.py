@@ -1,8 +1,7 @@
-from sqlalchemy import ForeignKeyConstraint
-
 from enterprise_flow_ai_api.models.workflow.reconciliation_result import (
     ReconciliationResult,
 )
+from sqlalchemy import ForeignKeyConstraint
 
 
 def test_reconciliation_result_has_expected_columns():

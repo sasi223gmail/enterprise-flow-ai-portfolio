@@ -13,8 +13,6 @@ from __future__ import annotations
 import sys
 from collections import Counter, defaultdict
 
-from sqlalchemy import select, text
-
 from enterprise_flow_ai_api.db.session import SessionLocal
 from enterprise_flow_ai_api.models.identity.employee_profile import EmployeeProfile
 from enterprise_flow_ai_api.models.identity.role import Role
@@ -36,7 +34,8 @@ from enterprise_flow_ai_api.models.platform.business_object_reference import (
 )
 from enterprise_flow_ai_api.models.platform.facility import Facility
 from enterprise_flow_ai_api.models.platform.organization import Organization
-
+from sqlalchemy import select, text
+from sqlalchemy.exc import SQLAlchemyError
 
 ORG_CODE = "NORTHSTAR"
 DATASET_ID = "NORTHSTAR_AI_MVP"
@@ -613,7 +612,7 @@ def main() -> int:
         print("\nRESULT: ALL CHECKS PASSED")
         return 0
 
-    except Exception as exc:
+    except SQLAlchemyError as exc:
         print(f"\nAUDIT ERROR: {type(exc).__name__}: {exc}")
         return 1
 

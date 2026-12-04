@@ -5,8 +5,6 @@ from unittest.mock import MagicMock
 from uuid import UUID
 
 import pytest
-from sqlalchemy.dialects import postgresql
-
 from enterprise_flow_ai_api.core.config import Settings
 from enterprise_flow_ai_api.core.crypto import hash_token
 from enterprise_flow_ai_api.models.identity.application_session import (
@@ -15,6 +13,7 @@ from enterprise_flow_ai_api.models.identity.application_session import (
 from enterprise_flow_ai_api.services.identity import (
     application_session_service as service,
 )
+from sqlalchemy.dialects import postgresql
 
 
 @pytest.fixture

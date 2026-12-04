@@ -2,8 +2,6 @@
 
 from getpass import getpass
 
-from sqlalchemy import select
-
 from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.core.permission_catalog import (
     QUALITY_INSPECTIONS_READ,
@@ -19,6 +17,7 @@ from enterprise_flow_ai_api.models.identity import (
     UserRoleAssignment,
 )
 from enterprise_flow_ai_api.models.platform import Facility, Organization
+from sqlalchemy import select
 
 ORG_CODE = "NORTHSTAR"
 ORG_NAME = "Northstar Chocolate Manufacturing Group"

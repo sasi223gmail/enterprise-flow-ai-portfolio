@@ -1,9 +1,8 @@
 """Tests for the audit event ORM model."""
 
+from enterprise_flow_ai_api.models import Base, audit
 from sqlalchemy import CheckConstraint, ForeignKeyConstraint
 from sqlalchemy.orm import configure_mappers
-
-from enterprise_flow_ai_api.models import Base, audit
 
 
 def test_audit_event_table_is_registered():

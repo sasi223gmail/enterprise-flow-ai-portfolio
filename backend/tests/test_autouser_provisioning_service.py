@@ -5,7 +5,6 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-
 from enterprise_flow_ai_api.models.identity.permission import Permission
 from enterprise_flow_ai_api.models.identity.role_permission import RolePermission
 from enterprise_flow_ai_api.services.identity.autouser_provisioning_service import (

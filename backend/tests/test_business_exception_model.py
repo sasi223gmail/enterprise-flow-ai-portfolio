@@ -1,12 +1,11 @@
 """Tests for the shared BusinessException ORM model."""
 
 import pytest
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
-
 from enterprise_flow_ai_api.models.platform import BusinessException
 from enterprise_flow_ai_api.models.platform.business_exception import (
     _prevent_domain_code_change,
 )
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
 
 
 def _unique_column_sets(model):

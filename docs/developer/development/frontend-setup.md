@@ -26,7 +26,7 @@ Run the commands below from the WSL Ubuntu terminal, not Windows PowerShell, whe
 ## 2. Install frontend dependencies
 
 ```bash
-cd /home/sasi/projects/enterprise-flow-ai-portfolio/frontend
+cd $HOME/projects/enterprise-flow-ai-portfolio/frontend
 npm ci
 ```
 
@@ -68,7 +68,7 @@ Keep the backend terminal running.
 Open a second Ubuntu terminal:
 
 ```bash
-cd /home/sasi/projects/enterprise-flow-ai-portfolio/frontend
+cd $HOME/projects/enterprise-flow-ai-portfolio/frontend
 npm run dev
 ```
 

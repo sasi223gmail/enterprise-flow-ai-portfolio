@@ -1,12 +1,11 @@
 """Tests for business-object references and exception associations."""
 
-from sqlalchemy import ForeignKeyConstraint, UniqueConstraint
-
 from enterprise_flow_ai_api.models.platform import (
     BusinessException,
     BusinessExceptionObject,
     BusinessObjectReference,
 )
+from sqlalchemy import ForeignKeyConstraint, UniqueConstraint
 
 
 def _unique_column_sets(model):

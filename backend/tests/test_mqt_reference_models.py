@@ -1,13 +1,12 @@
 """Tests for typed MQT external reference models."""
 
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
-from sqlalchemy.dialects.postgresql import JSONB
-
 from enterprise_flow_ai_api.models.mqt import (
     MaterialLotReference,
     ProductionBatchReference,
     ProductReference,
 )
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 
 MQT_REFERENCE_MODELS = (
     ProductReference,

@@ -1,9 +1,8 @@
-from sqlalchemy import CheckConstraint
-
 from enterprise_flow_ai_api.models.identity import (
     OrganizationMembership,
     ServicePrincipal,
 )
+from sqlalchemy import CheckConstraint
 
 
 def test_service_principal_is_registered_in_identity_schema():

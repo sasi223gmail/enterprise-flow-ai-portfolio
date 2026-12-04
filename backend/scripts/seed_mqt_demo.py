@@ -20,8 +20,6 @@ from uuid import NAMESPACE_URL, uuid5
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_ROOT / "src"))
 
-from sqlalchemy import select
-
 from enterprise_flow_ai_api.db.session import SessionLocal
 from enterprise_flow_ai_api.models.identity.employee_profile import (
     EmployeeProfile,
@@ -47,6 +45,7 @@ from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     record_inspection_measurement,
     start_quality_inspection,
 )
+from sqlalchemy import select
 
 ORG_CODE = "NORTHSTAR"
 DATASET_ID = "NORTHSTAR_AI_MVP"

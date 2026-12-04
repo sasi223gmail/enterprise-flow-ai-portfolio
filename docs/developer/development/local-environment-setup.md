@@ -30,13 +30,13 @@ Do not switch to the desktop-linux context in this Ubuntu setup; that context pr
 
 If the repository has not already been cloned:
 
-    cd /home/sasi/projects
+    cd $HOME/projects
     git clone https://github.com/sasi223gmail/enterprise-flow-ai-portfolio.git
-    cd /home/sasi/projects/enterprise-flow-ai-portfolio
+    cd $HOME/projects/enterprise-flow-ai-portfolio
 
 If it is already cloned, use the existing directory:
 
-    cd /home/sasi/projects/enterprise-flow-ai-portfolio
+    cd $HOME/projects/enterprise-flow-ai-portfolio
     git pull --ff-only origin main
 
 ## 3. Create the local environment file
@@ -45,7 +45,7 @@ The application reads its root-level .env file. Docker Compose also reads this f
 
 Confirm that Git ignores it before entering secrets:
 
-    cd /home/sasi/projects/enterprise-flow-ai-portfolio
+    cd $HOME/projects/enterprise-flow-ai-portfolio
     git check-ignore .env
 
 The expected output is .env. Do not commit or share this file.
@@ -58,7 +58,7 @@ Generate three independent passwords. Run each command separately and copy each 
 
 Create the file:
 
-    vi /home/sasi/projects/enterprise-flow-ai-portfolio/.env
+    vi $HOME/projects/enterprise-flow-ai-portfolio/.env
 
 Add the following settings, replacing each placeholder with a locally generated secret or the values from your Microsoft Entra app registration:
 
@@ -101,16 +101,16 @@ The Entra tenant ID, client ID, and client secret must correspond to that regist
 
 ## 4. Install Python dependencies
 
-    cd /home/sasi/projects/enterprise-flow-ai-portfolio/backend
-    uv sync
+    cd $HOME/projects/enterprise-flow-ai-portfolio/backend
+    uv sync --dev
 
-This creates or updates the backend virtual environment and installs the dependencies declared by backend/pyproject.toml.
+This creates or updates the backend virtual environment and installs the application dependencies plus the development tools declared by backend/pyproject.toml, including pytest and Ruff.
 
 ## 5. Validate and initialize the independent PostgreSQL service
 
 From the repository root:
 
-    cd /home/sasi/projects/enterprise-flow-ai-portfolio
+    cd $HOME/projects/enterprise-flow-ai-portfolio
     docker compose config --quiet
     sh -n docker/postgres/init/01-create-roles.sh
     docker compose up -d
@@ -147,7 +147,7 @@ The service is exposed only on the local host at 127.0.0.1:5433. Its persistent 
 
 From the backend directory, test the API's configured application-role connection:
 
-    cd /home/sasi/projects/enterprise-flow-ai-portfolio/backend
+    cd $HOME/projects/enterprise-flow-ai-portfolio/backend
     uv run python -c "from sqlalchemy import URL, create_engine, text; from enterprise_flow_ai_api.core.config import get_settings; s=get_settings(); u=URL.create('postgresql+psycopg', username=s.database_user, password=s.database_password.get_secret_value(), host=s.database_host, port=s.database_port, database=s.database_name); e=create_engine(u); c=e.connect(); print('DATABASE CONNECTED:', c.execute(text('SELECT current_database(), current_user')).one()); c.close(); e.dispose()"
 
 Expected identity:
@@ -176,7 +176,7 @@ For migration inspection or migration execution, create a separate connection us
 
 After PostgreSQL is healthy and the connection check succeeds:
 
-    cd /home/sasi/projects/enterprise-flow-ai-portfolio/backend
+    cd $HOME/projects/enterprise-flow-ai-portfolio/backend
     uv run uvicorn enterprise_flow_ai_api.main:app --reload
 
 Open the API documentation at:
@@ -215,11 +215,11 @@ Readiness confirms that the API can connect to PostgreSQL and execute a simple q
 
 If readiness returns HTTP 503, check docker compose ps, PostgreSQL logs, and the database connection settings in the local .env file. Do not expose or paste secret values when troubleshooting.
 
-## 10. Normal one-command startup
+## 10. Normal startup after a Windows or WSL restart
 
-After the one-time setup above, use this single command block from any working directory to start the Portfolio PostgreSQL container, wait for database health, verify the API's database credentials, and launch FastAPI:
+After Windows restarts, start Docker Desktop and wait until its Docker engine is running. Open the Ubuntu terminal and change nothing in Docker contexts or database volumes. After the one-time setup above, use the following single command block from any working directory to start the Portfolio PostgreSQL container, wait for database health, verify the API's database credentials, and launch FastAPI:
 
-    cd /home/sasi/projects/enterprise-flow-ai-portfolio && \
+    cd $HOME/projects/enterprise-flow-ai-portfolio && \
     docker context use default && \
     docker compose up -d && \
     STATUS="" && \
@@ -230,7 +230,7 @@ After the one-time setup above, use this single command block from any working d
     done && \
     if [ "$STATUS" != "healthy" ]; then echo "ERROR: PostgreSQL did not become healthy."; docker compose logs --tail=100 postgres; exit 1; fi && \
     docker compose ps && \
-    cd /home/sasi/projects/enterprise-flow-ai-portfolio/backend && \
+    cd $HOME/projects/enterprise-flow-ai-portfolio/backend && \
     uv run python -c "from sqlalchemy import URL, create_engine, text; from enterprise_flow_ai_api.core.config import get_settings; s=get_settings(); u=URL.create('postgresql+psycopg', username=s.database_user, password=s.database_password.get_secret_value(), host=s.database_host, port=s.database_port, database=s.database_name); e=create_engine(u); c=e.connect(); print('DATABASE CONNECTED:', c.execute(text('SELECT current_database(), current_user')).one()); c.close(); e.dispose()" && \
     uv run uvicorn enterprise_flow_ai_api.main:app --reload
 
@@ -241,7 +241,7 @@ The last command starts FastAPI in the foreground. Leave this terminal open whil
 - Stop FastAPI with Ctrl+C in its terminal.
 - Stop the Portfolio database without deleting its data:
 
-      cd /home/sasi/projects/enterprise-flow-ai-portfolio
+      cd $HOME/projects/enterprise-flow-ai-portfolio
       docker compose stop
 
 - Start the database again with docker compose up -d, or use the normal one-command startup block above.
@@ -262,7 +262,7 @@ The React + TypeScript frontend is maintained in the repository's `frontend/` di
 Quick start after Node.js and npm are installed:
 
 ```bash
-cd /home/sasi/projects/enterprise-flow-ai-portfolio/frontend
+cd $HOME/projects/enterprise-flow-ai-portfolio/frontend
 npm ci
 npm run dev
 ```

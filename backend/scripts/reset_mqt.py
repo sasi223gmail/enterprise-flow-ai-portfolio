@@ -20,8 +20,6 @@ from pathlib import Path
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_ROOT / "src"))
 
-from sqlalchemy import delete, func, select
-
 from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.db.session import SessionLocal
 from enterprise_flow_ai_api.models.mqt import (
@@ -42,7 +40,7 @@ from enterprise_flow_ai_api.models.platform.business_object_reference import (
 )
 from enterprise_flow_ai_api.models.platform.facility import Facility
 from enterprise_flow_ai_api.models.platform.organization import Organization
-
+from sqlalchemy import delete, func, select
 
 EXPECTED_DATABASE = "enterpriseflow_portfolio_db"
 ORG_CODE = "NORTHSTAR"

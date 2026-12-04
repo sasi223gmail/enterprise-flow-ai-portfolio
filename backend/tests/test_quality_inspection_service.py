@@ -7,7 +7,6 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-
 from enterprise_flow_ai_api.models.mqt import (
     InspectionMeasurement,
     QualityInspection,

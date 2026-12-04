@@ -3,7 +3,6 @@ from types import SimpleNamespace
 
 import anyio
 import pytest
-
 from enterprise_flow_ai_api.ai.exceptions import (
     AIConfigurationError,
     AIEmptyResponseError,

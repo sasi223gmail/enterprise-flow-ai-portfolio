@@ -1,12 +1,11 @@
 """Tests for workflow definition ORM models."""
 
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
-from sqlalchemy.dialects.postgresql import JSONB
-
 from enterprise_flow_ai_api.models.workflow import (
     WorkflowDefinition,
     WorkflowDefinitionVersion,
 )
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 
 
 def test_workflow_definition_table_metadata():

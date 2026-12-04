@@ -1,8 +1,6 @@
 
 """Tests for versioned RAG document governance models."""
 
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
-
 from enterprise_flow_ai_api.db.session import Base
 from enterprise_flow_ai_api.models.documents import (
     DocumentChunk,
@@ -10,6 +8,7 @@ from enterprise_flow_ai_api.models.documents import (
     DocumentExtraction,
     DocumentRetrievalDecision,
 )
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
 
 
 def get_table(model):
@@ -208,4 +207,3 @@ def test_retrieval_decisions_reference_tenant_membership():
         "identity.organization_memberships.organization_id",
         "identity.organization_memberships.id",
     )
-

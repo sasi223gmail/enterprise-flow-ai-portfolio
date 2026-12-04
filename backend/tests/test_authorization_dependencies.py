@@ -5,9 +5,8 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
-
 from enterprise_flow_ai_api.api.authorization import require_permission
+from fastapi import HTTPException
 
 
 @pytest.fixture

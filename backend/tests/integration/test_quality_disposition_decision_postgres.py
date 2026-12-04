@@ -4,9 +4,6 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
 from enterprise_flow_ai_api.models.audit.audit_event import AuditEvent
 from enterprise_flow_ai_api.models.identity.organization_membership import (
     OrganizationMembership,
@@ -49,6 +46,8 @@ from enterprise_flow_ai_api.services.mqt.quality_disposition_service import (
     decide_quality_disposition,
     propose_quality_disposition,
 )
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 
 def _business_reference(

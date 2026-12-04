@@ -1,7 +1,5 @@
 """Tests for typed O2C external reference models."""
 
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
-
 from enterprise_flow_ai_api.models.o2c import (
     CashApplicationReference,
     CustomerDispute,
@@ -12,6 +10,7 @@ from enterprise_flow_ai_api.models.o2c import (
     SalesOrderReference,
     ShipmentReference,
 )
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
 
 O2C_MODELS = (
     CustomerReference,

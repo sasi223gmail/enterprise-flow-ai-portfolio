@@ -1,9 +1,8 @@
 """Tests for organization membership and RBAC ORM models."""
 
+from enterprise_flow_ai_api.models import Base, identity
 from sqlalchemy import ForeignKeyConstraint, Index, UniqueConstraint
 from sqlalchemy.orm import configure_mappers
-
-from enterprise_flow_ai_api.models import Base, identity
 
 
 def test_rbac_tables_are_registered():

@@ -1,13 +1,12 @@
 """Structural tests for MQT nonconformance and quality hold models."""
 
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
-from sqlalchemy.dialects.postgresql import JSONB
-
 from enterprise_flow_ai_api.models.mqt import (
     Nonconformance,
     QualityHold,
     QualityInspection,
 )
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 
 
 def _unique_sets(model):

@@ -58,7 +58,7 @@ class DocumentChunkSet(Base):
             ["platform.organizations.id"],
             name="fk_document_chunk_sets_organization",
             ondelete="RESTRICT",
-        ),        
+        ),
         ForeignKeyConstraint(
             ["organization_id", "document_id"],
             [
@@ -331,4 +331,3 @@ class DocumentRetrievalDecision(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     reason: Mapped[str | None] = mapped_column(Text, nullable=True)
-

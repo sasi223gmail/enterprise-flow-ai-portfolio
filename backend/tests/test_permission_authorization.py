@@ -5,14 +5,13 @@ from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
-from sqlalchemy.dialects import postgresql
-
 from enterprise_flow_ai_api.api.dependencies import (
     authorize_production_batch,
     authorize_quality_inspection,
     require_permission,
 )
+from fastapi import HTTPException
+from sqlalchemy.dialects import postgresql
 
 
 def test_batch_authorization_resolves_tenant_scoped_facility(monkeypatch):

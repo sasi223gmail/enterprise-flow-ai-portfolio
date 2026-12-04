@@ -1,12 +1,11 @@
+from enterprise_flow_ai_api.models import Base
+from enterprise_flow_ai_api.models.documents import DocumentExtraction
 from sqlalchemy import (
     CheckConstraint,
     ForeignKeyConstraint,
     Index,
     UniqueConstraint,
 )
-
-from enterprise_flow_ai_api.models import Base
-from enterprise_flow_ai_api.models.documents import DocumentExtraction
 
 
 def test_document_extraction_table_is_registered():

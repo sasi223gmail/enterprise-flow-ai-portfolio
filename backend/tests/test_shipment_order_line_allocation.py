@@ -1,5 +1,6 @@
 """Tests for shipment-to-sales-order-line allocation ORM model."""
 
+from enterprise_flow_ai_api.models.o2c import ShipmentOrderLineAllocation
 from sqlalchemy import (
     CheckConstraint,
     ForeignKeyConstraint,
@@ -7,8 +8,6 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-
-from enterprise_flow_ai_api.models.o2c import ShipmentOrderLineAllocation
 
 
 def test_allocation_table_is_registered():

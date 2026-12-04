@@ -1,10 +1,9 @@
 """Tests for reconciliation run model."""
 
-from sqlalchemy import ForeignKeyConstraint, UniqueConstraint
-
 from enterprise_flow_ai_api.models.workflow.reconciliation_run import (
     ReconciliationRun,
 )
+from sqlalchemy import ForeignKeyConstraint, UniqueConstraint
 
 
 def _unique_column_sets(model):

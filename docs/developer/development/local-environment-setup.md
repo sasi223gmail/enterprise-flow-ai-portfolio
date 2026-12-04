@@ -102,9 +102,9 @@ The Entra tenant ID, client ID, and client secret must correspond to that regist
 ## 4. Install Python dependencies
 
     cd $HOME/projects/enterprise-flow-ai-portfolio/backend
-    uv sync
+    uv sync --dev
 
-This creates or updates the backend virtual environment and installs the dependencies declared by backend/pyproject.toml.
+This creates or updates the backend virtual environment and installs the application dependencies plus the development tools declared by backend/pyproject.toml, including pytest and Ruff.
 
 ## 5. Validate and initialize the independent PostgreSQL service
 
@@ -215,9 +215,9 @@ Readiness confirms that the API can connect to PostgreSQL and execute a simple q
 
 If readiness returns HTTP 503, check docker compose ps, PostgreSQL logs, and the database connection settings in the local .env file. Do not expose or paste secret values when troubleshooting.
 
-## 10. Normal one-command startup
+## 10. Normal startup after a Windows or WSL restart
 
-After the one-time setup above, use this single command block from any working directory to start the Portfolio PostgreSQL container, wait for database health, verify the API's database credentials, and launch FastAPI:
+After Windows restarts, start Docker Desktop and wait until its Docker engine is running. Open the Ubuntu terminal and change nothing in Docker contexts or database volumes. After the one-time setup above, use the following single command block from any working directory to start the Portfolio PostgreSQL container, wait for database health, verify the API's database credentials, and launch FastAPI:
 
     cd $HOME/projects/enterprise-flow-ai-portfolio && \
     docker context use default && \

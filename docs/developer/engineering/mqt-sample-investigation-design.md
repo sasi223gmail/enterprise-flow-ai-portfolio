@@ -1,6 +1,6 @@
 # MQT Sample Investigation — Engineering Design
 
-**Document type:** Public developer engineering record  
+**Document type:** Public developer engineering record
 **Status:** Stages 7.1–7.2 and Stage 7.3.2 authenticated React Sample Investigation experience are implemented and pushed. The backend Sample Investigation API, authenticated session endpoint, Entra sign-in integration, and read-only React screen are implemented. LLM tools, RAG, and end-to-end AI demonstration remain future work. No database migration was required for Stages 7.1–7.3.  
 **Scope:** MQT Sample identity, investigation retrieval, and API contract for the Quality Team Assistant
 

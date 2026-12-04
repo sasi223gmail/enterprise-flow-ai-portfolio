@@ -30,7 +30,7 @@ Do not switch to the desktop-linux context in this Ubuntu setup; that context pr
 
 If the repository has not already been cloned:
 
-    cd /home/sasi/projects
+    cd $HOME/projects
     git clone https://github.com/sasi223gmail/enterprise-flow-ai-portfolio.git
     cd $HOME/projects/enterprise-flow-ai-portfolio
 

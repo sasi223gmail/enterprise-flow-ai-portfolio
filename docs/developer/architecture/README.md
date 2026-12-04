@@ -18,6 +18,10 @@ The architecture separates business rules, application services, data access, AI
 
 ## Implemented backend foundation
 
+### Verification evidence note
+
+Test counts and verification statements in this architecture record are historical snapshots associated with the commits named in the text. They are not a claim that the current branch head has been tested. Re-run the backend, frontend, lint, formatting, migration, and integration checks against the exact commit under review before describing them as current.
+
 The Release 1 Quality Inspection capability establishes the current API and application-service pattern:
 
 - Quality HTTP routes are grouped under `/api/v1/quality`.

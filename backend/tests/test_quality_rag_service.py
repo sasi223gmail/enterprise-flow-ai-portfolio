@@ -1,0 +1,279 @@
+"""Unit tests for MQT quality question-answer orchestration."""
+
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
+from uuid import uuid4
+
+import pytest
+
+from enterprise_flow_ai_api.ai.exceptions import AIEmbeddingDimensionError
+from enterprise_flow_ai_api.ai.models import (
+    AIResponse,
+    EmbeddingResponse,
+    EmbeddingTaskType,
+)
+from enterprise_flow_ai_api.services.documents import quality_rag_service as rag
+
+
+@pytest.mark.asyncio
+async def test_quality_question_uses_query_embedding_and_approved_retrieval(monkeypatch):
+    db = MagicMock()
+    organization_id = uuid4()
+    membership_id = uuid4()
+    facility_id = uuid4()
+    chunk = SimpleNamespace(
+        id=uuid4(),
+        content="Approved viscosity acceptance range is documented.",
+        page_start=4,
+        page_end=4,
+        section_path="3.2 Acceptance criteria",
+    )
+    retrieved = [
+        rag.RetrievedDocumentChunk(
+            chunk=chunk,
+            cosine_distance=0.12,
+            document_id=uuid4(),
+            document_title="MQT Inspection Standard",
+            document_version_number=3,
+            chunk_set_id=uuid4(),
+            facility_id=facility_id,
+        )
+    ]
+    retrieve = MagicMock(return_value=retrieved)
+    monkeypatch.setattr(rag, "retrieve_approved_document_chunks", retrieve)
+
+    embedding_gateway = MagicMock()
+    embedding_gateway.embed = AsyncMock(
+        return_value=EmbeddingResponse(
+            values=tuple([0.1] * 768),
+            provider="gemini",
+            model="gemini-embedding-2",
+            dimensions=768,
+        )
+    )
+    ai_gateway = MagicMock()
+    ai_gateway.generate = AsyncMock(
+        return_value=AIResponse(
+            text="The approved range is described in the inspection standard [S1].",
+            provider="gemini",
+            model="gemini-3.5-flash-lite",
+        )
+    )
+
+    result = await rag.answer_quality_question(
+        db,
+        organization_id=organization_id,
+        membership_id=membership_id,
+        facility_id=facility_id,
+        question="What is the approved viscosity range?",
+        embedding_gateway=embedding_gateway,
+        ai_gateway=ai_gateway,
+        quality_evidence={"sample": {"status": "FAILED"}},
+    )
+
+    assert result.status == "ANSWERED"
+    assert result.provider == "gemini"
+    assert len(result.citations) == 1
+    assert result.citations[0].source_id == "S1"
+    assert result.citations[0].document_title == "MQT Inspection Standard"
+    embedding_gateway.embed.assert_awaited_once()
+    request = embedding_gateway.embed.await_args.args[0]
+    assert request.task_type == EmbeddingTaskType.RETRIEVAL_QUERY
+    retrieve.assert_called_once_with(
+        db,
+        organization_id=organization_id,
+        membership_id=membership_id,
+        facility_id=facility_id,
+        query_embedding=tuple([0.1] * 768),
+        limit=8,
+    )
+    ai_gateway.generate.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_quality_question_abstains_when_no_approved_sources(monkeypatch):
+    db = MagicMock()
+    monkeypatch.setattr(rag, "retrieve_approved_document_chunks", MagicMock(return_value=[]))
+    embedding_gateway = MagicMock()
+    embedding_gateway.embed = AsyncMock(
+        return_value=EmbeddingResponse(
+            values=tuple([0.1] * 768),
+            provider="gemini",
+            model="gemini-embedding-2",
+            dimensions=768,
+        )
+    )
+    ai_gateway = MagicMock()
+    ai_gateway.generate = AsyncMock()
+
+    result = await rag.answer_quality_question(
+        db,
+        organization_id=uuid4(),
+        membership_id=uuid4(),
+        facility_id=None,
+        question="What does the standard require?",
+        embedding_gateway=embedding_gateway,
+        ai_gateway=ai_gateway,
+    )
+
+    assert result.status == "INSUFFICIENT_EVIDENCE"
+    assert result.citations == ()
+    ai_gateway.generate.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_quality_question_abstains_when_model_omits_valid_citations(monkeypatch):
+    monkeypatch.setattr(
+        rag,
+        "retrieve_approved_document_chunks",
+        MagicMock(
+            return_value=[
+                rag.RetrievedDocumentChunk(
+                    chunk=SimpleNamespace(
+                        id=uuid4(),
+                        content="Source text",
+                        page_start=1,
+                        page_end=1,
+                        section_path=None,
+                    ),
+                    cosine_distance=0.1,
+                    document_id=uuid4(),
+                    document_title="Quality Manual",
+                    document_version_number=1,
+                    chunk_set_id=uuid4(),
+                    facility_id=None,
+                )
+            ]
+        ),
+    )
+    embedding_gateway = MagicMock()
+    embedding_gateway.embed = AsyncMock(
+        return_value=EmbeddingResponse(
+            values=tuple([0.1] * 768),
+            provider="gemini",
+            model="gemini-embedding-2",
+            dimensions=768,
+        )
+    )
+    ai_gateway = MagicMock()
+    ai_gateway.generate = AsyncMock(
+        return_value=AIResponse(
+            text="The document appears to discuss the process, but no citation.",
+            provider="gemini",
+            model="gemini-3.5-flash-lite",
+        )
+    )
+
+    result = await rag.answer_quality_question(
+        MagicMock(),
+        organization_id=uuid4(),
+        membership_id=uuid4(),
+        facility_id=None,
+        question="Explain the process",
+        embedding_gateway=embedding_gateway,
+        ai_gateway=ai_gateway,
+    )
+
+    assert result.status == "INSUFFICIENT_EVIDENCE"
+    assert result.citations == ()
+
+
+@pytest.mark.asyncio
+async def test_quality_question_rejects_wrong_query_embedding_dimension():
+    embedding_gateway = MagicMock()
+    embedding_gateway.embed = AsyncMock(
+        return_value=EmbeddingResponse(
+            values=tuple([0.1] * 767),
+            provider="gemini",
+            model="gemini-embedding-2",
+            dimensions=767,
+        )
+    )
+
+    with pytest.raises(AIEmbeddingDimensionError):
+        await rag.answer_quality_question(
+            MagicMock(),
+            organization_id=uuid4(),
+            membership_id=uuid4(),
+            facility_id=None,
+            question="What is the specification?",
+            embedding_gateway=embedding_gateway,
+            ai_gateway=MagicMock(),
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("question", ["", "   "])
+async def test_quality_question_rejects_blank_question(question):
+    embedding_gateway = MagicMock()
+    embedding_gateway.embed = AsyncMock()
+
+    with pytest.raises(rag.QualityRAGInputError, match="cannot be blank"):
+        await rag.answer_quality_question(
+            MagicMock(),
+            organization_id=uuid4(),
+            membership_id=uuid4(),
+            facility_id=None,
+            question=question,
+            embedding_gateway=embedding_gateway,
+            ai_gateway=MagicMock(),
+        )
+
+    embedding_gateway.embed.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_quality_question_rejects_unrecognized_source_citation(monkeypatch):
+    monkeypatch.setattr(
+        rag,
+        "retrieve_approved_document_chunks",
+        MagicMock(
+            return_value=[
+                rag.RetrievedDocumentChunk(
+                    chunk=SimpleNamespace(
+                        id=uuid4(),
+                        content="Source text",
+                        page_start=None,
+                        page_end=None,
+                        section_path=None,
+                    ),
+                    cosine_distance=0.1,
+                    document_id=uuid4(),
+                    document_title="Quality Manual",
+                    document_version_number=1,
+                    chunk_set_id=uuid4(),
+                    facility_id=None,
+                )
+            ]
+        ),
+    )
+    embedding_gateway = MagicMock()
+    embedding_gateway.embed = AsyncMock(
+        return_value=EmbeddingResponse(
+            values=tuple([0.1] * 768),
+            provider="gemini",
+            model="gemini-embedding-2",
+            dimensions=768,
+        )
+    )
+    ai_gateway = MagicMock()
+    ai_gateway.generate = AsyncMock(
+        return_value=AIResponse(
+            text="The requirement is 10 units [S99].",
+            provider="gemini",
+            model="gemini-3.5-flash-lite",
+        )
+    )
+
+    result = await rag.answer_quality_question(
+        MagicMock(),
+        organization_id=uuid4(),
+        membership_id=uuid4(),
+        facility_id=None,
+        question="What is the requirement?",
+        embedding_gateway=embedding_gateway,
+        ai_gateway=ai_gateway,
+    )
+
+    assert result.status == "INSUFFICIENT_EVIDENCE"
+    assert result.citations == ()

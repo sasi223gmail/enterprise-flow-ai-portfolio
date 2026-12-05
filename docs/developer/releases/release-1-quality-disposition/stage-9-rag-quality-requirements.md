@@ -37,7 +37,7 @@ The embedding adapter must validate that every returned vector has exactly 768 f
 
 The provider-neutral embedding contract separates application services from Gemini-specific SDK details. Unit tests use controlled mocks; a passing mock-based test suite is not evidence that a live Gemini API call has been exercised.
 
-The pgvector extension and database migration readiness remain subject to the separately requested read-only database verification. Do not install extensions, alter databases, or run migrations until the required database evidence has been reviewed and the user explicitly approves the operation.
+The pgvector extension installation and Stage 9.5 schema migration were separately reviewed and explicitly approved. Both the application and test databases have now been migrated to Alembic head and verified; see the Stage 9.5 database evidence below. Any future database operation still requires its own review and explicit approval.
 
 ### 2.1 Stage 9.5 — vector-column implementation evidence
 
@@ -51,7 +51,7 @@ The committed implementation:
 
 **Validation reported for the implementation commit:** focused document RAG model tests: 11 passed; Ruff: all checks passed; full backend suite: 606 passed, 9 skipped.
 
-**Database status:** The migration has not been executed, the PostgreSQL extension has not been installed by this change, and no claim is made that the target database contains the extension or column. Database readiness remains blocked on review of the user's read-only database evidence and separate explicit approval for any database operation.
+**Database status — verified 2026-12-04:** The user separately approved installation of the PostgreSQL `vector` extension in both target databases and execution of the Alembic migrations. The extension version is `0.8.7` in both databases. The application database (`enterpriseflow_portfolio_db`) and test database (`enterpriseflow_portfolio_test_db`) both report Alembic revision `e91c4a72b603`. Read-only verification in each database confirmed that `documents.document_chunks.embedding` exists as PostgreSQL type `vector` (`USER-DEFINED` in `information_schema.columns`) and is nullable. The application database advanced from `d6a2c9f41b73`; the test database advanced from `9b7d4e2c1a60` through `8a1ebe2f3624`, `b31f9a6d2e40`, and `d6a2c9f41b73` to `e91c4a72b603`. No database reset or revision stamping was performed. This confirms the Stage 9.5 extension and migration readiness for these two environments only; it does not establish deployment readiness or prove that embedding vectors have been generated.
 
 ## 3. Document and chunk eligibility
 
@@ -390,7 +390,7 @@ Stage 9 is acceptable when the implementation demonstrates all of the following:
 
 The following are verification tasks, not permission to make changes:
 
-1. Review the user-provided read-only DBeaver results for PostgreSQL version, pgvector availability/installation, and current Alembic revision before proposing a migration.
+1. **Completed for the two local portfolio databases:** pgvector `0.8.7` is installed and both databases are at Alembic revision `e91c4a72b603`; the nullable `documents.document_chunks.embedding VECTOR(768)` column was verified in each. This evidence is environment-specific and must not be generalized to another deployment.
 2. Verify how central permission catalogue entries are provisioned as database Permission records for human role assignments.
 3. Add focused authorization tests that exercise the actual governance authorization query/helper rather than mocking the entire authorization boundary.
 4. Verify database locking behavior and exact composite foreign-key constraints against PostgreSQL before relying on them for concurrency/integrity guarantees.

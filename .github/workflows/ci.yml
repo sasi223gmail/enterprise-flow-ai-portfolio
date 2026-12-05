@@ -13,6 +13,26 @@ jobs:
   backend:
     name: Backend lint and tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: enterpriseflow_portfolio_db
+          POSTGRES_USER: ef_portfolio_app_user
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U ef_portfolio_app_user -d enterpriseflow_portfolio_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_HOST: 127.0.0.1
+      DATABASE_PORT: 5433
+      DATABASE_NAME: enterpriseflow_portfolio_db
+      DATABASE_USER: ef_portfolio_app_user
+      EF_APP_PASSWORD: ""
     steps:
       - name: Check out repository
         uses: actions/checkout@v4

@@ -47,9 +47,9 @@ def main() -> int:
     engine = create_engine(url, pool_pre_ping=True)
     try:
         with engine.connect() as connection:
+            connection.exec_driver_sql("SET TRANSACTION READ ONLY")
             database = connection.execute(text("SELECT current_database()")).scalar_one()
             user = connection.execute(text("SELECT current_user")).scalar_one()
-            connection.exec_driver_sql("SET TRANSACTION READ ONLY")
             if database != settings.database_testdb_name or database == settings.database_name:
                 raise RuntimeError("Verifier refused a non-test database.")
             if user != settings.migration_user:

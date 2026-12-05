@@ -55,7 +55,7 @@ The committed implementation:
 
 ### 2.2 Stage 9.6 — embedding generation and persistence design
 
-**Design status:** Finalized and approved on 2026-12-04. **Application implementation is approved and committed to `feature/stage-9-rag-mqt-quality`; local test and Ruff verification are pending.** The database migration remains explicitly excluded and requires separate approval before it is created or applied.
+**Design status:** Finalized and approved on 2026-12-04. Application implementation, validation, and the Stage 9.6 database migration are complete for the two local portfolio databases described below. These results do not establish deployment readiness.
 
 Stage 9.6 separates chunk creation from embedding generation. The existing `DocumentChunkSet.status` lifecycle remains the chunk-processing lifecycle. A separate `embedding_status` lifecycle tracks vector generation and persistence:
 
@@ -118,7 +118,7 @@ A human approval operation must require all existing source eligibility and auth
 
 #### 2.2.6 Stage 9.6 implementation status
 
-**Application code committed:** The Stage 9.6 application implementation is present on `feature/stage-9-rag-mqt-quality`; the application-code branch head at this documentation update is `5f4fb5f`.
+**Application code committed:** The Stage 9.6 application implementation and PostgreSQL integration test are present on `feature/stage-9-rag-mqt-quality`. The migration is revision `f3a91c6d8e20`, with parent `e91c4a72b603`.
 
 Implemented application components:
 - `document_embedding_service.py`: short claim transaction, five-minute lease, expired-claim recovery, tenant/source eligibility checks, sequential provider calls outside DB transactions, lease renewal between calls, response validation, sanitized failure recording, stale-token rejection, and final source/chunk revalidation.
@@ -126,15 +126,15 @@ Implemented application components:
 - `document_retrieval_governance_service.py`: retrieval approval now requires `embedding_status = EMBEDDED` in addition to the existing chunk/source/authorization gates.
 - Tests added for orchestration, sequential generation, provider errors, wrong dimensions, non-finite values, provider/model consistency, claim/reclaim behavior, active-claim exclusion, stale-worker rejection, partial-vector detection, persisted content-hash integrity, atomic persistence validation, and governance rejection of PENDING/FAILED embedding sets. The model and governance tests were extended.
 
-**Verification status:** These source changes are committed to GitHub, but the user has not yet run the updated focused tests, Ruff, or full backend suite locally. No successful test or lint result is claimed for this implementation batch. Mocked tests do not exercise a live Gemini API.
+**Verification evidence reported by the user:** Ruff: all checks passed. Focused Stage 9.6 tests: 52 passed. Full backend suite: 637 passed, 9 skipped. PostgreSQL integration suite: 10 passed, including the new `test_document_embedding_persistence_postgres.py` test. The new test uses mock vectors (no live Gemini call), creates a tenant-scoped document/version/extraction/chunk-set fixture, calls the actual persistence service, verifies two 768-dimensional vectors and embedding metadata through PostgreSQL/pgvector, confirms the service does not commit, and verifies rollback removes the test records. These are user-reported local results, not CI or production deployment evidence.
 
-**Database boundary:** No Stage 9.6 Alembic migration has been created or applied. The new lifecycle ORM fields are not yet present in either database. PostgreSQL integration/round-trip verification must wait until a separate migration approval, migration implementation, and approved execution in the target databases.
+**Database migration evidence — verified in both local portfolio databases:** Alembic revision `f3a91c6d8e20` (`Add the independent embedding lifecycle to document chunk sets`) follows `e91c4a72b603`. The additive migration adds eight lifecycle columns to `documents.document_chunk_sets` and lifecycle consistency constraints. The test database and application database both report `f3a91c6d8e20` as current/head. Read-only schema checks confirmed all eight lifecycle fields, the existing four embedding metadata fields, and the lifecycle constraints. The test database was additionally checked through the interactive `psql` prompt: the `vector` extension supports a temporary `VECTOR(768)` insert/read round-trip, `vector_dims` returned 768, and the embedding schema/revision were confirmed. No live Gemini request was made. These checks apply only to `enterpriseflow_portfolio_test_db` and `enterpriseflow_portfolio_db` on port 5433; the unrelated PostgreSQL service on port 5432 was not touched.
 
 #### 2.2.6 Stage 9.6 acceptance tests
 
 The implementation must include tests for lifecycle transitions; mocked provider success/failure; empty, incomplete, wrong-dimension, and non-finite responses; provider/model consistency; all-or-nothing vector persistence and rollback; idempotency; concurrent claims; lease renewal and expiry recovery; stale-worker rejection; source eligibility and organization scope; PostgreSQL pgvector round-trip; and governance rejection of unembedded sets. Use mocks for Gemini; do not require live API calls in automated tests.
 
-**Approval boundary:** Application source and ORM implementation are authorized and have been committed to the feature branch. This approval does not authorize Alembic migration creation or execution, extension installation, or changes to either local database. Implementation and migration are separate subsequent approvals.
+**Approval boundary:** The application implementation and Stage 9.6 migration were separately approved and applied to the two named local portfolio databases. This evidence does not authorize applying the migration to any other environment or database.
 
 ## 3. Document and chunk eligibility
 
@@ -499,7 +499,7 @@ Approved Stage 9 direction:
 - Explicit human approval and revocation for exact versioned chunk sets.
 - Versioned, immutable chunk lifecycle and a separate claim/lease-controlled embedding lifecycle with no partial searchability.
 - Human approval requires successful chunking and complete embedding; tenant-scoped authorization and approval-aware retrieval remain mandatory.
-- Stage 9.6 embedding design and application implementation are committed; local tests/Ruff remain pending, and its database migration requires separate approval.
+- Stage 9.6 embedding design, application implementation, validation, and migration are complete for the two verified local portfolio databases; no live Gemini API or deployment readiness is implied.
 - Page/section provenance, prompt-injection defenses, and evidence-grounded answers.
 - Deterministic MQT rules remain authoritative for specifications, test requirements, measurements, disposition, release, and COA.
 - One product test definition per test; customer requirements do not duplicate tests; Quality may record multiple samples/executions; COA displays each test once under approved reporting rules.

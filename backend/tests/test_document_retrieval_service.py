@@ -1,0 +1,116 @@
+"""Tests for authorization-aware approved-document retrieval."""
+
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+from uuid import uuid4
+
+import pytest
+from sqlalchemy.dialects import postgresql
+
+from enterprise_flow_ai_api.core.permission_catalog import DOCUMENTS_RAG_RETRIEVE
+from enterprise_flow_ai_api.services.documents import document_retrieval_service as retrieval
+from enterprise_flow_ai_api.services.documents import document_retrieval_governance_service as governance
+
+
+def test_retrieval_requires_human_retrieval_permission(monkeypatch):
+    db = MagicMock()
+    membership = SimpleNamespace(id=uuid4())
+    calls = []
+
+    def authorize(*args, **kwargs):
+        calls.append(kwargs)
+        return membership
+
+    monkeypatch.setattr(governance, "_require_authorized_human", authorize)
+    db.execute.return_value.all.return_value = []
+
+    results = retrieval.retrieve_approved_document_chunks(
+        db,
+        organization_id=uuid4(),
+        membership_id=membership.id,
+        facility_id=uuid4(),
+        query_embedding=[0.01] * 768,
+    )
+
+    assert results == []
+    assert calls[0]["permission_code"] == DOCUMENTS_RAG_RETRIEVE.code
+    assert calls[0]["facility_id"] is not None
+
+
+def test_retrieval_query_filters_to_latest_approved_decision(monkeypatch):
+    db = MagicMock()
+    monkeypatch.setattr(
+        governance,
+        "_require_authorized_human",
+        lambda *args, **kwargs: SimpleNamespace(id=uuid4()),
+    )
+    db.execute.return_value.all.return_value = []
+
+    retrieval.retrieve_approved_document_chunks(
+        db,
+        organization_id=uuid4(),
+        membership_id=uuid4(),
+        facility_id=None,
+        query_embedding=[0.02] * 768,
+    )
+
+    statement = db.execute.call_args.args[0]
+    sql = str(statement.compile(dialect=postgresql.dialect()))
+    assert "document_retrieval_decisions.decision_sequence" in sql
+    assert "document_retrieval_decisions.decision_type" in sql
+    assert "documents.document_chunk_sets.embedding_status" in sql
+    assert "documents.documents.status" in sql
+    assert "documents.document_versions.status" in sql
+    assert "documents.document_extractions.status" in sql
+    assert "documents.document_chunks.embedding IS NOT NULL" in sql
+
+
+def test_retrieval_includes_shared_and_requested_facility_documents(monkeypatch):
+    db = MagicMock()
+    monkeypatch.setattr(
+        governance,
+        "_require_authorized_human",
+        lambda *args, **kwargs: SimpleNamespace(id=uuid4()),
+    )
+    db.execute.return_value.all.return_value = []
+    facility_id = uuid4()
+
+    retrieval.retrieve_approved_document_chunks(
+        db,
+        organization_id=uuid4(),
+        membership_id=uuid4(),
+        facility_id=facility_id,
+        query_embedding=[0.03] * 768,
+    )
+
+    statement = db.execute.call_args.args[0]
+    sql = str(statement.compile(dialect=postgresql.dialect()))
+    assert "documents.document_chunk_sets.facility_id IS NULL" in sql
+    assert "documents.document_chunk_sets.facility_id =" in sql
+
+
+@pytest.mark.parametrize(
+    ("vector", "limit", "message"),
+    [
+        ([0.1] * 767, 8, "exactly 768 dimensions"),
+        ([float("nan")] + [0.1] * 767, 8, "finite numbers"),
+        ([0.1] * 768, 0, "between 1 and 50"),
+        ([0.1] * 768, 51, "between 1 and 50"),
+    ],
+)
+def test_retrieval_rejects_invalid_query_before_database_access(
+    vector, limit, message
+):
+    db = MagicMock()
+
+    with pytest.raises(retrieval.DocumentRetrievalInputError, match=message):
+        retrieval.retrieve_approved_document_chunks(
+            db,
+            organization_id=uuid4(),
+            membership_id=uuid4(),
+            facility_id=None,
+            query_embedding=vector,
+            limit=limit,
+        )
+
+    db.execute.assert_not_called()

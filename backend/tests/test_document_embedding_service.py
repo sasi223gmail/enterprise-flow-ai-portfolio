@@ -1,6 +1,6 @@
 """Tests for document embedding lifecycle orchestration."""
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
@@ -12,7 +12,7 @@ from enterprise_flow_ai_api.ai.exceptions import (
     AITimeoutError,
 )
 from enterprise_flow_ai_api.ai.models import EmbeddingResponse
-from enterprise_flow_ai_api.services.documents.document_embedding_service import (
+from enterprise_flow_ai_api.services.documents import document_embedding_service as embedding_service\nfrom enterprise_flow_ai_api.services.documents.document_embedding_service import (
     DocumentEmbeddingConflictError,
     DocumentEmbeddingProviderFailureError,
     DocumentEmbeddingResult,
@@ -250,4 +250,212 @@ def test_non_positive_lease_duration_is_rejected(gateway):
             session_factory=MagicMock(),
             gateway=gateway,
             lease_duration=timedelta(seconds=0),
+        )
+
+
+def make_claim_fixture(
+    *,
+    embedding_status="PENDING",
+    lease_expires_at=None,
+    existing_vectors=False,
+):
+    organization_id = uuid4()
+    chunk_set_id = uuid4()
+    chunk_set = SimpleNamespace(
+        id=chunk_set_id,
+        organization_id=organization_id,
+        status="CHUNKED",
+        chunk_count=2,
+        embedding_status=embedding_status,
+        embedding_attempt_count=2,
+        embedding_started_at=None,
+        embedding_completed_at=None,
+        embedding_error_code=None,
+        embedding_error_message=None,
+        embedding_claim_token=uuid4() if embedding_status == "PROCESSING" else None,
+        embedding_lease_expires_at=lease_expires_at,
+        embedding_provider="gemini" if embedding_status == "EMBEDDED" else None,
+        embedding_model="gemini-embedding-2" if embedding_status == "EMBEDDED" else None,
+        embedding_dimensions=768 if embedding_status == "EMBEDDED" else None,
+    )
+    chunks = [
+        SimpleNamespace(
+            id=uuid4(),
+            chunk_ordinal=0,
+            embedding=[0.1] * 768 if existing_vectors else None,
+        ),
+        SimpleNamespace(
+            id=uuid4(),
+            chunk_ordinal=1,
+            embedding=[0.2] * 768 if existing_vectors else None,
+        ),
+    ]
+    session = MagicMock()
+    session.scalar.return_value = chunk_set
+    session.scalars.return_value.all.return_value = chunks
+    factory = MagicMock()
+    factory.return_value.__enter__.return_value = session
+    return organization_id, chunk_set_id, chunk_set, chunks, session, factory
+
+
+def test_claim_starts_pending_embedding_attempt(monkeypatch):
+    fixture = make_claim_fixture()
+    organization_id, chunk_set_id, chunk_set, _, session, factory = fixture
+    monkeypatch.setattr(
+        embedding_service, "_require_source_eligibility",
+        lambda *args, **kwargs: None,
+    )
+    service_instance = DocumentEmbeddingService(
+        session_factory=factory,
+        gateway=MagicMock(),
+    )
+
+    token = service_instance._claim(
+        organization_id=organization_id,
+        chunk_set_id=chunk_set_id,
+    )
+
+    assert token == chunk_set.embedding_claim_token
+    assert chunk_set.embedding_status == "PROCESSING"
+    assert chunk_set.embedding_attempt_count == 3
+    assert chunk_set.embedding_started_at is not None
+    assert chunk_set.embedding_lease_expires_at > chunk_set.embedding_started_at
+    session.commit.assert_called_once()
+
+
+def test_active_embedding_claim_cannot_be_stolen(monkeypatch):
+    fixture = make_claim_fixture(
+        embedding_status="PROCESSING",
+        lease_expires_at=datetime.now(UTC) + timedelta(minutes=2),
+    )
+    organization_id, chunk_set_id, _, _, session, factory = fixture
+    monkeypatch.setattr(
+        embedding_service, "_require_source_eligibility",
+        lambda *args, **kwargs: None,
+    )
+    service_instance = DocumentEmbeddingService(
+        session_factory=factory,
+        gateway=MagicMock(),
+    )
+
+    with pytest.raises(
+        DocumentEmbeddingConflictError,
+        match="another worker",
+    ):
+        service_instance._claim(
+            organization_id=organization_id,
+            chunk_set_id=chunk_set_id,
+        )
+
+    session.commit.assert_not_called()
+
+
+def test_expired_embedding_claim_can_be_reclaimed(monkeypatch):
+    fixture = make_claim_fixture(
+        embedding_status="PROCESSING",
+        lease_expires_at=datetime.now(UTC) - timedelta(seconds=1),
+    )
+    organization_id, chunk_set_id, chunk_set, _, session, factory = fixture
+    old_token = chunk_set.embedding_claim_token
+    monkeypatch.setattr(
+        embedding_service, "_require_source_eligibility",
+        lambda *args, **kwargs: None,
+    )
+    service_instance = DocumentEmbeddingService(
+        session_factory=factory,
+        gateway=MagicMock(),
+    )
+
+    new_token = service_instance._claim(
+        organization_id=organization_id,
+        chunk_set_id=chunk_set_id,
+    )
+
+    assert new_token != old_token
+    assert chunk_set.embedding_claim_token == new_token
+    assert chunk_set.embedding_attempt_count == 3
+    session.commit.assert_called_once()
+
+
+def test_embedded_set_is_idempotent_and_requires_all_vectors(monkeypatch):
+    fixture = make_claim_fixture(
+        embedding_status="EMBEDDED",
+        existing_vectors=True,
+    )
+    organization_id, chunk_set_id, chunk_set, _, session, factory = fixture
+    monkeypatch.setattr(
+        embedding_service, "_require_source_eligibility",
+        lambda *args, **kwargs: None,
+    )
+    service_instance = DocumentEmbeddingService(
+        session_factory=factory,
+        gateway=MagicMock(),
+    )
+
+    result = service_instance._claim(
+        organization_id=organization_id,
+        chunk_set_id=chunk_set_id,
+    )
+
+    assert isinstance(result, DocumentEmbeddingResult)
+    assert result.status == "EMBEDDED"
+    session.commit.assert_not_called()
+
+
+def test_partial_vector_state_is_rejected_before_claim(monkeypatch):
+    fixture = make_claim_fixture()
+    organization_id, chunk_set_id, _, chunks, session, factory = fixture
+    chunks[0].embedding = [0.1] * 768
+    monkeypatch.setattr(
+        embedding_service, "_require_source_eligibility",
+        lambda *args, **kwargs: None,
+    )
+    service_instance = DocumentEmbeddingService(
+        session_factory=factory,
+        gateway=MagicMock(),
+    )
+
+    with pytest.raises(
+        DocumentEmbeddingConflictError,
+        match="partial vector state",
+    ):
+        service_instance._claim(
+            organization_id=organization_id,
+            chunk_set_id=chunk_set_id,
+        )
+
+    session.commit.assert_not_called()
+
+
+def test_stale_worker_token_is_rejected():
+    chunk_set = SimpleNamespace(
+        embedding_status="PROCESSING",
+        embedding_claim_token=uuid4(),
+        embedding_lease_expires_at=datetime.now(UTC) + timedelta(minutes=1),
+    )
+
+    with pytest.raises(
+        DocumentEmbeddingConflictError,
+        match="stale",
+    ):
+        DocumentEmbeddingService._require_owned_live_claim(
+            chunk_set,
+            uuid4(),
+        )
+
+
+def test_expired_worker_lease_is_rejected():
+    chunk_set = SimpleNamespace(
+        embedding_status="PROCESSING",
+        embedding_claim_token=uuid4(),
+        embedding_lease_expires_at=datetime.now(UTC) - timedelta(seconds=1),
+    )
+
+    with pytest.raises(
+        DocumentEmbeddingConflictError,
+        match="stale",
+    ):
+        DocumentEmbeddingService._require_owned_live_claim(
+            chunk_set,
+            chunk_set.embedding_claim_token,
         )

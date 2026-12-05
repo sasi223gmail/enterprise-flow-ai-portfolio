@@ -39,6 +39,20 @@ The provider-neutral embedding contract separates application services from Gemi
 
 The pgvector extension and database migration readiness remain subject to the separately requested read-only database verification. Do not install extensions, alter databases, or run migrations until the required database evidence has been reviewed and the user explicitly approves the operation.
 
+### 2.1 Stage 9.5 — vector-column implementation evidence
+
+**Code status:** Implemented and pushed to `feature/stage-9-rag-mqt-quality` in commit `d3616b8` (`Add pgvector embedding storage for document chunks`, 2026-12-04).
+
+The committed implementation:
+- Adds `pgvector>=0.4.2` as a runtime project dependency.
+- Maps a nullable `VECTOR(768)` column named `embedding` on `documents.document_chunks` through the `DocumentChunk` ORM model.
+- Adds Alembic revision `e91c4a72b603`, with parent revision `d6a2c9f41b73`, to add the nullable vector column; downgrade removes that column.
+- Deliberately does not create the PostgreSQL `vector` extension. Extension installation is a separate database operation and is not included in this code change.
+
+**Validation reported for the implementation commit:** focused document RAG model tests: 11 passed; Ruff: all checks passed; full backend suite: 606 passed, 9 skipped.
+
+**Database status:** The migration has not been executed, the PostgreSQL extension has not been installed by this change, and no claim is made that the target database contains the extension or column. Database readiness remains blocked on review of the user's read-only database evidence and separate explicit approval for any database operation.
+
 ## 3. Document and chunk eligibility
 
 A retrieval source is tied to an exact organization, document, document version, extraction, and chunk set. A logical document name alone is not sufficient to identify an eligible source.

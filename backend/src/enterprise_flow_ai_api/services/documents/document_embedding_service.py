@@ -461,9 +461,14 @@ class DocumentEmbeddingService:
                 "The embedding provider returned an invalid response."
             ) from exc
 
-        if not provider or not model:
+        if (
+            not provider
+            or not model
+            or len(provider) > 100
+            or len(model) > 150
+        ):
             raise DocumentEmbeddingProviderFailureError(
-                "The embedding provider returned incomplete model metadata."
+                "The embedding provider returned invalid model metadata."
             )
         if dimensions != EMBEDDING_DIMENSIONS or len(values) != EMBEDDING_DIMENSIONS:
             raise AIEmbeddingDimensionError(

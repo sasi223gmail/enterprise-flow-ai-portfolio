@@ -48,9 +48,16 @@ def persist_document_chunk_embeddings(
 
     This function flushes but never commits. The caller owns the transaction.
     """
-    if not provider.strip() or not model.strip():
+    if (
+        not isinstance(provider, str)
+        or not isinstance(model, str)
+        or not provider.strip()
+        or not model.strip()
+        or len(provider.strip()) > 100
+        or len(model.strip()) > 150
+    ):
         raise DocumentEmbeddingPersistenceConflictError(
-            "Embedding provider and model metadata are required."
+            "Valid embedding provider and model metadata are required."
         )
     if dimensions != 768 or task_type != "RETRIEVAL_DOCUMENT":
         raise DocumentEmbeddingPersistenceConflictError(

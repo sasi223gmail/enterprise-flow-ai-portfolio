@@ -31,7 +31,7 @@ from enterprise_flow_ai_api.services.documents.document_retrieval_service import
 
 MAX_QUESTION_LENGTH = 2000
 MAX_CONTEXT_CHARS_PER_CHUNK = 8000
-CITATION_PATTERN = re.compile(r"\[(S[1-9][0-9]*)\]")
+CITATION_PATTERN = re.compile(r"\[(S[0-9]+)\]")
 
 QUALITY_ASSISTANT_SYSTEM_INSTRUCTION = """
 You are the EnterpriseFlow MQT Quality Assistant. You help an authorized

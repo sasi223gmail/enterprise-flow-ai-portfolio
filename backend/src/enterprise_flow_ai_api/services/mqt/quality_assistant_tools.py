@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any, Callable
-from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.orm import Session
@@ -234,7 +233,7 @@ class QualityAssistantToolRegistry:
         payload: BaseModel,
     ) -> dict[str, Any]:
         request = GetQualitySampleInvestigationInput.model_validate(payload)
-        batch = authorize_quality_sample(
+        authorize_quality_sample(
             self._db,
             principal=self._principal,
             sample_number=request.sample_number,

@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from enterprise_flow_ai_api.core.permission_catalog import DOCUMENTS_RAG_RETRIEVE
 from enterprise_flow_ai_api.ai.exceptions import (
     AIConfigurationError,
     AIError,
@@ -51,6 +52,7 @@ from enterprise_flow_ai_api.api.schemas.quality import (
 from enterprise_flow_ai_api.db.session import get_db
 from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import (
     DocumentRetrievalGovernanceAuthorizationError,
+    _require_authorized_human,
 )
 from enterprise_flow_ai_api.services.documents.document_retrieval_service import (
     DocumentRetrievalInputError,
@@ -666,17 +668,30 @@ async def ask_quality_sample_assistant(
             sample_number=sample_number,
         )
 
+        quality_evidence = _build_evidence(investigation)
+        facility_id = investigation.facility.id
+        _require_authorized_human(
+            db,
+            organization_id=principal.organization.id,
+            membership_id=principal.membership.id,
+            permission_code=DOCUMENTS_RAG_RETRIEVE.code,
+            facility_id=facility_id,
+        )
+        # Release the read-only authorization/investigation transaction before
+        # making external provider calls. Retrieval rechecks authorization.
+        db.rollback()
+
         embedding_gateway = create_embedding_gateway()
         ai_gateway = create_ai_gateway()
         result = await answer_quality_question(
             db,
             organization_id=principal.organization.id,
             membership_id=principal.membership.id,
-            facility_id=investigation.facility.id,
+            facility_id=facility_id,
             question=request.question,
             embedding_gateway=embedding_gateway,
             ai_gateway=ai_gateway,
-            quality_evidence=_build_evidence(investigation),
+            quality_evidence=quality_evidence,
         )
 
         return QualitySampleAssistantResponse(

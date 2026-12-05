@@ -478,15 +478,17 @@ Stage 9 is acceptable when the implementation demonstrates all of the following:
 
 ## 11. Open verification gates
 
-The following are verification tasks, not permission to make changes:
+The following are remaining verification tasks, not permission to bypass approval controls:
 
-1. **Conflicting database-readiness evidence — BLOCKED:** an earlier verification note recorded pgvector `0.8.7` and Alembic revision `e91c4a72b603` in two local databases, but the latest project readiness handoff reports that the pgvector extension is unavailable. Treat the earlier statement as historical and unverified until fresh read-only DBeaver/psql evidence confirms the extension and migration state independently in each database. Do not install the extension, execute migrations, or stamp revisions without separate explicit approval.
-2. Verify how central permission catalogue entries are provisioned as database Permission records for human role assignments.
-3. Add focused authorization tests that exercise the actual governance authorization query/helper rather than mocking the entire authorization boundary.
-4. Verify database locking behavior and exact composite foreign-key constraints against PostgreSQL before relying on them for concurrency/integrity guarantees.
-5. Validate the production-order test-plan and COA requirements against the existing MQT entity inventory before proposing schema changes.
+1. **Database schema readiness — verified locally on 2026-12-05:** read-only results from both the application and test databases report PostgreSQL 18.7, pgvector 0.8.7, Alembic revision `f3a91c6d8e20`, `vector(768)` on `documents.document_chunks.embedding`, the embedding lifecycle columns, and the reviewed composite foreign keys. Both databases currently contain zero document chunks and zero embedded chunks. This is schema readiness, not evidence of ingestion, live embedding, retrieval, or deployment readiness.
+2. **Permission provisioning — code updated, database not yet provisioned:** the central catalogue defines retrieve/approve/revoke permissions. The local bootstrap now creates all three permission records, grants retrieval only to `QUALITY_VIEWER`, and provisions a separate `QUALITY_DOCUMENT_GOVERNOR` role with approve/revoke role-permission links. It does not assign the governor role to a user. Database writes still require the bootstrap's explicit `CREATE` confirmation.
+3. Add a dedicated provisioning test proving the intended role-permission graph and that no governor user assignment is created.
+4. Add PostgreSQL-backed concurrency tests for competing embedding claims and concurrent governance decisions. Existing unit tests and row-locking code are not a substitute for this database-level evidence.
+5. Demonstrate a live Gemini embedding call and a complete controlled MQT document lifecycle after an approved quality document is available.
+6. Complete the retrieval API, query embedding/answer orchestration, citations, abstention, prompt-injection defenses, and end-to-end evaluation.
+7. Validate the production-order test-plan and COA requirements against the existing MQT entity inventory before proposing schema changes.
 
-Until these gates are resolved, do not claim the full RAG retrieval path or production database readiness is complete.
+Do not claim the full RAG retrieval path or deployment readiness is complete until the applicable end-to-end gates pass.
 
 ## 12. Decision summary
 
@@ -499,7 +501,10 @@ Approved Stage 9 direction:
 - Explicit human approval and revocation for exact versioned chunk sets.
 - Versioned, immutable chunk lifecycle and a separate claim/lease-controlled embedding lifecycle with no partial searchability.
 - Human approval requires successful chunking and complete embedding; tenant-scoped authorization and approval-aware retrieval remain mandatory.
-- Stage 9.6 design and application/migration code are committed. Current local database readiness and migration execution remain blocked/unverified because the latest readiness handoff reports pgvector unavailable; no live Gemini API or deployment readiness is implied.
+- Approved role policy: `QUALITY_VIEWER` receives retrieval only; `QUALITY_DOCUMENT_GOVERNOR` holds approve/revoke permissions and is not automatically assigned to a user; AutoUser and service principals receive no RAG permissions.
+- Local schema readiness was confirmed in both databases on 2026-12-05 at Alembic revision `f3a91c6d8e20`, with pgvector 0.8.7 and `vector(768)`; both databases remain empty of document chunks and embeddings.
+- The bootstrap code provisions the approved permission/role graph after explicit operator confirmation; the database has not yet been provisioned with these permission records or grants.
+- No live Gemini API, populated RAG corpus, complete retrieval workflow, or deployment readiness is implied.
 - Page/section provenance, prompt-injection defenses, and evidence-grounded answers.
 - Deterministic MQT rules remain authoritative for specifications, test requirements, measurements, disposition, release, and COA.
 - One product test definition per test; customer requirements do not duplicate tests; Quality may record multiple samples/executions; COA displays each test once under approved reporting rules.

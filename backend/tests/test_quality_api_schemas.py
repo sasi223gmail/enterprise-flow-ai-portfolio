@@ -3,13 +3,14 @@ from decimal import Decimal
 from uuid import uuid4
 
 import pytest
+from pydantic import ValidationError
+
 from enterprise_flow_ai_api.api.schemas.quality import (
     InspectionMeasurementRecordedResponse,
     InspectionMeasurementRequest,
     QualityInspectionStartedResponse,
     QualityInspectionStartRequest,
 )
-from pydantic import ValidationError
 
 
 def test_start_request_accepts_valid_payload() -> None:

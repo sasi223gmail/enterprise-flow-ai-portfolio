@@ -14,6 +14,9 @@ from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
 from enterprise_flow_ai_api.models.identity.organization_membership import (
     OrganizationMembership,
 )
@@ -35,8 +38,6 @@ from enterprise_flow_ai_api.models.workflow.approval_assignment import (
     ApprovalAssignment,
 )
 from enterprise_flow_ai_api.models.workflow.approval_request import ApprovalRequest
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 
 
 class QualityInspectionError(ValueError):

@@ -1,6 +1,7 @@
 # Paste the Python code below into vi, then save and exit:
 
 import pytest
+
 from enterprise_flow_ai_api import models
 from enterprise_flow_ai_api.db.session import Base
 

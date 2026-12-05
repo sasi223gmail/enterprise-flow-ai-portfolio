@@ -3,6 +3,10 @@
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
+from sqlalchemy import delete, func, select
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
+
 from enterprise_flow_ai_api.models.identity.organization_membership import (
     OrganizationMembership,
 )
@@ -22,9 +26,6 @@ from enterprise_flow_ai_api.services.identity.autouser_provisioning_service impo
     AUTOUSER_ROLE_CODE,
     provision_autouser_for_organization,
 )
-from sqlalchemy import delete, func, select
-from sqlalchemy.engine import Engine
-from sqlalchemy.orm import Session
 
 
 def create_organization(session: Session) -> Organization:

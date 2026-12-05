@@ -480,7 +480,7 @@ Stage 9 is acceptable when the implementation demonstrates all of the following:
 
 The following are verification tasks, not permission to make changes:
 
-1. **Completed for the two local portfolio databases:** pgvector `0.8.7` is installed and both databases are at Alembic revision `e91c4a72b603`; the nullable `documents.document_chunks.embedding VECTOR(768)` column was verified in each. This evidence is environment-specific and must not be generalized to another deployment.
+1. **Conflicting database-readiness evidence — BLOCKED:** an earlier verification note recorded pgvector `0.8.7` and Alembic revision `e91c4a72b603` in two local databases, but the latest project readiness handoff reports that the pgvector extension is unavailable. Treat the earlier statement as historical and unverified until fresh read-only DBeaver/psql evidence confirms the extension and migration state independently in each database. Do not install the extension, execute migrations, or stamp revisions without separate explicit approval.
 2. Verify how central permission catalogue entries are provisioned as database Permission records for human role assignments.
 3. Add focused authorization tests that exercise the actual governance authorization query/helper rather than mocking the entire authorization boundary.
 4. Verify database locking behavior and exact composite foreign-key constraints against PostgreSQL before relying on them for concurrency/integrity guarantees.
@@ -499,7 +499,7 @@ Approved Stage 9 direction:
 - Explicit human approval and revocation for exact versioned chunk sets.
 - Versioned, immutable chunk lifecycle and a separate claim/lease-controlled embedding lifecycle with no partial searchability.
 - Human approval requires successful chunking and complete embedding; tenant-scoped authorization and approval-aware retrieval remain mandatory.
-- Stage 9.6 embedding design, application implementation, validation, and migration are complete for the two verified local portfolio databases; no live Gemini API or deployment readiness is implied.
+- Stage 9.6 design and application/migration code are committed. Current local database readiness and migration execution remain blocked/unverified because the latest readiness handoff reports pgvector unavailable; no live Gemini API or deployment readiness is implied.
 - Page/section provenance, prompt-injection defenses, and evidence-grounded answers.
 - Deterministic MQT rules remain authoritative for specifications, test requirements, measurements, disposition, release, and COA.
 - One product test definition per test; customer requirements do not duplicate tests; Quality may record multiple samples/executions; COA displays each test once under approved reporting rules.

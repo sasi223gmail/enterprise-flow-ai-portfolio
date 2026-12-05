@@ -2,7 +2,7 @@
 
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
 **Branch:** `feature/stage-10-quality-assistant-tools`  
-**Status:** Planning baseline committed; implementation and tests remain pending  
+**Status:** Initial read-only investigation tool registry and focused contract tests committed; runtime validation pending  
 **Depends on:** Stage 9 RAG branch review, owner validation, and confirmed local database readiness
 
 ## 1. Outcome
@@ -59,6 +59,11 @@ Prefer direct service calls over making the assistant call the application's own
 
 Do not start implementation against an unverified Stage 9 branch. The Stage 9 branch currently contains a substantial change set not yet merged to `main`. Reconcile its migration chain and pgvector readiness using the user's read-only database evidence before any migration or extension operation. This stage does not authorize database changes.
 
-## 8. Current implementation status
+## 8. Implementation delivered on this branch
 
-This file records the approved implementation boundary and test plan only. It does not claim that the tools, tests, or end-to-end behavior have been implemented.
+- Added a per-request allow-listed tool registry with a strict Pydantic input contract.
+- Added the read-only `get_quality_sample_investigation` tool. It derives organization identity from the authenticated server principal, resolves the sample through the existing authorization dependency, and reuses the existing MQT investigation service.
+- The model cannot provide organization/facility scope, and unknown tool names (including write-like names) are rejected.
+- Added focused tests for strict inputs, unknown fields, the allow-list boundary, and read-only tool metadata.
+
+**Still pending:** runtime test/lint execution; integration tests against the actual authenticated principal and PostgreSQL; the approved-document retrieval tool is implemented with Stage 11's retrieval path. This stage does not claim end-to-end assistant completion.

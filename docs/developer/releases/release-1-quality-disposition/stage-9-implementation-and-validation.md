@@ -14,7 +14,7 @@ Stage 9 adds a controlled way for the Quality Team Assistant to find approved qu
 
 The initial use case is not a general company chatbot. It is a Quality user asking a question about a product, test method, specification, or quality procedure and receiving an answer grounded in approved MQT documents.
 
-The repository already contains the core document/version/extraction/chunk/embedding/governance data model and services, a Gemini embedding adapter, PostgreSQL pgvector persistence, and an authorization-aware retrieval service. The retrieval service is currently a backend application service. A public FastAPI endpoint, query-to-answer orchestration, user-visible citations, end-to-end RAG workflow, and full retrieval evaluation still need to be completed and validated.
+The original foundation snapshot contained the core document/version/extraction/chunk/embedding/governance data model and services, a Gemini embedding adapter, PostgreSQL pgvector persistence, and an authorization-aware retrieval service. The `feature/stage-9-rag-orchestration` branch now adds the public sample-scoped Quality Assistant endpoint, query-to-answer orchestration, citation validation and user-visible source provenance. Live end-to-end evaluation and operator-run local validation remain pending.
 
 ## 2. Business requirements
 
@@ -138,7 +138,7 @@ The retrieval service must not commit or roll back the caller's transaction. API
 
 ## 6. Current repository implementation inventory
 
-The following files are present on the documented branch snapshot. This is the starting inventory for validation; new endpoint, answer orchestration, and evaluation files must be added as those tasks are implemented.
+The following files are present on the documented branch snapshot. This is the foundation inventory. The endpoint, answer orchestration, and frontend assistant are now implemented on `feature/stage-9-rag-orchestration`; local test execution and live evaluation remain outstanding.
 
 ### 6.1 Database migrations
 
@@ -194,7 +194,7 @@ The RAG retrieval permission is registered in the central permission catalogue. 
 | Atomic vector persistence | Implemented with PostgreSQL integration coverage | Re-run integration test on the approved test DB |
 | Human approve/revoke governance | Implemented at service level | Close authorization-query and database-concurrency verification gates |
 | Authorized vector retrieval service | Implemented in current branch | Add API endpoint, request/response schemas, and route-level tests |
-| Query embedding | Provider-neutral query task type exists | Add query embedding orchestration and validate model/task metadata |
+| Query embedding | Implemented on `feature/stage-9-rag-orchestration` using `RETRIEVAL_QUERY` and 768 dimensions | Operator-run local tests and live Gemini validation pending |
 | Grounded answer generation | Not yet integrated into a RAG request flow | Add prompt/context assembly, evidence-only response contract, citations, abstention, and prompt-injection defenses |
 | MQT investigation integration | Not yet end-to-end | Connect sample/batch/product context to authorized evidence search without bypassing quality authorization |
 | Retrieval/answer evaluation | Incomplete | Add deterministic retrieval fixtures, relevance/recall checks, citation checks, unsupported-answer tests, and regression set |

@@ -331,7 +331,7 @@ The approved role policy is:
 
 The local bootstrap now provisions the separate governor role and its two permission links but does not assign that role to any user. The bootstrap still requires the operator to type `CREATE` before any database writes. No database changes have been made by this review.
 
-Do not reset data, seed business data, or modify databases outside the approved interactive bootstrap path. Do not edit the generated initial migration.
+Do not reset the application database or modify its business data for Stage 9. The new migration, identity, MQT seed, synthetic RAG seed, governor-assignment and governance-decision scripts are restricted to the isolated test database and require explicit operator opt-in. Do not edit the generated initial migration.
 
 ## 10. Definition of done
 
@@ -581,8 +581,25 @@ not a substitute for a real browser session.
 
 ### 12.7 Live browser acceptance
 
-Run the API against the test database (using the configured application
-database credentials that have access to the test database) and start Vite.
+Start the API against the test database in one terminal:
+
+```bash
+cd /home/sasi/projects/enterprise-flow-ai-portfolio/backend
+DATABASE_NAME=enterpriseflow_portfolio_test_db \
+  uv run uvicorn enterprise_flow_ai_api.main:app --host 127.0.0.1 --port 8000
+```
+
+Start Vite in a second terminal:
+
+```bash
+cd /home/sasi/projects/enterprise-flow-ai-portfolio/frontend
+npm run dev -- --host 127.0.0.1
+```
+
+The backend runtime account must have its normal application privileges on
+the test database. If readiness fails, inspect database grants; do not solve
+this by running broad grants or switching the application to a superuser.
+
 Sign in with the test Entra identity and investigate
 `SMP-BAT-2026-000125-001`. Ask for the current moisture maximum and verify
 that the answer cites specification revision 2, page 4, section 4.2, with the

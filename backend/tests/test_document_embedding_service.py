@@ -12,7 +12,9 @@ from enterprise_flow_ai_api.ai.exceptions import (
     AITimeoutError,
 )
 from enterprise_flow_ai_api.ai.models import EmbeddingResponse
-from enterprise_flow_ai_api.services.documents import document_embedding_service as embedding_service
+from enterprise_flow_ai_api.services.documents import (
+    document_embedding_service as embedding_service,
+)
 from enterprise_flow_ai_api.services.documents.document_embedding_service import (
     DocumentEmbeddingConflictError,
     DocumentEmbeddingProviderFailureError,
@@ -276,7 +278,9 @@ def make_claim_fixture(
         embedding_claim_token=uuid4() if embedding_status == "PROCESSING" else None,
         embedding_lease_expires_at=lease_expires_at,
         embedding_provider="gemini" if embedding_status == "EMBEDDED" else None,
-        embedding_model="gemini-embedding-2" if embedding_status == "EMBEDDED" else None,
+        embedding_model=(
+            "gemini-embedding-2" if embedding_status == "EMBEDDED" else None
+        ),
         embedding_dimensions=768 if embedding_status == "EMBEDDED" else None,
     )
     chunks = [

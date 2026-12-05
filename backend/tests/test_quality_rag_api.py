@@ -139,19 +139,18 @@ def test_quality_assistant_maps_document_retrieval_permission_failure(
         "get_quality_sample_investigation",
         Mock(return_value=investigation),
     )
-    monkeypatch.setattr(quality_api, "_require_authorized_human", Mock())
-    monkeypatch.setattr(quality_api, "create_embedding_gateway", Mock(return_value=Mock()))
+    preauthorize = Mock(
+        side_effect=quality_api.DocumentRetrievalGovernanceAuthorizationError(
+            "Missing retrieval permission."
+        )
+    )
+    embedding_factory = Mock(return_value=Mock())
+    answer = AsyncMock()
+    monkeypatch.setattr(quality_api, "_require_authorized_human", preauthorize)
+    monkeypatch.setattr(quality_api, "create_embedding_gateway", embedding_factory)
     monkeypatch.setattr(quality_api, "create_ai_gateway", Mock(return_value=Mock()))
     monkeypatch.setattr(quality_api, "_build_evidence", Mock(return_value={}))
-    monkeypatch.setattr(
-        quality_api,
-        "answer_quality_question",
-        AsyncMock(
-            side_effect=quality_api.DocumentRetrievalGovernanceAuthorizationError(
-                "Missing retrieval permission."
-            )
-        ),
-    )
+    monkeypatch.setattr(quality_api, "answer_quality_question", answer)
 
     response = client.post(
         "/api/v1/quality/samples/SMP-BAT-2026-000125-001/assistant",
@@ -160,5 +159,7 @@ def test_quality_assistant_maps_document_retrieval_permission_failure(
 
     assert response.status_code == 403
     assert "permission" in response.json()["detail"].lower()
+    embedding_factory.assert_not_called()
+    answer.assert_not_awaited()
     db.commit.assert_not_called()
     db.rollback.assert_called_once()

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import QualityAssistant from './QualityAssistant'
 import { askQualityAssistant, QualityApiError } from '../api/quality'
 import type { QualityAssistantAnswer } from '../api/quality'

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from uuid import UUID
 
 from sqlalchemy import and_, func, or_, select
@@ -86,7 +87,13 @@ async def search_approved_quality_evidence(
             task_type=EmbeddingTaskType.RETRIEVAL_QUERY,
         )
     )
-    if embedding.dimensions != 768 or len(embedding.values) != 768:
+    if (
+        embedding.dimensions != 768
+        or len(embedding.values) != 768
+        or not all(math.isfinite(value) for value in embedding.values)
+        or not embedding.provider.strip()
+        or not embedding.model.strip()
+    ):
         raise QualityEvidenceEmbeddingError(
             "The query embedding must contain exactly 768 dimensions."
         )
@@ -164,6 +171,8 @@ async def search_approved_quality_evidence(
             DocumentChunkSet.embedding_status == "EMBEDDED",
             DocumentChunkSet.embedding_dimensions == 768,
             DocumentChunkSet.embedding_task_type == "RETRIEVAL_DOCUMENT",
+            DocumentChunkSet.embedding_provider == embedding.provider,
+            DocumentChunkSet.embedding_model == embedding.model,
             Document.status == "ACTIVE",
             DocumentVersion.status == "AVAILABLE",
             DocumentExtraction.status == "SUCCEEDED",

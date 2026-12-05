@@ -13,7 +13,6 @@ from enterprise_flow_ai_api.ai.exceptions import (
     AIProviderError,
     AITimeoutError,
 )
-from enterprise_flow_ai_api.api import dependencies
 from enterprise_flow_ai_api.api.dependencies import get_current_principal
 from enterprise_flow_ai_api.api.v1 import quality as quality_api
 from enterprise_flow_ai_api.db.session import get_db

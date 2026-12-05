@@ -51,6 +51,12 @@ class Document(Base):
             ondelete="RESTRICT",
         ),
         UniqueConstraint("organization_id", "id"),
+        UniqueConstraint(
+            "organization_id",
+            "id",
+            "facility_id",
+            name="uq_documents_org_id_facility",
+        ),
         Index(
             "ix_documents_org_created_at",
             "organization_id",

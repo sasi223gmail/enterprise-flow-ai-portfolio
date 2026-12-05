@@ -1,6 +1,7 @@
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint
+
 from enterprise_flow_ai_api.models import Base
 from enterprise_flow_ai_api.models.documents import DocumentVersion
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint
 
 
 def test_document_version_table_is_registered():

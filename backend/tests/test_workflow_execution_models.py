@@ -1,11 +1,12 @@
 """Tests for workflow execution ORM models."""
 
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
+
 from enterprise_flow_ai_api.models.workflow import (
     WorkflowDefinitionVersion,
     WorkflowInstance,
     WorkflowTask,
 )
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
 
 
 def _unique_column_sets(model):

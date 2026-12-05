@@ -144,6 +144,17 @@ def main() -> int:
                 for label, passed in checks.items():
                     print(f"{'PASS' if passed else 'FAIL'} {label}")
                 print(f"Governance decision events: {len(decisions)}")
+                for chunk_set in sorted(
+                    chunk_sets,
+                    key=lambda item: (str(item.document_id), str(item.id)),
+                ):
+                    print(
+                        "Chunk set: "
+                        f"{chunk_set.id} | document={chunk_set.document_id} | "
+                        f"version={chunk_set.document_version_id} | "
+                        f"facility={chunk_set.facility_id} | "
+                        f"embedding={chunk_set.embedding_status}"
+                    )
                 if not all(checks.values()):
                     return 1
                 print(

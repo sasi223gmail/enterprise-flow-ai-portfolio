@@ -231,7 +231,10 @@ async def answer_quality_question(
         for source_id in cited_ids
         if source_id in citation_index
     )
-    if not valid_citations:
+    if (
+        not valid_citations
+        or any(source_id not in citation_index for source_id in cited_ids)
+    ):
         return QualityRAGAnswer(
             answer=(
                 "I cannot provide a sufficiently grounded answer because the "

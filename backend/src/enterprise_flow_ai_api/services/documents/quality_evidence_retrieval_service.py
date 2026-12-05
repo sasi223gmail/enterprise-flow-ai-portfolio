@@ -176,7 +176,7 @@ async def search_approved_quality_evidence(
             Document.status == "ACTIVE",
             DocumentVersion.status == "AVAILABLE",
             DocumentExtraction.status == "SUCCEEDED",
-            Document.facility_id == DocumentChunkSet.facility_id,
+            Document.facility_id.is_not_distinct_from(DocumentChunkSet.facility_id),
             or_(
                 DocumentChunkSet.facility_id.is_(None),
                 DocumentChunkSet.facility_id == facility_id,

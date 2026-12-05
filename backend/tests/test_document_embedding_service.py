@@ -1,6 +1,7 @@
 """Tests for document embedding lifecycle orchestration."""
 
 import asyncio
+import hashlib
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -280,11 +281,19 @@ def make_claim_fixture(
         SimpleNamespace(
             id=uuid4(),
             chunk_ordinal=0,
+            content="Persisted chunk one",
+            content_sha256=hashlib.sha256(
+                b"Persisted chunk one"
+            ).hexdigest(),
             embedding=[0.1] * 768 if existing_vectors else None,
         ),
         SimpleNamespace(
             id=uuid4(),
             chunk_ordinal=1,
+            content="Persisted chunk two",
+            content_sha256=hashlib.sha256(
+                b"Persisted chunk two"
+            ).hexdigest(),
             embedding=[0.2] * 768 if existing_vectors else None,
         ),
     ]
@@ -456,4 +465,23 @@ def test_expired_worker_lease_is_rejected():
         DocumentEmbeddingService._require_owned_live_claim(
             chunk_set,
             chunk_set.embedding_claim_token,
+        )
+
+
+
+def test_chunk_integrity_rejects_content_hash_mismatch():
+    chunk_set = SimpleNamespace(chunk_count=1)
+    chunk = SimpleNamespace(
+        chunk_ordinal=0,
+        content="Tampered quality evidence",
+        content_sha256="0" * 64,
+    )
+
+    with pytest.raises(
+        DocumentEmbeddingConflictError,
+        match="content-hash integrity",
+    ):
+        DocumentEmbeddingService._validate_chunk_integrity(
+            chunk_set,
+            [chunk],
         )

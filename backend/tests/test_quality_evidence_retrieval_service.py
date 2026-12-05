@@ -3,7 +3,6 @@ import asyncio
 import pytest
 from enterprise_flow_ai_api.services.documents.quality_evidence_retrieval_service import QualityEvidenceRetrievalError, search_approved_quality_evidence
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("query", ["", " ", "x" * 1201])
 def test_retrieval_rejects_empty_or_oversized_queries(query: str) -> None:
     with pytest.raises(QualityEvidenceRetrievalError):

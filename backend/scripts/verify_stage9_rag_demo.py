@@ -93,7 +93,6 @@ def main() -> int:
                         DocumentVersion.document_id.in_(document_ids),
                     )
                 ).all()
-                version_ids = {version.id for version in versions}
                 chunk_sets = db.scalars(
                     select(DocumentChunkSet).where(
                         DocumentChunkSet.organization_id == organization.id,

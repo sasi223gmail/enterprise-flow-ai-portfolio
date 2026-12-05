@@ -1,6 +1,7 @@
 
 """Tests for versioned RAG document governance models."""
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
 
 from enterprise_flow_ai_api.db.session import Base
@@ -221,3 +222,10 @@ def test_document_has_composite_facility_identity():
         "id",
         "facility_id",
     )
+
+def test_document_chunk_embedding_is_nullable_768_dimension_vector():
+    embedding = get_table(DocumentChunk).c.embedding
+
+    assert isinstance(embedding.type, Vector)
+    assert embedding.type.dim == 768
+    assert embedding.nullable is True

@@ -8,7 +8,6 @@ from uuid import uuid4
 import pytest
 
 from enterprise_flow_ai_api.ai.exceptions import (
-    AIEmbeddingDimensionError,
     AIProviderError,
     AITimeoutError,
 )
@@ -64,7 +63,7 @@ def service(gateway, claim_token, chunks, monkeypatch):
     )
     monkeypatch.setattr(instance, "_claim", lambda **kwargs: claim_token)
     monkeypatch.setattr(
-        instance, "_load_chunks", lambda **kwargs: chunks
+        instance, "_load_chunks", MagicMock(return_value=chunks)
     )
     monkeypatch.setattr(instance, "_renew_claim", MagicMock())
     monkeypatch.setattr(

@@ -105,7 +105,11 @@ def test_quality_assistant_returns_grounded_answer_and_citations(
     assert body["citations"][0]["source_id"] == "S1"
     assert body["citations"][0]["document_title"] == "MQT Quality Standard"
     assert body["citations"][0]["document_version"] == 2
+    assert body["citations"][0]["chunk_id"] == str(citation.chunk_id)
+    assert body["citations"][0]["chunk_set_id"] == str(citation.chunk_set_id)
     assert body["citations"][0]["page_start"] == 4
+    assert body["citations"][0]["page_end"] == 5
+    assert body["citations"][0]["section_path"] == "3.2 Acceptance criteria"
 
     authorize.assert_called_once_with(
         db,

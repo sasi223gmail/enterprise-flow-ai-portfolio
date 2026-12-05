@@ -255,3 +255,44 @@ def test_quality_assistant_maps_provider_failures(
 
     assert response.status_code == expected_status
     db.commit.assert_not_called()
+
+def test_quality_assistant_hides_unknown_sample_with_not_found(
+    client,
+    db,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        quality_api,
+        "authorize_quality_sample",
+        Mock(side_effect=quality_api.QualityInspectionNotFoundError("Sample not found.")),
+    )
+    answer = AsyncMock()
+    monkeypatch.setattr(quality_api, "answer_quality_question", answer)
+
+    response = client.post(
+        "/api/v1/quality/samples/SMP-BAT-2026-999999-001/assistant",
+        json={"question": "What does the approved standard require?"},
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Sample not found."
+    answer.assert_not_awaited()
+    db.rollback.assert_called_once()
+
+
+def test_quality_assistant_rejects_question_over_maximum_length(
+    client,
+    db,
+    monkeypatch,
+):
+    answer = AsyncMock()
+    monkeypatch.setattr(quality_api, "answer_quality_question", answer)
+
+    response = client.post(
+        "/api/v1/quality/samples/SMP-BAT-2026-000125-001/assistant",
+        json={"question": "x" * 2001},
+    )
+
+    assert response.status_code == 422
+    answer.assert_not_awaited()
+    db.commit.assert_not_called()

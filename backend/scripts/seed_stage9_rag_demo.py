@@ -241,6 +241,25 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
                     f"Partial synthetic version {source['key']} v{version_number} "
                     "exists; refusing repair or overwrite."
                 )
+            if (
+                document.organization_id != organization.id
+                or document.facility_id != facility.id
+                or document.source_system != DATASET
+                or version.organization_id != organization.id
+                or version.document_id != document.id
+                or version.version_number != version_number
+                or chunk_set.organization_id != organization.id
+                or chunk_set.document_id != document.id
+                or chunk_set.document_version_id != version.id
+                or chunk_set.facility_id != facility.id
+                or extraction.document_version_id != version.id
+                or chunk.organization_id != organization.id
+                or chunk.chunk_set_id != chunk_set.id
+            ):
+                raise RuntimeError(
+                    f"Existing synthetic version {source['key']} v{version_number} "
+                    "has unexpected tenant, facility, or lifecycle ownership."
+                )
             skipped += 1
             continue
         if document is None:
@@ -357,7 +376,7 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
                     "synthetic": True,
                     "dataset": DATASET,
                     "source_key": source["key"],
-                    "original_filename": f"{source['key']}.txt",
+                    "original_filename": f"{source['key']}-v{version_number}.txt",
                 },
                 embedding=list(vector),
             )

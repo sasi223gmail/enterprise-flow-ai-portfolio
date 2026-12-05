@@ -19,6 +19,7 @@ def chunk_set():
         document_version_id=uuid4(),
         status="CHUNKED",
         chunk_count=3,
+        embedding_status="EMBEDDED",
     )
 
 
@@ -70,6 +71,34 @@ def test_approval_appends_first_approval(
     assert result.chunk_set_id == chunk_set.id
     db.add.assert_called_once_with(result)
     db.flush.assert_called_once()
+
+
+def test_approval_rejects_chunk_set_without_completed_embeddings(
+    db, chunk_set, identifiers
+):
+    chunk_set.embedding_status = "PENDING"
+
+    with pytest.raises(
+        governance.DocumentRetrievalGovernanceConflictError,
+        match="fully embedded",
+    ):
+        governance.approve_document_retrieval(db, **identifiers)
+
+    db.flush.assert_not_called()
+
+
+def test_approval_rejects_failed_embedding_set(
+    db, chunk_set, identifiers
+):
+    chunk_set.embedding_status = "FAILED"
+
+    with pytest.raises(
+        governance.DocumentRetrievalGovernanceConflictError,
+        match="fully embedded",
+    ):
+        governance.approve_document_retrieval(db, **identifiers)
+
+    db.flush.assert_not_called()
 
 
 def test_approval_rejects_non_chunked_set(

@@ -11,6 +11,7 @@ import type {
   QualitySampleInvestigation,
   InspectionStatus,
 } from './types/quality'
+import QualityAssistant from './components/QualityAssistant'
 import './App.css'
 
 function formatDate(value: string | null | undefined): string {
@@ -532,6 +533,9 @@ function App() {
               </div>
             )}
           </section>
+        )}
+        {investigation && (
+          <QualityAssistant sampleNumber={investigation.sample.sample_number} />
         )}
         {investigation && <InvestigationView data={investigation} />}
       </main>

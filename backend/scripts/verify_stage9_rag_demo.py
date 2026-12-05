@@ -7,6 +7,7 @@ The transaction is read-only and always rolled back.
 """
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -32,6 +33,13 @@ EXPECTED = {
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--expect-unapproved",
+        action="store_true",
+        help="Fail if any governance decision exists; use before first approval.",
+    )
+    args = parser.parse_args()
     settings = get_settings()
     password = settings.migration_password.get_secret_value()
     if not password:
@@ -112,6 +120,11 @@ def main() -> int:
                         if version.document_id == spec_document.id
                     )
                 )
+                decisions_are_scoped = all(
+                    decision.chunk_set_id in chunk_set_ids
+                    and decision.decision_type in {"APPROVED", "REVOKED"}
+                    for decision in decisions
+                )
                 checks = {
                     "logical documents": len(documents) == 4,
                     "available versions": len(versions) == 5 and all(v.status == "AVAILABLE" for v in versions),
@@ -124,10 +137,13 @@ def main() -> int:
                         for s in chunk_sets
                     ),
                     "chunks": len(chunks) == 5 and all(c.embedding is not None and len(c.embedding) == 768 for c in chunks),
-                    "unapproved by default": len(decisions) == 0,
+                    "governance decisions reference this corpus": decisions_are_scoped,
                 }
+                if args.expect_unapproved:
+                    checks["all chunk sets remain unapproved"] = len(decisions) == 0
                 for label, passed in checks.items():
                     print(f"{'PASS' if passed else 'FAIL'} {label}")
+                print(f"Governance decision events: {len(decisions)}")
                 if not all(checks.values()):
                     return 1
                 print(

@@ -4,7 +4,7 @@
 **Capability:** Governed quality-document Retrieval-Augmented Generation (RAG)  
 **Approved scope:** MQT quality documents only  
 **Branch:** `feature/stage-9-rag-orchestration`  
-**Status:** The sample-scoped Quality Assistant API, retrieval orchestration, grounded-answer validation, citations, and frontend panel are implemented. Local regression/security validation and live corpus/provider acceptance remain release gates.
+**Status:** The sample-scoped Quality Assistant API, retrieval orchestration, grounded-answer validation, citations, frontend panel, guarded test-database tooling, and synthetic MQT RAG corpus scripts are implemented in the orchestration branch. Database provisioning, live Gemini ingestion, governance lifecycle execution, frontend browser verification, and end-to-end acceptance remain release gates.
 
 > This document separates approved requirements, code present in the repository, user-reported validation, and remaining implementation gates. A file existing in GitHub is not proof that it was exercised against a live provider or a production database.
 
@@ -36,7 +36,7 @@ The original foundation snapshot contained the core document/version/extraction/
 - AI resolution of conflicting acceptance criteria.
 - Treating a document's contents as trusted instructions.
 - Customer PO, shipment, invoice, or COA automation; these remain a separately approved future backlog.
-- Any database extension installation, migration execution, reset, or data seeding without explicit approval.
+- Mutations to the application database as part of Stage 9 validation. All new operational scripts target the isolated test database and require explicit opt-in.
 
 ## 3. Approved architecture decisions
 
@@ -408,9 +408,193 @@ The live acceptance sequence still requires an operator-managed document ingesti
 
 ### GitHub delivery boundary
 
-The orchestration and Quality Assistant implementation is committed on
-`feature/stage-9-rag-orchestration`, based on the Stage 9 foundation branch.
-It is intentionally not opened as a pull request yet because pull-request CI
-would execute GitHub Actions tests. The developer requested to run all test
-cases locally. The branch contains the test cases and implementation only;
-no test workflow was dispatched, and no database/bootstrap action was run.
+The orchestration implementation and its operational test harness are committed
+on `feature/stage-9-rag-orchestration`, stacked on
+`feature/stage-9-rag-mqt-quality` in PR #2. PR #7 remains open and targets PR
+#2's branch. No GitHub Actions workflow is included, per project preference.
+No database, bootstrap, seed, approval, or revocation script has been executed
+by these GitHub changes.
+
+## 12. Isolated Stage 9 test database and end-to-end runbook
+
+All commands below run from the `backend` directory unless stated otherwise.
+They target only `enterpriseflow_portfolio_test_db`. Do not run
+`reset_mqt.py` as part of this workflow. The scripts are dry-run by default;
+test-database writes require both `--apply` and
+`EF_ALLOW_STAGE9_TEST_DB_MUTATIONS=1`.
+
+### 12.1 Prepare the test database
+
+First inspect the migration plan:
+
+```bash
+uv run python scripts/prepare_stage9_test_db.py
+```
+
+After reviewing the target host, database and migration user, apply the schema
+upgrade explicitly:
+
+```bash
+EF_ALLOW_STAGE9_TEST_DB_MUTATIONS=1 \
+  uv run python scripts/prepare_stage9_test_db.py --apply
+```
+
+This script refuses the configured application database, verifies the actual
+database/user connection, and runs `alembic upgrade head` against the test
+target. It does not drop, truncate, or reset any table.
+
+### 12.2 Provision the test identity and MQT sample data
+
+Provision the local Entra identity in the test database. This is interactive:
+the operator supplies the already validated issuer/subject, reviews the
+provisioning plan, and types `CREATE`. The test target additionally requires
+the mutation opt-in:
+
+```bash
+EF_ALLOW_STAGE9_TEST_DB_MUTATIONS=1 \
+  uv run python scripts/bootstrap_local_identity.py --database test
+```
+
+The bootstrap creates/validates the Northstar organization, Miami facility,
+human membership, `QUALITY_VIEWER` permissions, and the separate
+`QUALITY_DOCUMENT_GOVERNOR` role mappings. It assigns only the viewer role;
+the governor remains unassigned. It does not create MQT samples.
+
+Run a dry-run of the MQT dataset first:
+
+```bash
+uv run python scripts/seed_mqt_demo.py --database test
+```
+
+If the test database does not already contain the MQT dataset, apply it:
+
+```bash
+EF_ALLOW_STAGE9_TEST_DB_MUTATIONS=1 \
+  uv run python scripts/seed_mqt_demo.py --database test --apply
+uv run python scripts/verify_mqt_demo.py --database test
+```
+
+The MQT seed refuses to duplicate an existing batch range. If the verifier
+already passes, do not rerun the seed.
+
+### 12.3 Seed and verify the synthetic RAG corpus
+
+The RAG seed uses the configured Gemini embedding gateway and persists
+768-dimensional `RETRIEVAL_DOCUMENT` vectors. Ensure the development
+environment has the configured Gemini credential without printing or
+committing it.
+
+```bash
+uv run python scripts/seed_stage9_rag_demo.py
+EF_ALLOW_STAGE9_TEST_DB_MUTATIONS=1 \
+  uv run python scripts/seed_stage9_rag_demo.py --apply
+uv run python scripts/verify_stage9_rag_demo.py --expect-unapproved
+```
+
+The corpus contains four logical synthetic MQT documents and five immutable
+document versions/chunk sets, including a revision 2 specification that
+supersedes revision 1, a synthetic COA, a laboratory method, and an adversarial
+untrusted-text example. All records are marked synthetic. The script creates
+document, version, extraction, chunk-set and chunk records; it does not create
+or modify real document files in object storage. It does not approve any source.
+
+The verifier is read-only. It prints chunk-set UUIDs for the governance tests.
+After approvals/revocations have been exercised, run it again without
+`--expect-unapproved`; it checks structural integrity and decision references.
+
+### 12.4 Assign a human document governor explicitly
+
+Obtain the intended active human membership ID with a read-only query:
+
+```sql
+SELECT om.id AS membership_id, u.email, om.status
+FROM identity.organization_memberships AS om
+JOIN identity.users AS u ON u.id = om.user_id
+JOIN platform.organizations AS o ON o.id = om.organization_id
+WHERE o.code = 'NORTHSTAR'
+  AND om.status = 'ACTIVE'
+  AND u.status = 'ACTIVE'
+ORDER BY u.email;
+```
+
+Review the membership and facility scope. The bootstrap intentionally leaves
+`QUALITY_DOCUMENT_GOVERNOR` unassigned. Assign it only after explicit
+selection of the intended human membership:
+
+```bash
+uv run python scripts/assign_stage9_test_governor.py \
+  --membership-id <REVIEWED-MEMBERSHIP-UUID> --facility-code MIAMI
+
+EF_ALLOW_STAGE9_TEST_DB_MUTATIONS=1 \
+  uv run python scripts/assign_stage9_test_governor.py \
+  --membership-id <REVIEWED-MEMBERSHIP-UUID> --facility-code MIAMI --apply
+```
+
+For this test environment, the same human may hold both viewer and governor
+roles only when deliberately selected. Prefer separate human memberships when
+validating separation of duties. No role is assigned automatically.
+
+### 12.5 Exercise approval, retrieval, revocation and versioning
+
+Use the chunk-set IDs printed by the read-only verifier. The CLI calls the
+existing governance service, so the selected membership must have the
+facility-scoped permission. It does not bypass authorization.
+
+```bash
+uv run python scripts/decide_stage9_rag_governance.py \
+  --action approve --chunk-set-id <CHUNK-SET-UUID> \
+  --membership-id <GOVERNOR-MEMBERSHIP-UUID>
+
+EF_ALLOW_STAGE9_TEST_DB_MUTATIONS=1 \
+  uv run python scripts/decide_stage9_rag_governance.py \
+  --action approve --chunk-set-id <CHUNK-SET-UUID> \
+  --membership-id <GOVERNOR-MEMBERSHIP-UUID> --apply
+```
+
+Repeat for the current specification revision (version 2). Approving version 1
+must not make it retrievable once version 2 is available. Verify this with the
+PostgreSQL lifecycle integration test. To test revocation, use
+`--action revoke` and provide a non-empty `--reason`; subsequent retrieval
+must stop returning the revoked chunk set.
+
+### 12.6 PostgreSQL integration and frontend regression
+
+```bash
+cd backend
+EF_RUN_POSTGRES_INTEGRATION=1 uv run pytest -q \
+  tests/integration/test_document_retrieval_authorization_postgres.py
+uv run ruff check src tests scripts
+uv run pytest -q
+```
+
+```bash
+cd frontend
+npm test
+npm run lint
+npm run build
+```
+
+The frontend test suite covers the Quality Assistant component, API request
+headers/CSRF handling, error states, citations, abstention, and the integrated
+sample-investigation-to-assistant interaction. These are automated UI tests,
+not a substitute for a real browser session.
+
+### 12.7 Live browser acceptance
+
+Run the API against the test database (using the configured application
+database credentials that have access to the test database) and start Vite.
+Sign in with the test Entra identity and investigate
+`SMP-BAT-2026-000125-001`. Ask for the current moisture maximum and verify
+that the answer cites specification revision 2, page 4, section 4.2, with the
+2.3 percent limit. Verify the assistant displays an insufficient-evidence
+response for a question unsupported by the approved corpus.
+
+Then revoke the cited chunk set and repeat the question. The revoked source
+must disappear from subsequent answers. Confirm the sample's measurements,
+inspection status, nonconformance, disposition and quality hold are unchanged
+before and after assistant requests.
+
+A browser run, live Gemini call, and real database mutation are operator
+actions; they must be recorded with the exact tested branch commit and test
+database. Do not report Stage 9 complete until those outputs are captured.
+

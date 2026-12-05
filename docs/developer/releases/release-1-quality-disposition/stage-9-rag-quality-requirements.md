@@ -86,7 +86,7 @@ The latest decision determines the governance state: latest `APPROVED` means app
 
 ### 4.1 Authorization requirements
 
-The initial release uses organization-level authorization because the current chunk-set ownership model does not establish a document-to-facility ownership rule. Facility-level document authorization is deferred until that business ownership rule is explicitly designed.
+Document retrieval governance supports organization-level and facility-level authorization. Each chunk set inherits its nullable `facility_id` from its source Document; callers cannot choose or override this scope.
 
 Two independent permissions are defined in the central permission catalogue:
 
@@ -101,9 +101,10 @@ An authorized actor must satisfy all of the following:
 - Be a human membership (`user_id` present and `service_principal_id` absent).
 - Have an associated active user account.
 - Have an active role assignment and active role with the required permission.
-- Have an organization-level assignment for this initial design (`facility_id IS NULL`).
+- For an organization-level document (`facility_id IS NULL`), have an organization-level role assignment (`facility_id IS NULL`).
+- For a facility-level document, have either an organization-level role assignment or an assignment for that exact facility.
 
-A service principal, including AutoUser, cannot approve or revoke a retrieval source. A user from another organization, an inactive membership, an inactive user, or a user without the required active permission must be rejected.
+Approval, revocation, and retrieval must enforce the same organization/facility boundary. A role assignment for a different facility does not authorize access. A service principal, including AutoUser, cannot approve or revoke a retrieval source. A user from another organization, an inactive membership, an inactive user, or a user without the required active permission must be rejected.
 
 The central catalogue definitions alone do not prove that corresponding Permission rows have been provisioned in the database. The permission provisioning mechanism for human role permissions must be verified before governance authorization is considered complete. Do not grant the permissions to roles automatically as part of catalogue registration.
 
@@ -183,7 +184,72 @@ The COA displays each applicable test once, with the agreed acceptance criteria 
 
 The previously approved COA presentation direction remains one product section per shipment, with applicable test lines consolidated and traceable to contributing batch results. COA generation must use verified quality records and approved reporting rules; it must not invent missing COA evidence.
 
-## 8. Design boundaries and non-goals
+## 8. Future O2C/MQT integration requirements — retained backlog
+
+**Status:** Approved future business requirements; explicitly outside the current Stage 9 MQT AI implementation scope.
+
+The customer purchase-order-to-COA requirements below are retained so that later O2C/MQT integration does not lose the agreed business intent. They do not authorize implementation or schema changes in the current MQT AI workstream.
+
+### 8.1 Customer and product identity
+
+- Northstar Chocolate Manufacturing Group is the manufacturer/tenant. Customers such as Acme Foods are Northstar's customers, not the manufacturer.
+- Customer identifiers use a sequential convention: `CUST0001`, `CUST0002`, and so on.
+- Product identifiers use the product master convention, for example `PROD-1001`.
+- A customer-product relationship has a stable key based on customer ID and product ID, for example `CUST0001_PROD-1001`; do not use a mutable customer display name as the key.
+- Customer purchase orders are distinct business objects, for example `CUST0001-PO-2026-0001`. A customer's purchase order must not be conflated with Northstar's internal sales order.
+
+### 8.2 End-to-end traceability
+
+For a customer PO for a product, the future application should provide traceability across:
+
+1. Customer and customer purchase order.
+2. Customer-specific product specification for that customer and product.
+3. Northstar's internal product specification for the product.
+4. Production order associated with the relevant customer PO and product.
+5. Production batch associated with the production order, product, and facility.
+6. Quality inspection plan, test executions, samples, measurements, nonconformances, holds, and dispositions associated with the actual production batch.
+7. Certificate of Analysis (COA) associated with the customer, customer PO, product, and production batch it certifies.
+8. Shipment, delivery, and related commercial documents associated with the applicable customer PO and shipment.
+
+A user opening a customer PO should be able to navigate to the applicable specifications, production records, batch-level quality evidence, and COA without manually attaching every document to every related business object.
+
+### 8.3 Specification ownership and reuse
+
+- Internal product specifications are Northstar-owned and associated with the product.
+- Customer-specific product specifications are associated with the customer + product relationship.
+- Customer requirements must not overwrite or mutate Northstar's internal product specification.
+- Multiple customer POs may reuse the same applicable internal product specification.
+- The same test definition must not be duplicated merely because both internal and customer-specific specifications contain acceptance criteria for it.
+- Existing MQT rules remain authoritative: internal requirements are mandatory; customer requirements may supplement or tighten overlapping criteria but may not replace or loosen mandatory internal controls. Conflicts require formal resolution through deterministic business rules, not an LLM decision.
+
+### 8.4 Document-to-business-object association
+
+The approved future design is one dedicated document-to-business-object association table that reuses `platform.business_object_references`. The association should support the relevant business-object purposes, including:
+
+- Customer.
+- Customer purchase order.
+- Product.
+- Production batch.
+
+For customer-specific product specifications, associate both the customer and product. For internal product specifications, associate the product. Batch quality evidence is associated with the production batch; the PO-to-batch relationship provides traceability back to the customer PO.
+
+The association must preserve organization-scoped referential integrity and document/document-version context, support multiple business-object associations for a document where appropriate, and use restrictive deletion behavior consistent with existing document associations. Do not duplicate document binaries or copy the same document to every related record. Document discovery should traverse approved relationships while enforcing source-version, approval, tenant, and facility authorization.
+
+### 8.5 COA and quality evidence
+
+- Quality test definitions are product-level reusable definitions; customer requirements do not create duplicate tests.
+- Multiple samples and test measurements may be recorded for the same test and production batch, subject to existing MQT sampling lifecycle controls.
+- Failed results follow the existing nonconformance, hold, and disposition lifecycle.
+- A COA displays each applicable test once, not once per specification source or sample.
+- The COA uses an explicitly approved reportable-result rule for each applicable test. The system must not assume averaging, latest-value selection, or another aggregation universally.
+- Individual sample measurements and their history remain traceable in internal quality records.
+- COA content must be generated only from verified quality records and approved reporting rules; missing evidence must remain explicit.
+
+### 8.6 Scope boundary
+
+These requirements are a future O2C/MQT integration backlog. The current priority remains completion of MQT quality-document AI/RAG. Do not start customer PO automation, shipment/invoicing workflows, COA automation, or broader O2C integration as part of Stage 9 unless the project owner explicitly reprioritizes the work. The approved association-table design is retained for a later implementation stage; it is not represented as implemented merely because it is documented here.
+
+## 9. Design boundaries and non-goals
 
 Stage 9 does not authorize:
 
@@ -198,7 +264,7 @@ Stage 9 does not authorize:
 - Silent mutation of approved document versions, chunk sets, or governance history.
 - Database extension installation or schema migration before database readiness evidence and explicit approval.
 
-## 9. Acceptance criteria
+## 10. Acceptance criteria
 
 Stage 9 is acceptable when the implementation demonstrates all of the following:
 
@@ -234,7 +300,7 @@ Stage 9 is acceptable when the implementation demonstrates all of the following:
 - Failed results follow the existing disposition workflow.
 - COA displays each applicable test once and uses an explicitly approved reporting rule.
 
-## 10. Open verification gates
+## 11. Open verification gates
 
 The following are verification tasks, not permission to make changes:
 
@@ -246,7 +312,7 @@ The following are verification tasks, not permission to make changes:
 
 Until these gates are resolved, do not claim the full RAG retrieval path or production database readiness is complete.
 
-## 11. Decision summary
+## 12. Decision summary
 
 Approved Stage 9 direction:
 

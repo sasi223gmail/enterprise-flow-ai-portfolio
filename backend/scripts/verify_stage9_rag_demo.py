@@ -1,0 +1,127 @@
+"""Read-only verification of the synthetic Stage 9 MQT RAG corpus.
+
+Run from backend:
+    uv run python scripts/verify_stage9_rag_demo.py
+
+The transaction is read-only and always rolled back.
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from sqlalchemy import URL, create_engine, select, text
+from sqlalchemy.orm import Session
+
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BACKEND_ROOT / "src"))
+
+from enterprise_flow_ai_api.core.config import get_settings  # noqa: E402
+from enterprise_flow_ai_api.models.documents.document import Document  # noqa: E402
+from enterprise_flow_ai_api.models.documents.document_rag import DocumentChunk, DocumentChunkSet, DocumentRetrievalDecision  # noqa: E402
+from enterprise_flow_ai_api.models.documents.document_version import DocumentVersion  # noqa: E402
+from enterprise_flow_ai_api.models.platform.organization import Organization  # noqa: E402
+
+DATASET = "NORTHSTAR_STAGE9_RAG_SYNTHETIC"
+EXPECTED = {
+    "NS-CHIPS-SPEC-001",
+    "NS-CHIPS-COA-001",
+    "NS-CHIPS-METHOD-001",
+    "NS-CHIPS-INJECTION-001",
+}
+
+
+def main() -> int:
+    settings = get_settings()
+    password = settings.migration_password.get_secret_value()
+    if not password:
+        raise RuntimeError("EF_MIGRATION_PASSWORD is required.")
+    url = URL.create(
+        "postgresql+psycopg",
+        username=settings.migration_user,
+        password=password,
+        host=settings.database_host,
+        port=settings.database_port,
+        database=settings.database_testdb_name,
+    )
+    engine = create_engine(url, pool_pre_ping=True)
+    try:
+        with engine.connect() as connection:
+            database = connection.execute(text("SELECT current_database()")).scalar_one()
+            user = connection.execute(text("SELECT current_user")).scalar_one()
+            connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+            if database != settings.database_testdb_name or database == settings.database_name:
+                raise RuntimeError("Verifier refused a non-test database.")
+            if user != settings.migration_user:
+                raise RuntimeError("Verifier refused an unexpected database user.")
+
+            with Session(bind=connection, autoflush=False, expire_on_commit=False) as db:
+                organization = db.scalar(select(Organization).where(Organization.code == "NORTHSTAR"))
+                if organization is None:
+                    raise RuntimeError("Northstar organization not found.")
+                documents = db.scalars(
+                    select(Document).where(
+                        Document.organization_id == organization.id,
+                        Document.source_system == DATASET,
+                    )
+                ).all()
+                keys = {document.external_reference for document in documents}
+                if keys != EXPECTED:
+                    raise RuntimeError(
+                        f"Synthetic source set mismatch. Found {sorted(keys)}; "
+                        f"expected {sorted(EXPECTED)}."
+                    )
+
+                document_ids = {document.id for document in documents}
+                versions = db.scalars(
+                    select(DocumentVersion).where(
+                        DocumentVersion.organization_id == organization.id,
+                        DocumentVersion.document_id.in_(document_ids),
+                    )
+                ).all()
+                version_ids = {version.id for version in versions}
+                chunk_sets = db.scalars(
+                    select(DocumentChunkSet).where(
+                        DocumentChunkSet.organization_id == organization.id,
+                        DocumentChunkSet.document_id.in_(document_ids),
+                    )
+                ).all()
+                chunk_set_ids = {chunk_set.id for chunk_set in chunk_sets}
+                chunks = db.scalars(
+                    select(DocumentChunk).where(
+                        DocumentChunk.organization_id == organization.id,
+                        DocumentChunk.chunk_set_id.in_(chunk_set_ids),
+                    )
+                ).all()
+                decisions = db.scalars(
+                    select(DocumentRetrievalDecision).where(
+                        DocumentRetrievalDecision.organization_id == organization.id,
+                        DocumentRetrievalDecision.chunk_set_id.in_(chunk_set_ids),
+                    )
+                ).all()
+
+                checks = {
+                    "documents": len(documents) == 4,
+                    "available versions": len(versions) == 4 and all(v.status == "AVAILABLE" for v in versions),
+                    "completed chunk sets": len(chunk_sets) == 4 and all(s.status == "CHUNKED" for s in chunk_sets),
+                    "embedded chunk sets": all(
+                        s.embedding_status == "EMBEDDED"
+                        and s.embedding_dimensions == 768
+                        and s.embedding_task_type == "RETRIEVAL_DOCUMENT"
+                        for s in chunk_sets
+                    ),
+                    "chunks": len(chunks) == 4 and all(c.embedding is not None and len(c.embedding) == 768 for c in chunks),
+                    "unapproved by default": len(decisions) == 0,
+                }
+                for label, passed in checks.items():
+                    print(f"{'PASS' if passed else 'FAIL'} {label}")
+                if not all(checks.values()):
+                    return 1
+                print(f"Verified {len(documents)} synthetic MQT sources in {database} as {user}.")
+                return 0
+    finally:
+        engine.dispose()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

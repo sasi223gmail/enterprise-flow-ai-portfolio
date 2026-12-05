@@ -11,7 +11,8 @@ Apply (explicitly opt in to test-database writes):
       uv run python scripts/seed_stage9_rag_demo.py --apply
 
 The synthetic sources are left unapproved. A human document governor must
-approve the exact embedded chunk sets through the application workflow.
+approve the exact embedded chunk sets using the explicit governance command
+or a future authenticated governance API.
 """
 from __future__ import annotations
 

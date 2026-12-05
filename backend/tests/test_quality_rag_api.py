@@ -127,6 +127,7 @@ def test_quality_assistant_returns_grounded_answer_and_citations(
     assert kwargs["facility_id"] == facility_id
     assert kwargs["question"] == "What criteria apply to this sample?"
     assert kwargs["quality_evidence"] == {"sample": {}}
+    assert kwargs["before_generation"] == db.rollback
     db.commit.assert_not_called()
 
 

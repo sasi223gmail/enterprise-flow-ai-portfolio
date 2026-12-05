@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from sqlalchemy import desc, or_, select
+from sqlalchemy.orm import Session
+
 from enterprise_flow_ai_api.core.permission_catalog import (
     DOCUMENTS_RAG_APPROVE,
     DOCUMENTS_RAG_REVOKE,
@@ -30,8 +33,6 @@ from enterprise_flow_ai_api.models.identity.user import User
 from enterprise_flow_ai_api.models.identity.user_role_assignment import (
     UserRoleAssignment,
 )
-from sqlalchemy import desc, select
-from sqlalchemy.orm import Session
 
 
 class DocumentRetrievalGovernanceError(ValueError):
@@ -122,6 +123,7 @@ def _require_source_eligibility(
             == chunk_set.document_version_id,
             DocumentExtraction.id == chunk_set.extraction_id,
             DocumentExtraction.status == "SUCCEEDED",
+            Document.facility_id == chunk_set.facility_id,
         )
         .with_for_update()
     )
@@ -138,6 +140,7 @@ def _require_authorized_human(
     organization_id: UUID,
     membership_id: UUID,
     permission_code: str,
+    facility_id: UUID | None,
 ) -> OrganizationMembership:
     """Require an active human membership with the requested organization role."""
     if get_permission_definition(permission_code) is None:
@@ -175,6 +178,17 @@ def _require_authorized_human(
             "The human user associated with this membership is not active."
         )
 
+    facility_scope = UserRoleAssignment.facility_id.is_(None)
+
+    assignment_scope = (
+        facility_scope
+        if facility_id is None
+        else or_(
+            facility_scope,
+            UserRoleAssignment.facility_id == facility_id,
+        )
+    )
+
     assignment_id = db.scalar(
         select(UserRoleAssignment.id)
         .join(
@@ -194,8 +208,8 @@ def _require_authorized_human(
         .where(
             UserRoleAssignment.organization_id == organization_id,
             UserRoleAssignment.membership_id == membership_id,
-            UserRoleAssignment.facility_id.is_(None),
             UserRoleAssignment.status == "ACTIVE",
+            assignment_scope,
             Role.status == "ACTIVE",
             Permission.code == permission_code,
             Permission.status == "ACTIVE",
@@ -289,6 +303,7 @@ def approve_document_retrieval(
         organization_id=organization_id,
         membership_id=membership_id,
         permission_code=DOCUMENTS_RAG_APPROVE.code,
+        facility_id=chunk_set.facility_id,
     )
 
     latest = _get_latest_decision(
@@ -336,6 +351,7 @@ def revoke_document_retrieval(
         organization_id=organization_id,
         membership_id=membership_id,
         permission_code=DOCUMENTS_RAG_REVOKE.code,
+        facility_id=chunk_set.facility_id,
     )
 
     latest = _get_latest_decision(

@@ -3,6 +3,7 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
+
 from enterprise_flow_ai_api.services.documents import (
     document_retrieval_governance_service as governance,
 )
@@ -13,6 +14,7 @@ def chunk_set():
     return SimpleNamespace(
         id=uuid4(),
         organization_id=uuid4(),
+        facility_id=uuid4(),
         document_id=uuid4(),
         document_version_id=uuid4(),
         status="CHUNKED",

@@ -7,6 +7,9 @@ from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
+
 from enterprise_flow_ai_api.ai.exceptions import (
     AIConfigurationError,
     AIProviderError,
@@ -27,8 +30,6 @@ from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     QualityInspectionConflictError,
     QualityInspectionNotFoundError,
 )
-from fastapi import HTTPException
-from fastapi.testclient import TestClient
 
 
 @pytest.fixture

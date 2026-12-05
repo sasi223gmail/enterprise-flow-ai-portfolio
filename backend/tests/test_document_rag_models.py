@@ -1,14 +1,16 @@
 
 """Tests for versioned RAG document governance models."""
 
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
+
 from enterprise_flow_ai_api.db.session import Base
 from enterprise_flow_ai_api.models.documents import (
+    Document,
     DocumentChunk,
     DocumentChunkSet,
     DocumentExtraction,
     DocumentRetrievalDecision,
 )
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
 
 
 def get_table(model):
@@ -60,23 +62,24 @@ def test_chunk_set_has_tenant_and_source_relationships():
     assert "fk_document_chunk_sets_document" in foreign_keys
     assert "fk_document_chunk_sets_version" in foreign_keys
     assert "fk_document_chunk_sets_extraction" in foreign_keys
+    assert "fk_document_chunk_sets_document_facility" in foreign_keys
 
-    extraction_fk = foreign_keys[
-        "fk_document_chunk_sets_extraction"
+    facility_fk = foreign_keys[
+        "fk_document_chunk_sets_document_facility"
     ]
 
-    assert tuple(extraction_fk.column_keys) == (
+    assert tuple(facility_fk.column_keys) == (
         "organization_id",
-        "document_version_id",
-        "extraction_id",
+        "document_id",
+        "facility_id",
     )
 
     assert tuple(
-        element.target_fullname for element in extraction_fk.elements
+       element.target_fullname for element in facility_fk.elements
     ) == (
-        "documents.document_extractions.organization_id",
-        "documents.document_extractions.document_version_id",
-        "documents.document_extractions.id",
+       "documents.documents.organization_id",
+       "documents.documents.id",
+        "documents.documents.facility_id",
     )
 
 
@@ -206,4 +209,15 @@ def test_retrieval_decisions_reference_tenant_membership():
     ) == (
         "identity.organization_memberships.organization_id",
         "identity.organization_memberships.id",
+    )
+
+def test_document_has_composite_facility_identity():
+    unique_constraints = get_unique_constraints(get_table(Document))
+
+    assert unique_constraints[
+        "uq_documents_org_id_facility"
+    ] == (
+        "organization_id",
+        "id",
+        "facility_id",
     )

@@ -3,6 +3,7 @@
 from dataclasses import FrozenInstanceError
 
 import pytest
+
 from enterprise_flow_ai_api.core.permission_catalog import (
     ORGANIZATIONS_READ,
     PERMISSION_CATALOGUE,

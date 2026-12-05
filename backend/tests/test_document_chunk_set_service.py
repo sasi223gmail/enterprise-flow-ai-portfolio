@@ -3,6 +3,7 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
+
 from enterprise_flow_ai_api.services.documents.document_chunk_set_service import (
     DocumentChunkSetConflictError,
     DocumentChunkSetNotFoundError,
@@ -31,6 +32,7 @@ def chunk_set():
         chunk_count=0,
         completed_at=None,
         error_code=None,
+        facility_id=None,
         error_message=None,
     )
 

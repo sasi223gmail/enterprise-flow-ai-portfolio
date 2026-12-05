@@ -9,6 +9,9 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from uuid import UUID
 
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
 from enterprise_flow_ai_api.models.documents.document import Document
 from enterprise_flow_ai_api.models.documents.document_extraction import (
     DocumentExtraction,
@@ -20,8 +23,6 @@ from enterprise_flow_ai_api.models.documents.document_rag import (
 from enterprise_flow_ai_api.models.documents.document_version import (
     DocumentVersion,
 )
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 
 
 class DocumentChunkSetError(ValueError):
@@ -106,6 +107,7 @@ def _require_source_eligibility(
             DocumentExtraction.organization_id == chunk_set.organization_id,
             DocumentExtraction.id == chunk_set.extraction_id,
             DocumentExtraction.status == "SUCCEEDED",
+            Document.facility_id == chunk_set.facility_id,
         )
         .with_for_update()
     )

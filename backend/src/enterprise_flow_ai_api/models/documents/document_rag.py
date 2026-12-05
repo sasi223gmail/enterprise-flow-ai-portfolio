@@ -88,6 +88,16 @@ class DocumentChunkSet(Base):
             name="fk_document_chunk_sets_extraction",
             ondelete="RESTRICT",
         ),
+        ForeignKeyConstraint(
+            ["organization_id", "document_id", "facility_id"],
+            [
+                "documents.documents.organization_id",
+                "documents.documents.id",
+                "documents.documents.facility_id",
+            ],
+            name="fk_document_chunk_sets_document_facility",
+            ondelete="RESTRICT",
+        ),
         UniqueConstraint("organization_id", "id"),
         UniqueConstraint(
             "organization_id",
@@ -116,6 +126,10 @@ class DocumentChunkSet(Base):
     )
     document_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), nullable=False
+    )
+    facility_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        nullable=True,
     )
     document_version_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), nullable=False

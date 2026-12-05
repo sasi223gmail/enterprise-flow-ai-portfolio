@@ -1,7 +1,8 @@
 from unittest.mock import MagicMock
 
-import enterprise_flow_ai_api.db.session as db_module
 from sqlalchemy.orm import Session
+
+import enterprise_flow_ai_api.db.session as db_module
 
 
 def test_get_db_creates_and_closes_session(

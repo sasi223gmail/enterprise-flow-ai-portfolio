@@ -100,24 +100,41 @@ def main() -> int:
                     )
                 ).all()
 
+                spec_document = next(
+                    document
+                    for document in documents
+                    if document.external_reference == "NS-CHIPS-SPEC-001"
+                )
+                spec_versions = sorted(
+                    (
+                        version.version_number
+                        for version in versions
+                        if version.document_id == spec_document.id
+                    )
+                )
                 checks = {
-                    "documents": len(documents) == 4,
-                    "available versions": len(versions) == 4 and all(v.status == "AVAILABLE" for v in versions),
-                    "completed chunk sets": len(chunk_sets) == 4 and all(s.status == "CHUNKED" for s in chunk_sets),
-                    "embedded chunk sets": all(
+                    "logical documents": len(documents) == 4,
+                    "available versions": len(versions) == 5 and all(v.status == "AVAILABLE" for v in versions),
+                    "specification has superseding revision 2": spec_versions == [1, 2],
+                    "completed chunk sets": len(chunk_sets) == 5 and all(s.status == "CHUNKED" for s in chunk_sets),
+                    "embedded chunk sets": len(chunk_sets) == 5 and all(
                         s.embedding_status == "EMBEDDED"
                         and s.embedding_dimensions == 768
                         and s.embedding_task_type == "RETRIEVAL_DOCUMENT"
                         for s in chunk_sets
                     ),
-                    "chunks": len(chunks) == 4 and all(c.embedding is not None and len(c.embedding) == 768 for c in chunks),
+                    "chunks": len(chunks) == 5 and all(c.embedding is not None and len(c.embedding) == 768 for c in chunks),
                     "unapproved by default": len(decisions) == 0,
                 }
                 for label, passed in checks.items():
                     print(f"{'PASS' if passed else 'FAIL'} {label}")
                 if not all(checks.values()):
                     return 1
-                print(f"Verified {len(documents)} synthetic MQT sources in {database} as {user}.")
+                print(
+                    f"Verified {len(documents)} synthetic documents, "
+                    f"{len(versions)} versions, and {len(chunks)} embedded chunks "
+                    f"in {database} as {user}."
+                )
                 return 0
     finally:
         engine.dispose()

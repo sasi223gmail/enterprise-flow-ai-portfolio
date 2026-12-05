@@ -21,7 +21,7 @@ sys.path.insert(0, str(BACKEND_ROOT / "src"))
 from enterprise_flow_ai_api.core.config import get_settings  # noqa: E402
 
 
-def validate_test_database() -> tuple[str, str]:
+def validate_test_database() -> tuple[str, str, str, str]:
     settings = get_settings()
     password = settings.migration_password.get_secret_value()
     if not password:
@@ -47,6 +47,14 @@ def validate_test_database() -> tuple[str, str]:
             read_only = connection.execute(
                 text("SHOW transaction_read_only")
             ).scalar_one()
+            server_version = connection.execute(
+                text("SHOW server_version")
+            ).scalar_one()
+            vector_version = connection.execute(
+                text(
+                    "SELECT extversion FROM pg_extension WHERE extname = 'vector'"
+                )
+            ).scalar_one_or_none()
     finally:
         engine.dispose()
 
@@ -63,7 +71,12 @@ def validate_test_database() -> tuple[str, str]:
         )
     if read_only != "off":
         raise RuntimeError("The configured test database is read-only.")
-    return database_name, database_user
+    if vector_version is None:
+        raise RuntimeError(
+            "pgvector extension is missing from the test database; "
+            "installing extensions is outside this script's scope."
+        )
+    return database_name, database_user, server_version, vector_version
 
 
 def main() -> int:
@@ -93,8 +106,11 @@ def main() -> int:
             "Explicit opt-in required: EF_ALLOW_STAGE9_TEST_DB_MUTATIONS=1."
         )
 
-    database_name, database_user = validate_test_database()
+    database_name, database_user, server_version, vector_version = (
+        validate_test_database()
+    )
     print(f"Validated target: {database_name} as {database_user}")
+    print(f"PostgreSQL: {server_version}; pgvector: {vector_version}")
 
     config = Config(str(BACKEND_ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(BACKEND_ROOT / "migrations"))

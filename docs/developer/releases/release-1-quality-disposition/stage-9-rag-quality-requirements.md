@@ -53,6 +53,75 @@ The committed implementation:
 
 **Database status — verified 2026-12-04:** The user separately approved installation of the PostgreSQL `vector` extension in both target databases and execution of the Alembic migrations. The extension version is `0.8.7` in both databases. The application database (`enterpriseflow_portfolio_db`) and test database (`enterpriseflow_portfolio_test_db`) both report Alembic revision `e91c4a72b603`. Read-only verification in each database confirmed that `documents.document_chunks.embedding` exists as PostgreSQL type `vector` (`USER-DEFINED` in `information_schema.columns`) and is nullable. The application database advanced from `d6a2c9f41b73`; the test database advanced from `9b7d4e2c1a60` through `8a1ebe2f3624`, `b31f9a6d2e40`, and `d6a2c9f41b73` to `e91c4a72b603`. No database reset or revision stamping was performed. This confirms the Stage 9.5 extension and migration readiness for these two environments only; it does not establish deployment readiness or prove that embedding vectors have been generated.
 
+### 2.2 Stage 9.6 — embedding generation and persistence design
+
+**Design status:** Finalized and approved on 2026-12-04. **Implementation is not yet authorized.** The database migration is explicitly excluded from the implementation approval and will require separate approval before it is created or applied.
+
+Stage 9.6 separates chunk creation from embedding generation. The existing `DocumentChunkSet.status` lifecycle remains the chunk-processing lifecycle. A separate `embedding_status` lifecycle tracks vector generation and persistence:
+
+| Embedding state | Meaning |
+|---|---|
+| `PENDING` | The chunk set is ready for embedding; no completed embedding set exists |
+| `PROCESSING` | A worker holds a valid embedding claim and lease |
+| `EMBEDDED` | Every persisted chunk has one validated vector and the embedding metadata is complete |
+| `FAILED` | The latest attempt failed; a controlled retry may be made |
+
+The chunk lifecycle and embedding lifecycle are independent. `CHUNKED` means the complete non-empty text chunk set is persisted; it does not mean vectors exist. `EMBEDDED` is required before human retrieval approval. Neither state grants approval.
+
+#### 2.2.1 Approved model fields
+
+Retain the existing embedding metadata on `DocumentChunkSet`: `embedding_provider`, `embedding_model`, `embedding_dimensions`, and `embedding_task_type`. Add the following fields to `documents.document_chunk_sets` in the future Stage 9.6 migration:
+
+| Field | Type | Purpose |
+|---|---|---|
+| `embedding_status` | VARCHAR(20) | PENDING, PROCESSING, EMBEDDED, or FAILED; new chunk sets default to PENDING |
+| `embedding_started_at` | TIMESTAMPTZ, nullable | Start time of the latest attempt |
+| `embedding_completed_at` | TIMESTAMPTZ, nullable | Terminal time of the latest attempt, whether successful or failed |
+| `embedding_error_code` | VARCHAR(100), nullable | Sanitized machine-readable failure code |
+| `embedding_error_message` | TEXT, nullable | Sanitized diagnostic; must not expose credentials or sensitive provider payloads |
+| `embedding_attempt_count` | INTEGER | Nonnegative count of claimed attempts; starts at zero |
+| `embedding_claim_token` | UUID, nullable | Identifies the worker that owns the current attempt |
+| `embedding_lease_expires_at` | TIMESTAMPTZ, nullable | Expiry of the current worker claim, enabling crash recovery |
+
+The future migration must include checks for valid status values, nonnegative attempt count, and consistent claim/lease state. PROCESSING requires both a claim token and lease expiry; non-processing states must clear both. EMBEDDED requires completion time and complete embedding metadata. The database constraints cannot by themselves prove that every child chunk has a vector; that all-chunks invariant is enforced and tested by the persistence service. The existing `DocumentChunk.embedding` remains nullable `VECTOR(768)`; no dimension change is approved.
+
+#### 2.2.2 Claim, generation, and persistence protocol
+
+Embedding work must not hold a database transaction open while calling Gemini:
+
+1. **Claim:** In a short transaction, lock the chunk-set row; require `status = CHUNKED`; verify exact source eligibility and chunk-count consistency; reject a valid unexpired claim; then set PROCESSING, issue a fresh claim token and lease, set the latest start time, increment the attempt count, and clear prior attempt errors. Commit the claim before provider calls.
+2. **Generate:** Read the immutable chunks in ordinal order and retain their identities and content hashes. Call the provider outside the transaction, sequentially for the initial implementation. Renew the lease between provider calls using a short transaction and verify continued claim ownership. Generate one `RETRIEVAL_DOCUMENT` embedding per chunk.
+3. **Validate:** Before any vector write, require exactly one response per chunk; validate 768 dimensions, finite numeric values, and consistent provider/model metadata across the complete set. Do not truncate, pad, or silently repair vectors.
+4. **Persist:** In a new transaction, lock the chunk set; verify the claim token and unexpired lease; revalidate source eligibility, chunk count, chunk identities, and content hashes; reject unexpected pre-existing partial vectors. Persist every vector and the set-level metadata atomically, mark EMBEDDED, set the terminal timestamp, clear errors and claim/lease fields, and flush. The caller owns the commit.
+
+No vectors are written during generation. A partial or failed generation must never produce a searchable or approvable partial set. If persistence fails, the transaction must roll back all vector writes and the completion transition.
+
+#### 2.2.3 Concurrency, retry, and failure rules
+
+- A second worker cannot claim a set with a valid unexpired lease.
+- A FAILED set may be retried. A PROCESSING set may be reclaimed only after its lease expires; reclaiming issues a new token and increments the attempt count.
+- Every renewal, failure update, and completion must verify the current claim token. A stale worker cannot update state or persist vectors after another worker has reclaimed the set.
+- Provider timeout/unavailability, malformed response, wrong dimensions, non-finite values, or incomplete response count fails the attempt. Store a sanitized error code/message, terminal timestamp, clear claim/lease, and permit controlled retry.
+- A crash after provider generation but before persistence may cause generation to be repeated. The guarantee is idempotent database state, not exactly-once external API execution.
+- If unexpected partial vectors are discovered, raise an integrity conflict; do not silently overwrite or repair them.
+- An already EMBEDDED set is an idempotent no-op/result, not a reason to regenerate vectors.
+
+#### 2.2.4 Provider and service boundaries
+
+Reuse the existing provider-neutral `EmbeddingGateway`, `EmbeddingRequest`, `EmbeddingResponse`, `EmbeddingTaskType.RETRIEVAL_DOCUMENT`, Gemini adapter, and provider factory. The initial implementation processes chunks sequentially and makes one gateway request per chunk. Batching, parallel generation, query embeddings, vector retrieval, chatbot answer generation, and live Gemini API tests are outside Stage 9.6.
+
+The application-level embedding orchestration service owns claim/generate/validate/complete coordination. A dedicated persistence service validates and flushes the complete vector set without committing. The existing chunk lifecycle service remains responsible for chunk creation and completion; it must not be conflated with embedding state. No additional embedding table or orchestration framework is required.
+
+#### 2.2.5 Governance dependency
+
+A human approval operation must require all existing source eligibility and authorization conditions plus `DocumentChunkSet.status = CHUNKED` and `embedding_status = EMBEDDED`. Chunked-but-unembedded, PROCESSING, and FAILED sets cannot be approved. Revocation of a previously approved set remains available under the existing revocation rules. Retrieval must require current approval, source eligibility, and complete embedding state.
+
+#### 2.2.6 Stage 9.6 acceptance tests
+
+The implementation must include tests for lifecycle transitions; mocked provider success/failure; empty, incomplete, wrong-dimension, and non-finite responses; provider/model consistency; all-or-nothing vector persistence and rollback; idempotency; concurrent claims; lease renewal and expiry recovery; stale-worker rejection; source eligibility and organization scope; PostgreSQL pgvector round-trip; and governance rejection of unembedded sets. Use mocks for Gemini; do not require live API calls in automated tests.
+
+**Approval boundary:** This section approves the design only. It does not authorize source-code changes, ORM changes, Alembic migration creation, migration execution, extension installation, or changes to either local database. Implementation and migration are separate subsequent approvals.
+
 ## 3. Document and chunk eligibility
 
 A retrieval source is tied to an exact organization, document, document version, extraction, and chunk set. A logical document name alone is not sufficient to identify an eligible source.
@@ -64,25 +133,27 @@ A chunk set may enter processing only when its exact source is eligible:
 - The referenced extraction belongs to that exact document version and has succeeded.
 - The chunk set is in the appropriate lifecycle state.
 
+Embedding generation repeats the exact-source eligibility check before claiming work and again before vector persistence. A source that becomes inactive, unavailable, or otherwise ineligible during provider processing cannot be completed as EMBEDDED.
+
 The chunk-set lifecycle is:
 
 | State | Meaning |
 |---|---|
-| `PENDING` | Created and awaiting processing |
-| `PROCESSING` | Chunk generation/embedding work is in progress |
+| `PENDING` | Created and awaiting chunk processing |
+| `PROCESSING` | Chunk generation is in progress |
 | `CHUNKED` | A complete, non-empty chunk set has been persisted successfully |
-| `FAILED` | Processing failed; the set is not partially searchable |
-| `CANCELLED` | Processing was cancelled |
+| `FAILED` | Chunk generation/persistence failed; the set is not eligible for approval or retrieval |
+| `CANCELLED` | Chunk processing was cancelled |
 
-A chunk set is eligible for human approval only after it reaches `CHUNKED` with a positive chunk count and its exact source remains eligible.
+Embedding has its own independent lifecycle on the chunk set; see Stage 9.6 in Section 2.2. A chunk set is eligible for human approval only after it reaches `CHUNKED` with a positive chunk count, reaches `embedding_status = EMBEDDED`, and its exact source remains eligible.
 
-Processing must be idempotent. A failed or incomplete extraction/embedding operation must not expose a partially searchable set. Chunk records retain ordinal, content hash, page range, section path, and relevant metadata. Once created, chunks are immutable by application-service contract; a changed source version or changed chunking strategy produces a distinct versioned chunk set rather than silently rewriting prior chunks.
+Chunk processing and embedding must be idempotent. A failed or incomplete operation must not expose a partially searchable set. Chunk records retain ordinal, content hash, page range, section path, and relevant metadata. Once created, chunks are immutable by application-service contract; a changed source version or changed chunking strategy produces a distinct versioned chunk set rather than silently rewriting prior chunks.
 
 Retired, superseded, revoked, unavailable, unapproved, failed, or otherwise ineligible sources must not be returned by retrieval.
 
 ## 4. Human retrieval governance
 
-Approval is explicit and applies to the exact document version and exact chunk set. Upload, extraction, successful chunking, or embedding does not imply approval.
+Approval is explicit and applies to the exact document version and exact chunk set. Upload, extraction, successful chunking, or embedding does not imply approval. Approval requires a complete non-empty CHUNKED set whose independent embedding lifecycle is EMBEDDED, in addition to the exact-source eligibility and human authorization requirements.
 
 The governance decision history is append-only:
 
@@ -348,7 +419,9 @@ Stage 9 does not authorize:
 - Automatic granting of RAG permissions to AutoUser or human roles.
 - Facility-level document authorization before document/facility ownership is defined.
 - Silent mutation of approved document versions, chunk sets, or governance history.
-- Database extension installation or schema migration before database readiness evidence and explicit approval.
+- Database extension installation or schema migration without separate database readiness evidence and explicit approval.
+- Treating successful chunk generation as proof that embeddings are complete.
+- Approving or retrieving a chunk set whose embedding lifecycle is not EMBEDDED.
 
 ## 10. Acceptance criteria
 
@@ -357,10 +430,13 @@ Stage 9 is acceptable when the implementation demonstrates all of the following:
 ### Embeddings and chunk processing
 - Gemini is accessed only through the provider-neutral embedding contract.
 - Model configuration is `gemini-embedding-2` with exactly 768 dimensions.
-- Invalid, non-finite, or wrong-dimension vectors are rejected.
-- Chunk processing is versioned and idempotent.
-- Failed or incomplete processing produces no searchable partial set.
-- Exact source document/version/extraction eligibility is checked before processing and approval.
+- Invalid, non-finite, incomplete, or wrong-dimension vectors are rejected.
+- Chunk processing and embedding have separate, version-aware lifecycle states.
+- Embedding uses claim-token/lease concurrency control; expired claims can be recovered and stale workers are rejected.
+- All chunk vectors and embedding metadata are persisted atomically; failed or incomplete processing produces no searchable partial set.
+- Embedding retries are safe and database persistence is idempotent.
+- Exact source document/version/extraction eligibility is checked before chunking, embedding claim, vector persistence, and approval.
+- Human approval requires both CHUNKED and EMBEDDED states.
 
 ### Governance and authorization
 - Only a human with active organization membership, active user, active role assignment/role, and the correct permission can approve or revoke.
@@ -407,8 +483,9 @@ Approved Stage 9 direction:
 - `gemini-embedding-2`, exactly 768 dimensions.
 - MQT quality-document-only initial scope.
 - Explicit human approval and revocation for exact versioned chunk sets.
-- Versioned, immutable chunk lifecycle with no partial searchability.
-- Tenant-scoped authorization and approval-aware retrieval.
+- Versioned, immutable chunk lifecycle and a separate claim/lease-controlled embedding lifecycle with no partial searchability.
+- Human approval requires successful chunking and complete embedding; tenant-scoped authorization and approval-aware retrieval remain mandatory.
+- Stage 9.6 embedding design is finalized; implementation is not yet authorized and its database migration requires separate approval.
 - Page/section provenance, prompt-injection defenses, and evidence-grounded answers.
 - Deterministic MQT rules remain authoritative for specifications, test requirements, measurements, disposition, release, and COA.
 - One product test definition per test; customer requirements do not duplicate tests; Quality may record multiple samples/executions; COA displays each test once under approved reporting rules.

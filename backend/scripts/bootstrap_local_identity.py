@@ -1,10 +1,12 @@
-"""Provision the local Northstar development identity and read-only role."""
+"""Provision the local Northstar identity and facility-scoped quality roles."""
 
 from getpass import getpass
 
 from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.core.permission_catalog import (
+    DOCUMENTS_RAG_APPROVE,
     DOCUMENTS_RAG_RETRIEVE,
+    DOCUMENTS_RAG_REVOKE,
     QUALITY_INSPECTIONS_READ,
 )
 from enterprise_flow_ai_api.db.session import SessionLocal, engine
@@ -26,6 +28,8 @@ FACILITY_CODE = "MIAMI"
 FACILITY_NAME = "Northstar Chocolate Manufacturing Plant — Miami"
 ROLE_CODE = "QUALITY_VIEWER"
 ROLE_NAME = "Quality Viewer"
+GOVERNOR_ROLE_CODE = "QUALITY_DOCUMENT_GOVERNOR"
+GOVERNOR_ROLE_NAME = "Quality Document Governor"
 PROVIDER = "MICROSOFT_ENTRA"
 
 
@@ -90,6 +94,13 @@ def main() -> None:
     print(f"  Role:         {ROLE_NAME} ({ROLE_CODE})")
     print(f"  Permission:   {QUALITY_INSPECTIONS_READ.code}")
     print(f"  Permission:   {DOCUMENTS_RAG_RETRIEVE.code}")
+    print(
+        f"  Governance role: {GOVERNOR_ROLE_NAME} "
+        f"({GOVERNOR_ROLE_CODE})"
+    )
+    print(f"  Permission:   {DOCUMENTS_RAG_APPROVE.code}")
+    print(f"  Permission:   {DOCUMENTS_RAG_REVOKE.code}")
+    print("  Governance role is provisioned but not assigned to any user.")
     print("  Scope:        Miami facility only")
     print("  Entra link:   validated issuer and subject")
     print()
@@ -147,6 +158,8 @@ def main() -> None:
                 for definition in (
                     QUALITY_INSPECTIONS_READ,
                     DOCUMENTS_RAG_RETRIEVE,
+                    DOCUMENTS_RAG_APPROVE,
+                    DOCUMENTS_RAG_REVOKE,
                 )
             ]
 
@@ -167,6 +180,37 @@ def main() -> None:
                     ),
                     "status": "ACTIVE",
                 },
+            )
+
+            governor_role = get_or_create(
+                db,
+                Role,
+                lookup=[
+                    Role.organization_id == organization.id,
+                    Role.code == GOVERNOR_ROLE_CODE,
+                ],
+                values={
+                    "organization_id": organization.id,
+                    "code": GOVERNOR_ROLE_CODE,
+                    "name": GOVERNOR_ROLE_NAME,
+                    "description": (
+                        "May approve and revoke MQT quality-document "
+                        "versions for RAG retrieval at an assigned facility."
+                    ),
+                    "status": "ACTIVE",
+                },
+            )
+
+            permission_by_code = {
+                permission.code: permission for permission in permissions
+            }
+            viewer_permissions = (
+                permission_by_code[QUALITY_INSPECTIONS_READ.code],
+                permission_by_code[DOCUMENTS_RAG_RETRIEVE.code],
+            )
+            governor_permissions = (
+                permission_by_code[DOCUMENTS_RAG_APPROVE.code],
+                permission_by_code[DOCUMENTS_RAG_REVOKE.code],
             )
 
             identity_link = db.scalar(
@@ -243,20 +287,24 @@ def main() -> None:
                     "An inactive membership already exists. No changes were committed."
                 )
 
-            for permission in permissions:
-                role_permission = db.get(
-                    RolePermission,
-                    (role.id, permission.id),
-                )
-
-                if role_permission is None:
-                    db.add(
-                        RolePermission(
-                            organization_id=organization.id,
-                            role_id=role.id,
-                            permission_id=permission.id,
-                        )
+            for target_role, role_permissions in (
+                (role, viewer_permissions),
+                (governor_role, governor_permissions),
+            ):
+                for permission in role_permissions:
+                    role_permission = db.get(
+                        RolePermission,
+                        (target_role.id, permission.id),
                     )
+
+                    if role_permission is None:
+                        db.add(
+                            RolePermission(
+                                organization_id=organization.id,
+                                role_id=target_role.id,
+                                permission_id=permission.id,
+                            )
+                        )
 
             assignment = db.scalar(
                 select(UserRoleAssignment).where(
@@ -302,6 +350,9 @@ def main() -> None:
         print("Role:         QUALITY_VIEWER")
         print("Permission:   quality.inspections.read")
         print("Permission:   documents.rag.retrieve")
+        print("Governance role: QUALITY_DOCUMENT_GOVERNOR (not assigned)")
+        print("Permission:   documents.rag.approve")
+        print("Permission:   documents.rag.revoke")
         print("Scope:        MIAMI facility only")
         print("No sample or production data was created.")
 

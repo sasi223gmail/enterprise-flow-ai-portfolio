@@ -280,3 +280,53 @@ def test_quality_question_rejects_unrecognized_source_citation(monkeypatch):
 
     assert result.status == "INSUFFICIENT_EVIDENCE"
     assert result.citations == ()
+
+def test_quality_question_rejects_non_finite_query_embedding():
+    embedding_gateway = MagicMock()
+    embedding_gateway.embed = AsyncMock(
+        return_value=EmbeddingResponse(
+            values=tuple([float("nan")] + [0.1] * 767),
+            provider="gemini",
+            model="gemini-embedding-2",
+            dimensions=768,
+        )
+    )
+    ai_gateway = MagicMock()
+    ai_gateway.generate = AsyncMock()
+
+    with pytest.raises(rag.QualityRAGEmbeddingError, match="invalid values"):
+        asyncio.run(
+            rag.answer_quality_question(
+                MagicMock(),
+                organization_id=uuid4(),
+                membership_id=uuid4(),
+                facility_id=None,
+                question="What is the specification?",
+                embedding_gateway=embedding_gateway,
+                ai_gateway=ai_gateway,
+            )
+        )
+
+    ai_gateway.generate.assert_not_awaited()
+
+
+def test_quality_question_rejects_question_over_maximum_length():
+    embedding_gateway = MagicMock()
+    embedding_gateway.embed = AsyncMock()
+    ai_gateway = MagicMock()
+
+    with pytest.raises(rag.QualityRAGInputError, match="cannot exceed 2000"):
+        asyncio.run(
+            rag.answer_quality_question(
+                MagicMock(),
+                organization_id=uuid4(),
+                membership_id=uuid4(),
+                facility_id=None,
+                question="x" * 2001,
+                embedding_gateway=embedding_gateway,
+                ai_gateway=ai_gateway,
+            )
+        )
+
+    embedding_gateway.embed.assert_not_awaited()
+    ai_gateway.generate.assert_not_awaited()

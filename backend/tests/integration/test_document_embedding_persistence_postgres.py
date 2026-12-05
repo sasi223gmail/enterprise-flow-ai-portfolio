@@ -20,7 +20,9 @@ from enterprise_flow_ai_api.services.documents.document_embedding_persistence_se
 )
 
 
-def _create_processing_chunk_set(session: Session) -> tuple[DocumentChunkSet, tuple[DocumentChunk, ...]]:
+def _create_processing_chunk_set(
+    session: Session,
+) -> tuple[DocumentChunkSet, tuple[DocumentChunk, ...], object]:
     """Create the minimum valid, tenant-scoped document/RAG record graph."""
     now = datetime.now(UTC)
     organization = Organization(
@@ -95,7 +97,10 @@ def _create_processing_chunk_set(session: Session) -> tuple[DocumentChunkSet, tu
     session.add(chunk_set)
     session.flush()
 
-    contents = ("Quality inspection result: PASS", "Batch release evidence verified")
+    contents = (
+        "Quality inspection result: PASS",
+        "Batch release evidence verified",
+    )
     chunks = tuple(
         DocumentChunk(
             organization_id=organization.id,
@@ -112,16 +117,13 @@ def _create_processing_chunk_set(session: Session) -> tuple[DocumentChunkSet, tu
     session.add_all(chunks)
     session.flush()
 
-    # Keep the claim token available to the test without adding a model field.
-    chunk_set._integration_claim_token = claim_token
-    return chunk_set, chunks
+    return chunk_set, chunks, claim_token
 
 
 def test_postgres_persists_complete_embedding_set_atomically(
     db_session: Session,
 ) -> None:
-    chunk_set, chunks = _create_processing_chunk_set(db_session)
-    claim_token = chunk_set._integration_claim_token
+    chunk_set, chunks, claim_token = _create_processing_chunk_set(db_session)
     vectors = (
         tuple(0.1 for _ in range(768)),
         tuple(0.2 for _ in range(768)),

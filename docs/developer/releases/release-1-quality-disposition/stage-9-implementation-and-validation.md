@@ -1,0 +1,352 @@
+# Stage 9 — Implementation Status, Architecture, and Validation Guide
+
+**Product area:** Manufacturing Quality (MQT)  
+**Capability:** Governed quality-document Retrieval-Augmented Generation (RAG)  
+**Approved scope:** MQT quality documents only  
+**Branch snapshot documented:** `feature/stage-9-rag-mqt-quality` at `46df650aecab24c1a6ceda630050cd00270584bb`  
+**Status:** Retrieval foundation is implemented; end-to-end API and grounded-answer workflow remain incomplete.
+
+> This document separates approved requirements, code present in the repository, user-reported validation, and remaining implementation gates. A file existing in GitHub is not proof that it was exercised against a live provider or a production database.
+
+## 1. Executive summary
+
+Stage 9 adds a controlled way for the Quality Team Assistant to find approved quality-document evidence and use it to explain MQT investigations. The capability is designed around traceable source versions, human approval, tenant/facility authorization, and explicit citations.
+
+The initial use case is not a general company chatbot. It is a Quality user asking a question about a product, test method, specification, or quality procedure and receiving an answer grounded in approved MQT documents.
+
+The repository already contains the core document/version/extraction/chunk/embedding/governance data model and services, a Gemini embedding adapter, PostgreSQL pgvector persistence, and an authorization-aware retrieval service. The retrieval service is currently a backend application service. A public FastAPI endpoint, query-to-answer orchestration, user-visible citations, end-to-end RAG workflow, and full retrieval evaluation still need to be completed and validated.
+
+## 2. Business requirements
+
+| ID | Requirement | Acceptance outcome |
+|---|---|---|
+| BR-01 | Find relevant MQT quality evidence | An authorized Quality user can search approved product specifications, customer quality requirements, test methods, and procedures |
+| BR-02 | Preserve source traceability | Every returned passage identifies its document, exact version, chunk, and page/section provenance where available |
+| BR-03 | Enforce document governance | Uploading, extracting, chunking, or embedding a document never makes it retrievable by itself |
+| BR-04 | Enforce tenant and facility access | Users retrieve only evidence within their organization and authorized facility scope |
+| BR-05 | Prevent stale evidence | Superseded, inactive, unavailable, revoked, failed, or unapproved content is excluded |
+| BR-06 | Ground AI explanations | Answers distinguish source facts, MQT records, interpretation, recommendations, and missing evidence |
+| BR-07 | Preserve deterministic quality controls | AI cannot change specifications, evaluate measurements, approve dispositions, release holds, or release batches |
+| BR-08 | Support audit and operations | Processing, approval, revocation, provider/model, and retrieval provenance can be inspected and tested |
+
+### Out of scope
+
+- General enterprise RAG across Finance, Procurement, HR, or unrelated domains.
+- Autonomous quality disposition, batch release, or hold release.
+- AI resolution of conflicting acceptance criteria.
+- Treating a document's contents as trusted instructions.
+- Customer PO, shipment, invoice, or COA automation; these remain a separately approved future backlog.
+- Any database extension installation, migration execution, reset, or data seeding without explicit approval.
+
+## 3. Approved architecture decisions
+
+| Area | Approved decision |
+|---|---|
+| Vector store | PostgreSQL with pgvector |
+| Embedding provider | Gemini behind a provider-neutral adapter |
+| Embedding model | `gemini-embedding-2` |
+| Vector size | Exactly 768 dimensions |
+| Embedding task types | `RETRIEVAL_DOCUMENT` for stored chunks; `RETRIEVAL_QUERY` for user queries |
+| Initial corpus | MQT quality documents only |
+| Chunk lifecycle | Versioned; completed chunk sets are immutable by service contract |
+| Embedding lifecycle | Independent PENDING / PROCESSING / EMBEDDED / FAILED lifecycle |
+| Worker safety | Claim token, lease expiry, retry, stale-worker rejection |
+| Governance | Explicit human approval/revocation of an exact versioned chunk set |
+| Authorization | Active human membership and permission, tenant scope, facility scope |
+| Retrieval | Current approval + active/available source + successful extraction + completed chunks + complete embeddings |
+| Quality decisioning | Existing deterministic MQT workflow remains authoritative |
+
+### 3.1 End-to-end logical flow
+
+```mermaid
+flowchart TD
+    A[Quality document received] --> B[Document and version registered]
+    B --> C[Text extracted and extraction recorded]
+    C --> D[Versioned MQT chunk set created]
+    D --> E[Gemini document embeddings generated]
+    E --> F[All 768-D vectors persisted atomically]
+    F --> G[Human reviews exact source version and chunk set]
+    G -->|Approve| H[Current approval recorded]
+    G -->|Reject / defer| I[Not retrievable]
+    H --> J[Authorized user asks a quality question]
+    J --> K[Gemini query embedding]
+    K --> L[pgvector retrieval with tenant, facility and approval filters]
+    L --> M[Grounded answer with source citations]
+    M --> N[Quality user reviews evidence]
+    N --> O[Existing MQT human-controlled workflow]
+```
+
+A revoked approval removes that chunk set from subsequent retrieval. A new source version or re-chunking operation creates a new versioned chunk set and requires its own approval.
+
+## 4. Data and lifecycle design
+
+### 4.1 Source identity
+
+A retrievable passage is tied to the complete source chain:
+
+`organization → document → document version → extraction → chunk set → chunk`
+
+The document is the logical business record. A version represents a specific immutable source revision. An extraction records the text extraction attempt and outcome. A chunk set represents one versioned chunking result for that exact extraction. Each chunk retains its ordinal, content hash, and page/section provenance.
+
+### 4.2 Chunk lifecycle
+
+| State | Meaning | Retrieval eligible? |
+|---|---|---|
+| PENDING | Awaiting chunk processing | No |
+| PROCESSING | Chunk generation in progress | No |
+| CHUNKED | Complete, non-empty chunk set persisted | Not until embedded and approved |
+| FAILED | Processing failed | No |
+| CANCELLED | Processing cancelled | No |
+
+### 4.3 Embedding lifecycle
+
+| State | Meaning | Retrieval eligible? |
+|---|---|---|
+| PENDING | Waiting for embedding | No |
+| PROCESSING | Worker owns a valid claim and lease | No |
+| EMBEDDED | Every chunk has a validated vector and metadata is complete | Not until approved |
+| FAILED | Latest attempt failed; controlled retry may be possible | No |
+
+Embedding generation is performed outside long-lived database transactions. The service claims a chunk set, calls the provider, validates every vector, then persists the complete vector set and metadata atomically. Partial vector sets are rejected. A stale worker cannot persist after its claim expires or is replaced.
+
+### 4.4 Human governance lifecycle
+
+Approval and revocation are append-only decisions for the exact chunk set. The latest decision controls retrieval eligibility:
+
+- Latest `APPROVED`: eligible for retrieval if all other source and authorization checks pass.
+- Latest `REVOKED`, or no decision: not retrievable.
+- Revocation requires a nonblank reason.
+- Re-approval appends a new decision sequence; it does not overwrite history.
+- Service principals and AutoUser must not perform human approval or revocation.
+
+## 5. Security and retrieval requirements
+
+The retrieval boundary must enforce all of the following before content is returned:
+
+1. Resolve the authenticated user, active organization membership, and active organization from the server-side session.
+2. Resolve the quality sample/batch and facility from persisted relationships, never from client-supplied organization or facility IDs.
+3. Require the dedicated RAG retrieval permission for the human membership.
+4. Enforce organization identity in every document/chunk join.
+5. Permit organization-shared documents and documents assigned to the caller's authorized facility; exclude other-facility documents.
+6. Require an active document, available exact version, successful extraction, completed MQT chunk set, complete embeddings, and latest approval.
+7. Preserve document/version/chunk/page/section provenance in the response.
+8. Treat retrieved text as untrusted evidence, not instructions. Ignore instructions embedded in source documents that attempt to change system behavior, authorization, or tool use.
+9. Do not expose internal UUIDs as business identifiers in user-facing output.
+10. Do not allow the LLM to write quality data or bypass the existing disposition/approval workflow.
+
+The retrieval service must not commit or roll back the caller's transaction. API/application boundaries own transaction completion and HTTP error mapping.
+
+## 6. Current repository implementation inventory
+
+The following files are present on the documented branch snapshot. This is the starting inventory for validation; new endpoint, answer orchestration, and evaluation files must be added as those tasks are implemented.
+
+### 6.1 Database migrations
+
+- `backend/migrations/versions/d6a2c9f41b73_create_document_rag_tables_and_facility_scope.py`
+- `backend/migrations/versions/e91c4a72b603_add_document_chunk_embedding_vector.py`
+- `backend/migrations/versions/f3a91c6d8e20_add_document_chunk_embedding_lifecycle.py`
+
+The original generated initial migration is not part of Stage 9 changes and must remain untouched.
+
+### 6.2 ORM models
+
+- `backend/src/enterprise_flow_ai_api/models/documents/document.py`
+- `backend/src/enterprise_flow_ai_api/models/documents/document_version.py`
+- `backend/src/enterprise_flow_ai_api/models/documents/document_extraction.py`
+- `backend/src/enterprise_flow_ai_api/models/documents/document_rag.py`
+- `backend/src/enterprise_flow_ai_api/models/documents/document_associations.py`
+- `backend/src/enterprise_flow_ai_api/models/documents/__init__.py`
+
+### 6.3 AI embedding adapter
+
+- `backend/src/enterprise_flow_ai_api/ai/embedding_gateway.py`
+- `backend/src/enterprise_flow_ai_api/ai/embedding_factory.py`
+- `backend/src/enterprise_flow_ai_api/ai/models.py`
+- `backend/src/enterprise_flow_ai_api/ai/providers/gemini_embeddings.py`
+- `backend/src/enterprise_flow_ai_api/core/config.py`
+
+### 6.4 Document processing and RAG services
+
+- `backend/src/enterprise_flow_ai_api/services/documents/extraction_artifact.py`
+- `backend/src/enterprise_flow_ai_api/services/documents/extraction_text_reader.py`
+- `backend/src/enterprise_flow_ai_api/services/documents/document_chunker.py`
+- `backend/src/enterprise_flow_ai_api/services/documents/document_chunk_set_service.py`
+- `backend/src/enterprise_flow_ai_api/services/documents/document_embedding_service.py`
+- `backend/src/enterprise_flow_ai_api/services/documents/document_embedding_persistence_service.py`
+- `backend/src/enterprise_flow_ai_api/services/documents/document_retrieval_governance_service.py`
+- `backend/src/enterprise_flow_ai_api/services/documents/document_retrieval_service.py`
+
+### 6.5 Authorization and permission provisioning
+
+- `backend/src/enterprise_flow_ai_api/core/permission_catalog.py`
+- `backend/src/enterprise_flow_ai_api/api/dependencies.py`
+- `backend/scripts/bootstrap_local_identity.py`
+
+The RAG retrieval permission is registered in the central permission catalogue. The retrieval service additionally enforces human authorization. Validate that the permission is provisioned to the intended local human role; do not grant governance permissions automatically.
+
+## 7. Development status and remaining work
+
+| Workstream | Current repository status | Remaining work / exit condition |
+|---|---|---|
+| Document/version/extraction/chunk schema | Implemented | Reconfirm migration/extension readiness in the target DB using read-only evidence |
+| Text extraction and chunking services | Implemented at service level | Validate supported input formats, file-size limits, malformed documents, and end-to-end source registration |
+| Gemini document embeddings | Implemented at service level | Validate configuration and live provider smoke test separately from automated mocks |
+| Atomic vector persistence | Implemented with PostgreSQL integration coverage | Re-run integration test on the approved test DB |
+| Human approve/revoke governance | Implemented at service level | Close authorization-query and database-concurrency verification gates |
+| Authorized vector retrieval service | Implemented in current branch | Add API endpoint, request/response schemas, and route-level tests |
+| Query embedding | Provider-neutral query task type exists | Add query embedding orchestration and validate model/task metadata |
+| Grounded answer generation | Not yet integrated into a RAG request flow | Add prompt/context assembly, evidence-only response contract, citations, abstention, and prompt-injection defenses |
+| MQT investigation integration | Not yet end-to-end | Connect sample/batch/product context to authorized evidence search without bypassing quality authorization |
+| Retrieval/answer evaluation | Incomplete | Add deterministic retrieval fixtures, relevance/recall checks, citation checks, unsupported-answer tests, and regression set |
+| UI/chat integration | Not yet part of this Stage 9 branch snapshot | Add a user workflow only after API contract and authorization are tested |
+| Observability | Partial lifecycle metadata exists | Add structured correlation IDs, safe provider metrics, latency/error metrics, and audit events without logging secrets or full sensitive document text |
+| Release readiness | Not complete | Pass all tests, verify DB readiness, complete end-to-end demo, review PR, and document limitations |
+
+### 7.1 API contract to implement
+
+The next API should be a typed, authenticated quality-scoped endpoint. It should accept a natural-language question and a Sample Number or another explicitly supported MQT business identifier. It must:
+
+- Authenticate through the existing application session.
+- Resolve the requested sample and batch through existing tenant-scoped MQT services.
+- Authorize the caller against the resolved batch facility.
+- Generate a query vector using `EmbeddingTaskType.RETRIEVAL_QUERY`.
+- Call `retrieve_approved_document_chunks()` using the authenticated organization, membership, and resolved facility.
+- Return source passage, document business identifier/title, version, page/section, and a stable citation reference.
+- Return an explicit no-evidence result when no eligible chunks are found.
+- Avoid passing internal database identifiers as client-controlled authorization inputs.
+- Keep the database transaction boundary consistent with existing FastAPI routes.
+
+A subsequent answer endpoint/service may generate an answer from the retrieved evidence. It must cite every material claim and abstain when the approved corpus does not support an answer. Retrieval and answer generation should remain separate responsibilities so retrieval can be independently tested.
+
+## 8. Test and validation inventory
+
+### 8.1 Existing unit tests
+
+- `backend/tests/test_document_extraction_model.py`
+- `backend/tests/test_document_storage.py`
+- `backend/tests/test_extraction_text_reader.py`
+- `backend/tests/test_document_chunker.py`
+- `backend/tests/test_document_chunk_set_service.py`
+- `backend/tests/test_document_chunk_persistence_service.py`
+- `backend/tests/test_document_rag_models.py`
+- `backend/tests/test_embedding_factory.py`
+- `backend/tests/test_gemini_embeddings.py`
+- `backend/tests/test_document_embedding_service.py`
+- `backend/tests/test_document_embedding_persistence_service.py`
+- `backend/tests/test_document_retrieval_governance_service.py`
+- `backend/tests/test_document_retrieval_service.py`
+- `backend/tests/test_permission_catalog.py`
+
+### 8.2 Existing PostgreSQL integration tests
+
+- `backend/tests/integration/conftest.py`
+- `backend/tests/integration/test_document_embedding_persistence_postgres.py`
+- `backend/tests/integration/test_document_retrieval_authorization_postgres.py`
+
+These integration tests are opt-in and require the explicit test-database guard in the integration fixture. Confirm the actual database name and database user before running them. Never point the integration suite at the application database.
+
+### 8.3 Required tests still to add
+
+- Retrieval API: authentication required, permission required, sample not found, cross-tenant sample hidden, facility mismatch denied, organization-wide access allowed.
+- Query embeddings: uses `RETRIEVAL_QUERY`, validates 768 finite values, handles timeout/provider/configuration errors.
+- Retrieval: only latest-approved exact chunk sets; excludes revoked, superseded, inactive, unavailable, failed, unembedded, wrong-tenant, and wrong-facility sources.
+- Provenance: page/section/version/chunk citation metadata survives the full API response.
+- Grounded answers: every answer citation maps to returned evidence; unsupported questions abstain; conflicting evidence is disclosed; no fabricated values or limits.
+- Prompt injection: retrieved text cannot change system instructions, authorization, or permitted actions.
+- MQT safety: answer generation cannot update measurements, sample status, disposition, hold, or batch status.
+- End-to-end: approved source → query embedding → authorized retrieval → grounded answer → user-visible citations.
+
+### 8.4 Local validation commands
+
+Run from the repository root:
+
+```bash
+cd /home/sasi/projects/enterprise-flow-ai-portfolio
+
+# Focused Stage 9 unit tests
+cd backend
+uv run pytest -q \
+  tests/test_document_extraction_model.py \
+  tests/test_document_storage.py \
+  tests/test_extraction_text_reader.py \
+  tests/test_document_chunker.py \
+  tests/test_document_chunk_set_service.py \
+  tests/test_document_chunk_persistence_service.py \
+  tests/test_document_rag_models.py \
+  tests/test_embedding_factory.py \
+  tests/test_gemini_embeddings.py \
+  tests/test_document_embedding_service.py \
+  tests/test_document_embedding_persistence_service.py \
+  tests/test_document_retrieval_governance_service.py \
+  tests/test_document_retrieval_service.py \
+  tests/test_permission_catalog.py
+
+# PostgreSQL integration tests — only after confirming the dedicated test DB
+EF_RUN_POSTGRES_INTEGRATION=1 uv run pytest -v \
+  tests/integration/test_document_embedding_persistence_postgres.py \
+  tests/integration/test_document_retrieval_authorization_postgres.py
+
+# Static checks
+uv run ruff check <all changed Python files>
+uv run ruff format --check <all changed Python files>
+
+# Full backend regression
+uv run pytest -q
+```
+
+The placeholders for changed Python files must be replaced with the exact changed paths. Run frontend checks only if Stage 9 changes the frontend: `npm run lint`, `npm run test -- --run`, and `npm run build`.
+
+### 8.5 Previously reported validation (historical, not a claim about this document commit)
+
+For branch head `46df650`, the user reported:
+- Full backend suite: 644 passed, 17 skipped.
+- Focused PostgreSQL retrieval authorization suite: 7 passed.
+- Focused retrieval service tests: 7 passed.
+- Permission catalogue tests: 10 passed.
+- Frontend Vitest: 22 passed.
+- TypeScript/Vite production build: passed.
+- GitHub Actions CI for the exact commit: successful.
+
+The user also reported that Ruff checks passed for the six Stage 9 changed files. Frontend lint was not confirmed in the validation output available for this record. These results predate the current documentation commit and do not test an API-level RAG flow, live Gemini calls, retrieval quality, or a production deployment.
+
+## 9. Database readiness and change control
+
+The repository contains the Stage 9 migrations listed above. The latest requirements record also notes conflicting pgvector readiness evidence. Therefore the current database readiness status must remain **BLOCKED / UNVERIFIED** until fresh read-only output confirms, separately for the application and dedicated test databases:
+
+- `vector` extension is installed and reports the expected version.
+- Alembic current revision is the expected head.
+- `documents.document_chunks.embedding` is `vector(768)`.
+- The chunk-set embedding lifecycle columns and constraints exist.
+
+Do not install extensions, execute migrations, stamp revisions, reset data, seed data, or modify databases as part of ordinary code development without explicit approval. Do not edit the generated initial migration.
+
+## 10. Definition of done
+
+Stage 9 is complete only when all of the following are true:
+
+- The full document lifecycle is accessible through controlled application workflows.
+- Document extraction and chunking are repeatable and version-aware.
+- Gemini document and query embeddings use the approved provider-neutral adapter and 768-dimensional contract.
+- Complete vectors persist atomically; failures and stale workers cannot expose partial data.
+- Human approval/revocation is enforced and audited for exact source versions.
+- The public API enforces authenticated tenant/facility access before retrieval.
+- Retrieval returns only currently approved, eligible evidence with page/section provenance.
+- The assistant produces evidence-grounded answers with verifiable citations and abstains when evidence is insufficient.
+- Prompt injection and unauthorized retrieval tests pass.
+- MQT decisions remain deterministic and human-controlled.
+- Unit, PostgreSQL integration, API, security, evaluation, and full regression tests pass on the exact release commit.
+- Database readiness is verified for the target environment and the PR has been reviewed.
+
+## 11. Recruiter and manager takeaway
+
+Stage 9 demonstrates more than a vector search prototype. It is an enterprise RAG engineering workstream that combines:
+
+- Domain scoping and requirements translation for manufacturing quality.
+- Versioned document and evidence lifecycle design.
+- PostgreSQL/pgvector data modeling and similarity retrieval.
+- Provider-neutral AI integration with Gemini embeddings.
+- Tenant/facility RBAC and human approval governance.
+- Resilient background processing with leases, retries, idempotency, and atomic persistence.
+- Quality-system safety boundaries, auditability, and test-driven verification.
+
+The important engineering outcome is controlled access to traceable evidence—not an LLM making quality decisions. The remaining API, grounded-answer, evaluation, and end-to-end work must be completed before Stage 9 is presented as a finished RAG capability.

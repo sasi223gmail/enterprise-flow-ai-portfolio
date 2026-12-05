@@ -16,6 +16,7 @@ This directory contains the public engineering documentation for EnterpriseFlow 
 - [MQT Sample Investigation design](engineering/mqt-sample-investigation-design.md) — Sample Number identity, investigation evidence contract, authorization boundaries, and implementation stages.
 - [Stage 9 — MQT Quality-Document RAG Requirements](releases/release-1-quality-disposition/stage-9-rag-quality-requirements.md) — approved RAG scope and technology, document/chunk lifecycle, human retrieval governance, authorization, retrieval safety, and the MQT product-test, sample, and COA requirements.
 - [Stage 9 — Implementation, Architecture, and Validation Guide](releases/release-1-quality-disposition/stage-9-implementation-and-validation.md) — current implementation status, end-to-end architecture, source/test file inventory, validation commands, open engineering work, and definition of done.
+- [Stage 9 — Customer Specifications and MQT Quality Assistant Workspace](releases/release-1-quality-disposition/stage-9-customer-specs-and-assistant-workspace.md) — synthetic customer IDs/names, customer-specific specification governance, conflict handling, and the separate standalone MQT Quality Assistant page requirements.
 
 ## Portfolio and leadership overview
 

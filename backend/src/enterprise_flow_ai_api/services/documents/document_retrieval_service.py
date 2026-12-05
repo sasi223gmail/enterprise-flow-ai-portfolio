@@ -24,7 +24,6 @@ from enterprise_flow_ai_api.services.documents.document_retrieval_governance_ser
     _require_authorized_human,
 )
 
-
 EMBEDDING_DIMENSIONS = 768
 DEFAULT_RETRIEVAL_LIMIT = 8
 MAX_RETRIEVAL_LIMIT = 50

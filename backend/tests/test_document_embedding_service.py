@@ -12,7 +12,8 @@ from enterprise_flow_ai_api.ai.exceptions import (
     AITimeoutError,
 )
 from enterprise_flow_ai_api.ai.models import EmbeddingResponse
-from enterprise_flow_ai_api.services.documents import document_embedding_service as embedding_service\nfrom enterprise_flow_ai_api.services.documents.document_embedding_service import (
+from enterprise_flow_ai_api.services.documents import document_embedding_service as embedding_service
+from enterprise_flow_ai_api.services.documents.document_embedding_service import (
     DocumentEmbeddingConflictError,
     DocumentEmbeddingProviderFailureError,
     DocumentEmbeddingResult,

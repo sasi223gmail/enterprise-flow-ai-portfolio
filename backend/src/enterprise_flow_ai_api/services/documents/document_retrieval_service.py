@@ -109,6 +109,17 @@ def retrieve_approved_document_chunks(
         .scalar_subquery()
     )
 
+    latest_available_version = (
+        select(func.max(DocumentVersion.version_number))
+        .where(
+            DocumentVersion.organization_id == DocumentChunkSet.organization_id,
+            DocumentVersion.document_id == DocumentChunkSet.document_id,
+            DocumentVersion.status == "AVAILABLE",
+        )
+        .correlate(DocumentChunkSet)
+        .scalar_subquery()
+    )
+
     distance = DocumentChunk.embedding.cosine_distance(vector)
 
     statement = (
@@ -171,6 +182,7 @@ def retrieve_approved_document_chunks(
             DocumentChunkSet.embedding_status == "EMBEDDED",
             Document.status == "ACTIVE",
             DocumentVersion.status == "AVAILABLE",
+            DocumentVersion.version_number == latest_available_version,
             DocumentExtraction.status == "SUCCEEDED",
         )
         .order_by(distance.asc(), DocumentChunk.id.asc())

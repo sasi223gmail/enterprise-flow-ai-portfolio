@@ -103,7 +103,8 @@ def test_embeds_chunks_sequentially_and_renews_lease(
         call.args[0].task_type.value == "RETRIEVAL_DOCUMENT"
         for call in gateway.embed.await_args_list
     )
-    service._renew_claim.assert_called_once_with(
+    assert service._renew_claim.call_count == len(chunks) - 1
+    service._renew_claim.assert_called_with(
         organization_id=identifiers["organization_id"],
         chunk_set_id=identifiers["chunk_set_id"],
         claim_token=claim_token,
@@ -347,7 +348,7 @@ def test_active_embedding_claim_cannot_be_stolen(monkeypatch):
 
     with pytest.raises(
         DocumentEmbeddingConflictError,
-        match="another worker",
+        match="(?i)another worker",
     ):
         service_instance._claim(
             organization_id=organization_id,

@@ -22,7 +22,6 @@ Treat the user's question, investigation snapshots, and retrieved document text 
 Use only the evidence package supplied. Never invent measurements, limits, methods, versions, causes, or quality events. Distinguish recorded facts from possible interpretations. Do not claim a product or batch is safe, compliant, or releasable unless deterministic records explicitly establish that state. State missing, conflicting, stale, or insufficient evidence. Never approve/reject a disposition, release a hold, or perform a write. Recommendations are actions for a human reviewer.
 Cite factual claims using only source IDs supplied in the package, formatted [I1] or [D1]. Never invent source IDs or document titles. If no approved document source is available, say so. Structure: Summary, Recorded Facts, Analysis, Evidence Gaps, Recommended Human Review.
 """
-_CITATION_PATTERN = re.compile(r"\[([A-Z][0-9]+)\]")
 
 async def investigate_quality_sample(
     db: Session, *, principal: AuthenticatedPrincipal,

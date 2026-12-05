@@ -3,7 +3,7 @@
 **Product area:** Manufacturing Quality (MQT)  
 **Capability:** Governed quality-document Retrieval-Augmented Generation (RAG)  
 **Approved scope:** MQT quality documents only  
-**Branch snapshot documented:** `feature/stage-9-rag-mqt-quality` at `46df650aecab24c1a6ceda630050cd00270584bb`  
+**Branch snapshot documented:** `feature/stage-9-rag-mqt-quality` at `46112960e7068ea0e3deb934a2accb52346dbbc9`  
 **Status:** Retrieval foundation is implemented; end-to-end API and grounded-answer workflow remain incomplete.
 
 > This document separates approved requirements, code present in the repository, user-reported validation, and remaining implementation gates. A file existing in GitHub is not proof that it was exercised against a live provider or a production database.
@@ -311,14 +311,26 @@ The user also reported that Ruff checks passed for the six Stage 9 changed files
 
 ## 9. Database readiness and change control
 
-The repository contains the Stage 9 migrations listed above. The latest requirements record also notes conflicting pgvector readiness evidence. Therefore the current database readiness status must remain **BLOCKED / UNVERIFIED** until fresh read-only output confirms, separately for the application and dedicated test databases:
+**Read-only database evidence supplied by the user on 2026-12-05** confirms the following in both the application database (`enterpriseflow_portfolio_db`) and dedicated test database (`enterpriseflow_portfolio_test_db`):
 
-- `vector` extension is installed and reports the expected version.
-- Alembic current revision is the expected head.
+- PostgreSQL 18.7 and pgvector 0.8.7 are installed.
+- `public.alembic_version` is `f3a91c6d8e20`.
 - `documents.document_chunks.embedding` is `vector(768)`.
-- The chunk-set embedding lifecycle columns and constraints exist.
+- The document chunk-set embedding lifecycle columns and constraints are present.
+- The reviewed composite foreign-key constraints are present.
+- `documents.document_chunks` contains zero rows and zero embedded chunks in both databases; no ingestion or embedding run has yet populated the corpus.
+- No `documents.rag.%` permission rows or role grants were present in either database at the time of the read-only check. The permission definitions exist in the application catalogue; database provisioning is a separate controlled step.
 
-Do not install extensions, execute migrations, stamp revisions, reset data, seed data, or modify databases as part of ordinary code development without explicit approval. Do not edit the generated initial migration.
+This verifies local schema/extension readiness only. It does not demonstrate live Gemini calls, populated vectors, end-to-end retrieval, or deployment readiness.
+
+The approved role policy is:
+- `QUALITY_VIEWER`: `quality.inspections.read` and `documents.rag.retrieve`, assigned only at the intended facility.
+- `QUALITY_DOCUMENT_GOVERNOR`: `documents.rag.approve` and `documents.rag.revoke`, provisioned as a separate role and not automatically assigned to a user.
+- No RAG permissions for AutoUser or service principals.
+
+The local bootstrap now provisions the separate governor role and its two permission links but does not assign that role to any user. The bootstrap still requires the operator to type `CREATE` before any database writes. No database changes have been made by this review.
+
+Do not reset data, seed business data, or modify databases outside the approved interactive bootstrap path. Do not edit the generated initial migration.
 
 ## 10. Definition of done
 

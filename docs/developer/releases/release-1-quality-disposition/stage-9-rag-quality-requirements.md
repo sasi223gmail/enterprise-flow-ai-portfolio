@@ -118,13 +118,13 @@ A human approval operation must require all existing source eligibility and auth
 
 #### 2.2.6 Stage 9.6 implementation status
 
-**Application code committed:** The Stage 9.6 application implementation is present on `feature/stage-9-rag-mqt-quality`; the branch head at this documentation update is `13b8f88`.
+**Application code committed:** The Stage 9.6 application implementation is present on `feature/stage-9-rag-mqt-quality`; the application-code branch head at this documentation update is `5f4fb5f`.
 
 Implemented application components:
 - `document_embedding_service.py`: short claim transaction, five-minute lease, expired-claim recovery, tenant/source eligibility checks, sequential provider calls outside DB transactions, lease renewal between calls, response validation, sanitized failure recording, stale-token rejection, and final source/chunk revalidation.
 - `document_embedding_persistence_service.py`: validates the complete vector set and persists all vectors plus set-level metadata in one transaction; it flushes but does not commit.
 - `document_retrieval_governance_service.py`: retrieval approval now requires `embedding_status = EMBEDDED` in addition to the existing chunk/source/authorization gates.
-- Tests added for orchestration, sequential generation, provider errors, wrong dimensions, non-finite values, provider/model consistency, claim/reclaim behavior, active-claim exclusion, stale-worker rejection, partial-vector detection, atomic persistence validation, and governance rejection of PENDING/FAILED embedding sets. The model and governance tests were extended.
+- Tests added for orchestration, sequential generation, provider errors, wrong dimensions, non-finite values, provider/model consistency, claim/reclaim behavior, active-claim exclusion, stale-worker rejection, partial-vector detection, persisted content-hash integrity, atomic persistence validation, and governance rejection of PENDING/FAILED embedding sets. The model and governance tests were extended.
 
 **Verification status:** These source changes are committed to GitHub, but the user has not yet run the updated focused tests, Ruff, or full backend suite locally. No successful test or lint result is claimed for this implementation batch. Mocked tests do not exercise a live Gemini API.
 

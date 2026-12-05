@@ -3,8 +3,8 @@
 **Product area:** Manufacturing Quality (MQT)  
 **Capability:** Governed quality-document Retrieval-Augmented Generation (RAG)  
 **Approved scope:** MQT quality documents only  
-**Branch snapshot documented:** `feature/stage-9-rag-mqt-quality` at `c11d9c2fc78de89a1ca99ddd2a6145cfee136bec`  
-**Status:** Retrieval foundation is implemented; end-to-end API and grounded-answer workflow remain incomplete.
+**Branch:** `feature/stage-9-rag-orchestration`  
+**Status:** The sample-scoped Quality Assistant API, retrieval orchestration, grounded-answer validation, citations, and frontend panel are implemented. Local regression/security validation and live corpus/provider acceptance remain release gates.
 
 > This document separates approved requirements, code present in the repository, user-reported validation, and remaining implementation gates. A file existing in GitHub is not proof that it was exercised against a live provider or a production database.
 
@@ -193,30 +193,28 @@ The RAG retrieval permission is registered in the central permission catalogue. 
 | Gemini document embeddings | Implemented at service level | Validate configuration and live provider smoke test separately from automated mocks |
 | Atomic vector persistence | Implemented with PostgreSQL integration coverage | Re-run integration test on the approved test DB |
 | Human approve/revoke governance | Implemented at service level | Close authorization-query and database-concurrency verification gates |
-| Authorized vector retrieval service | Implemented in current branch | Add API endpoint, request/response schemas, and route-level tests |
-| Query embedding | Implemented on `feature/stage-9-rag-orchestration` using `RETRIEVAL_QUERY` and 768 dimensions | Operator-run local tests and live Gemini validation pending |
-| Grounded answer generation | Not yet integrated into a RAG request flow | Add prompt/context assembly, evidence-only response contract, citations, abstention, and prompt-injection defenses |
-| MQT investigation integration | Not yet end-to-end | Connect sample/batch/product context to authorized evidence search without bypassing quality authorization |
-| Retrieval/answer evaluation | Incomplete | Add deterministic retrieval fixtures, relevance/recall checks, citation checks, unsupported-answer tests, and regression set |
-| UI/chat integration | Not yet part of this Stage 9 branch snapshot | Add a user workflow only after API contract and authorization are tested |
+| Authorized vector retrieval service | Implemented | Re-run authorization and lifecycle regression tests against the dedicated test database |
+| Query embedding | Implemented using `RETRIEVAL_QUERY` and the 768-dimensional contract | Operator-run local tests and live Gemini validation pending |
+| Grounded answer generation | Implemented in the sample-scoped assistant flow | Expand evaluation for conflicting evidence, unsupported answers, citation integrity, and prompt injection |
+| MQT investigation integration | Implemented in the sample-scoped API | Validate tenant/facility denial cases and confirm no MQT state mutation |
+| Retrieval/answer evaluation | Partial | Add a repeatable relevance/recall evaluation corpus and adversarial regression set |
+| UI/chat integration | Implemented in the Quality sample investigation screen | Complete browser-level acceptance with an authorized user and approved corpus |
 | Observability | Partial lifecycle metadata exists | Add structured correlation IDs, safe provider metrics, latency/error metrics, and audit events without logging secrets or full sensitive document text |
 | Release readiness | Not complete | Pass all tests, verify DB readiness, complete end-to-end demo, review PR, and document limitations |
 
-### 7.1 API contract to implement
+### 7.1 Implemented API contract
 
-The next API should be a typed, authenticated quality-scoped endpoint. It should accept a natural-language question and a Sample Number or another explicitly supported MQT business identifier. It must:
+The implemented API is a typed, authenticated, sample-scoped endpoint. It accepts a natural-language question and resolves the sample, batch, organization, membership, and facility from server-side records. The route:
 
-- Authenticate through the existing application session.
-- Resolve the requested sample and batch through existing tenant-scoped MQT services.
-- Authorize the caller against the resolved batch facility.
-- Generate a query vector using `EmbeddingTaskType.RETRIEVAL_QUERY`.
-- Call `retrieve_approved_document_chunks()` using the authenticated organization, membership, and resolved facility.
-- Return source passage, document business identifier/title, version, page/section, and a stable citation reference.
-- Return an explicit no-evidence result when no eligible chunks are found.
-- Avoid passing internal database identifiers as client-controlled authorization inputs.
-- Keep the database transaction boundary consistent with existing FastAPI routes.
+- Authenticates through the existing application session and checks both quality-read and RAG-retrieval permissions.
+- Resolves the sample and facility through tenant-scoped MQT services; no client-supplied organization or facility identifiers are trusted.
+- Generates a query vector using `EmbeddingTaskType.RETRIEVAL_QUERY` and retrieves currently approved evidence.
+- Generates a grounded answer through the provider-neutral AI gateway and validates source markers before returning citations.
+- Returns an explicit `INSUFFICIENT_EVIDENCE` response when no approved evidence or verifiable citations are available.
+- Returns document/version/chunk/page/section provenance with each citation.
+- Leaves transaction ownership with the API caller. The orchestration service exposes an optional caller-provided `before_generation` hook; the API uses it to release the read transaction before the external generation call.
 
-A subsequent answer endpoint/service may generate an answer from the retrieved evidence. It must cite every material claim and abstain when the approved corpus does not support an answer. Retrieval and answer generation should remain separate responsibilities so retrieval can be independently tested.
+Retrieval and answer generation remain independently testable service responsibilities even though the sample-scoped API composes them into one user workflow.
 
 ## 8. Test and validation inventory
 

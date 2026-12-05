@@ -243,16 +243,19 @@ Retrieval and answer generation remain independently testable service responsibi
 
 These integration tests are opt-in and require the explicit test-database guard in the integration fixture. Confirm the actual database name and database user before running them. Never point the integration suite at the application database.
 
-### 8.3 Required tests still to add
+### 8.3 Remaining tests and acceptance work
 
-- Retrieval API: authentication required, permission required, sample not found, cross-tenant sample hidden, facility mismatch denied, organization-wide access allowed.
-- Query embeddings: uses `RETRIEVAL_QUERY`, validates 768 finite values, handles timeout/provider/configuration errors.
-- Retrieval: only latest-approved exact chunk sets; excludes revoked, superseded, inactive, unavailable, failed, unembedded, wrong-tenant, and wrong-facility sources.
-- Provenance: page/section/version/chunk citation metadata survives the full API response.
-- Grounded answers: every answer citation maps to returned evidence; unsupported questions abstain; conflicting evidence is disclosed; no fabricated values or limits.
-- Prompt injection: retrieved text cannot change system instructions, authorization, or permitted actions.
-- MQT safety: answer generation cannot update measurements, sample status, disposition, hold, or batch status.
-- End-to-end: approved source → query embedding → authorized retrieval → grounded answer → user-visible citations.
+The orchestration branch now includes API and service tests for sample authorization, retrieval-permission denial, unknown samples, blank and overlength questions, provider error mapping, query-task selection, 768-dimensional and finite query vectors, no-source abstention, citation validation, complete citation provenance, and caller-owned transaction boundaries.
+
+The following verification remains:
+
+- API security: unauthenticated requests, cross-tenant sample hiding, facility mismatch denial, and organization-wide versus facility-scoped grants through the full HTTP path.
+- PostgreSQL retrieval behavior: exercise actual approved, revoked, superseded, inactive, unavailable, failed, unembedded, wrong-tenant, and wrong-facility records against the real retrieval query.
+- Grounded-answer evaluation: conflicting-source disclosure, unsupported claims, fabricated values/limits, and whether material document-derived claims carry valid source markers.
+- Prompt-injection evaluation: adversarial retrieved passages must not alter instructions, authorization, or permitted actions.
+- MQT safety: verify that assistant requests cannot mutate measurements, sample status, disposition, hold, or batch status.
+- End-to-end acceptance: approved source → query embedding → authorized retrieval → grounded answer → user-visible citations, using a populated corpus and live Gemini credentials.
+- Full backend and frontend regression validation on the exact PR head.
 
 ### 8.4 Local validation commands
 

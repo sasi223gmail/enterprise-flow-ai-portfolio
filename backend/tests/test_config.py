@@ -151,4 +151,4 @@ def test_embedding_settings_load_from_environment(monkeypatch):
 
     assert settings.ai_embedding_provider == "gemini"
     assert settings.ai_embedding_model == "gemini-embedding-2"
-    assert settings.ai_embedding_dimensions == 768    
+    assert settings.ai_embedding_dimensions == 768

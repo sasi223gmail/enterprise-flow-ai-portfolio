@@ -669,11 +669,13 @@ async def ask_quality_sample_assistant(
         )
 
         quality_evidence = _build_evidence(investigation)
+        organization_id = principal.organization.id
+        membership_id = principal.membership.id
         facility_id = investigation.facility.id
         _require_authorized_human(
             db,
-            organization_id=principal.organization.id,
-            membership_id=principal.membership.id,
+            organization_id=organization_id,
+            membership_id=membership_id,
             permission_code=DOCUMENTS_RAG_RETRIEVE.code,
             facility_id=facility_id,
         )
@@ -685,8 +687,8 @@ async def ask_quality_sample_assistant(
         ai_gateway = create_ai_gateway()
         result = await answer_quality_question(
             db,
-            organization_id=principal.organization.id,
-            membership_id=principal.membership.id,
+            organization_id=organization_id,
+            membership_id=membership_id,
             facility_id=facility_id,
             question=request.question,
             embedding_gateway=embedding_gateway,

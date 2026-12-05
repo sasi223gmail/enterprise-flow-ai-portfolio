@@ -34,11 +34,17 @@ sys.path.insert(0, str(BACKEND_ROOT / "src"))
 from enterprise_flow_ai_api.ai.embedding_factory import create_embedding_gateway  # noqa: E402
 from enterprise_flow_ai_api.ai.models import EmbeddingRequest, EmbeddingTaskType  # noqa: E402
 from enterprise_flow_ai_api.core.config import get_settings  # noqa: E402
+from enterprise_flow_ai_api.core.permission_catalog import (
+    DOCUMENTS_RAG_APPROVE,
+    DOCUMENTS_RAG_RETRIEVE,
+    DOCUMENTS_RAG_REVOKE,
+)  # noqa: E402
 from enterprise_flow_ai_api.models.documents.document import Document  # noqa: E402
 from enterprise_flow_ai_api.models.documents.document_extraction import DocumentExtraction  # noqa: E402
 from enterprise_flow_ai_api.models.documents.document_rag import DocumentChunk, DocumentChunkSet  # noqa: E402
 from enterprise_flow_ai_api.models.documents.document_version import DocumentVersion  # noqa: E402
 from enterprise_flow_ai_api.models.identity.organization_membership import OrganizationMembership  # noqa: E402
+from enterprise_flow_ai_api.models.identity.permission import Permission  # noqa: E402
 from enterprise_flow_ai_api.models.platform.facility import Facility  # noqa: E402
 from enterprise_flow_ai_api.models.platform.organization import Organization  # noqa: E402
 
@@ -183,7 +189,35 @@ async def embed_source_chunks(
     return source["text"], result.values, result.provider, result.model
 
 
+def ensure_permission_catalogue(db: Session) -> None:
+    """Register Stage 9 permission definitions without granting them to roles."""
+    for definition in (
+        DOCUMENTS_RAG_RETRIEVE,
+        DOCUMENTS_RAG_APPROVE,
+        DOCUMENTS_RAG_REVOKE,
+    ):
+        permission = db.scalar(
+            select(Permission).where(Permission.code == definition.code)
+        )
+        if permission is None:
+            db.add(
+                Permission(
+                    code=definition.code,
+                    name=definition.name,
+                    description=definition.description,
+                    status="ACTIVE",
+                )
+            )
+        elif permission.status != "ACTIVE":
+            raise RuntimeError(
+                f"Permission {definition.code} exists but is inactive; "
+                "refusing to reactivate it automatically."
+            )
+    db.flush()
+
+
 def seed(db: Session, organization: Organization, facility: Facility, membership: OrganizationMembership):
+    ensure_permission_catalogue(db)
     created = 0
     skipped = 0
     now = datetime.now(UTC)

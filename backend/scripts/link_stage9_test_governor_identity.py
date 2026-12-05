@@ -37,13 +37,18 @@ def main() -> int:
     parser.add_argument(
         "--apply",
         action="store_true",
-        help="Commit the identity link and membership. Default is rollback-only dry-run.",
+        help=(
+            "Commit the identity link and membership. "
+            "Default is rollback-only dry-run."
+        ),
     )
     args = parser.parse_args()
     settings = get_settings()
 
     if settings.environment != "development":
-        raise RuntimeError("This test identity-linking path is restricted to development.")
+        raise RuntimeError(
+            "This test identity-linking path is restricted to development."
+        )
 
     expected_issuer = settings.entra_authority
     if not expected_issuer:
@@ -100,7 +105,9 @@ def main() -> int:
             or database_user != settings.migration_user
             or read_only != "off"
         ):
-            raise RuntimeError("Refusing an unexpected database, user, or transaction mode.")
+            raise RuntimeError(
+                "Refusing an unexpected database, user, or transaction mode."
+            )
 
         with Session(db_engine, autoflush=False, expire_on_commit=False) as db:
             organization = db.scalar(
@@ -146,7 +153,9 @@ def main() -> int:
                     raise RuntimeError("Existing identity link has an unexpected provider.")
                 user = db.get(User, identity_link.user_id)
                 if user is None or user.status != "ACTIVE":
-                    raise RuntimeError("Existing Entra identity is not linked to an active user.")
+                    raise RuntimeError(
+                        "Existing Entra identity is not linked to an active user."
+                    )
                 if email and user.email and user.email.casefold() != email.casefold():
                     raise RuntimeError("Existing identity link has a different email.")
                 link_action = "reuse existing Entra identity link without changing the user"
@@ -198,7 +207,9 @@ def main() -> int:
             print("  Permissions:   NONE")
             print("  Facility:      NONE")
             if args.apply:
-                confirmation = input("Type LINK to commit these identity-only changes: ").strip()
+                confirmation = input(
+                    "Type LINK to commit these identity-only changes: "
+                ).strip()
                 if confirmation != "LINK":
                     db.rollback()
                     print("Cancelled. No database changes were committed.")

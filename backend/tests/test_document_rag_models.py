@@ -250,6 +250,10 @@ def test_chunk_set_has_embedding_lifecycle_fields():
     assert table.c.embedding_attempt_count.nullable is False
     assert table.c.embedding_attempt_count.default.arg == 0
 
+    assert table.c.embedding_status.default.arg == "PENDING"
+    assert table.c.embedding_status.server_default.arg.text == "'PENDING'"
+    assert table.c.embedding_attempt_count.server_default.arg.text == "0"
+
     for field in (
         "embedding_started_at",
         "embedding_completed_at",

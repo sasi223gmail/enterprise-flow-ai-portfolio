@@ -36,7 +36,6 @@ from enterprise_flow_ai_api.services.documents.document_embedding_persistence_se
     persist_document_chunk_embeddings,
 )
 
-
 DEFAULT_EMBEDDING_LEASE = timedelta(minutes=5)
 EMBEDDING_DIMENSIONS = 768
 

@@ -2,7 +2,7 @@
 
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
 **Branch:** `feature/stage-11-quality-assistant-orchestration`  
-**Status:** Initial authenticated orchestration and approved-evidence retrieval committed; runtime validation pending  
+**Status:** Authenticated orchestration, approved-evidence retrieval, and React assistant panel committed; runtime validation pending  
 **Depends on:** Stage 10 authorized tool contracts and verified Stage 9 retrieval
 
 ## 1. Outcome
@@ -82,4 +82,4 @@ Add a small React assistant panel that:
 - Added structured source provenance and withholds a response containing an unknown citation token.
 - Added focused retrieval-input and citation-parser tests.
 
-**Still pending:** PostgreSQL authorization integration tests, live-provider validation, React assistant UI integration, rate limiting, lint/test execution, and owner review. Citation-token validation does not prove every factual clause is fully grounded; Stage 12 evaluation is required.
+**Still pending:** PostgreSQL authorization integration tests, live-provider validation, rate limiting, backend/frontend lint and test execution, and owner review. Citation-token validation does not prove every factual clause is fully grounded; Stage 12 evaluation is required.

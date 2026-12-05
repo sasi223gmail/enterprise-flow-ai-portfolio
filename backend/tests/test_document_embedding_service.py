@@ -389,7 +389,7 @@ def test_embedded_set_is_idempotent_and_requires_all_vectors(monkeypatch):
         embedding_status="EMBEDDED",
         existing_vectors=True,
     )
-    organization_id, chunk_set_id, chunk_set, _, session, factory = fixture
+    organization_id, chunk_set_id, _, _, session, factory = fixture
     monkeypatch.setattr(
         embedding_service, "_require_source_eligibility",
         lambda *args, **kwargs: None,

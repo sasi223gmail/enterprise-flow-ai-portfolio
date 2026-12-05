@@ -1,6 +1,6 @@
 """Authenticated API for the read-only Quality Team Assistant."""
 from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from enterprise_flow_ai_api.ai.exceptions import AIConfigurationError, AIError, AITimeoutError
 from enterprise_flow_ai_api.ai.embedding_factory import create_embedding_gateway

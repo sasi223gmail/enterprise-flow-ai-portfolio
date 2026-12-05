@@ -115,3 +115,26 @@ def test_retrieval_rejects_invalid_query_before_database_access(
         )
 
     db.execute.assert_not_called()
+
+
+
+def test_retrieval_excludes_superseded_document_versions(monkeypatch):
+    db = MagicMock()
+    monkeypatch.setattr(
+        retrieval,
+        "_require_authorized_human",
+        lambda *args, **kwargs: SimpleNamespace(id=uuid4()),
+    )
+    db.execute.return_value.all.return_value = []
+
+    retrieval.retrieve_approved_document_chunks(
+        db,
+        organization_id=uuid4(),
+        membership_id=uuid4(),
+        facility_id=None,
+        query_embedding=[0.04] * 768,
+    )
+
+    statement = db.execute.call_args.args[0]
+    sql = str(statement.compile(dialect=postgresql.dialect()))
+    assert "max(documents.document_versions.version_number)" in sql

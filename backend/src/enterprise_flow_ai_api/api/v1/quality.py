@@ -56,7 +56,7 @@ from enterprise_flow_ai_api.services.documents.document_retrieval_service import
     DocumentRetrievalInputError,
 )
 from enterprise_flow_ai_api.services.documents.quality_rag_service import (
-    QualityRAGInputError,
+    QualityRAGError,
     answer_quality_question,
 )
 from enterprise_flow_ai_api.services.mqt.quality_ai_summary_service import (
@@ -712,7 +712,7 @@ async def ask_quality_sample_assistant(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have permission to retrieve approved quality documents.",
         ) from exc
-    except (QualityRAGInputError, DocumentRetrievalInputError) as exc:
+    except (QualityRAGError, DocumentRetrievalInputError) as exc:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

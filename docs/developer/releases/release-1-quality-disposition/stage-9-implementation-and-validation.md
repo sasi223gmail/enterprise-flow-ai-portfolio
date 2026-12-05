@@ -423,6 +423,18 @@ They target only `enterpriseflow_portfolio_test_db`. Do not run
 test-database writes require both `--apply` and
 `EF_ALLOW_STAGE9_TEST_DB_MUTATIONS=1`.
 
+### 12.0 Current operational boundary
+
+The new CLI scripts are a controlled test harness, not a production document
+management interface. The repository currently has the chunking, embedding,
+persistence, retrieval and governance services plus the sample-scoped
+Quality Assistant API. It does not yet expose a general document upload /
+extraction API or a document-governor web screen. Synthetic corpus creation and
+human approval/revocation for this validation run therefore use the explicit
+test-only CLI commands below. A production document-ingestion and governance
+API/UI remains a separate implementation gate if required by the release
+acceptance scope.
+
 ### 12.1 Prepare the test database
 
 First inspect the migration plan:

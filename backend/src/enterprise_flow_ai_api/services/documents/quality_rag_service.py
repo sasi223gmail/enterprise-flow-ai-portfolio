@@ -154,8 +154,9 @@ async def answer_quality_question(
 ) -> QualityRAGAnswer:
     """Answer a quality question using authorized, currently approved MQT sources.
 
-    No database writes are performed. The caller owns the request session and
-    transaction. A missing approved corpus results in deterministic abstention.
+    No database writes are performed. The service rolls back its read-only
+    retrieval transaction before the generation request to release database
+    resources. A missing approved corpus results in deterministic abstention.
     """
     normalized_question = question.strip()
     if not normalized_question:

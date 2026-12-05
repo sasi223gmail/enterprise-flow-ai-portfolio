@@ -6,6 +6,7 @@ from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
+
 from enterprise_flow_ai_api.models.mqt import QualityDisposition
 from enterprise_flow_ai_api.models.platform.business_object_reference import (
     BusinessObjectReference,

@@ -192,3 +192,15 @@ Verification after commit `4234e30`:
 ## Demonstration
 
 The end-to-end scenario, screenshots, architecture details, evaluation results, and deployment information will be added after implementation and verification.
+
+
+## Quality Team Assistant implementation stages
+
+The Release 1 assistant implementation is organized into independently reviewable branches:
+
+- [Stage 9 — MQT quality-document RAG foundation](stage-9-rag-quality-requirements.md)
+- [Stage 10 — Authorized Quality Assistant Tools](stage-10-quality-assistant-tools.md)
+- [Stage 11 — Quality Assistant Orchestration and Grounded Answers](stage-11-quality-assistant-orchestration.md)
+- [Stage 12 — Quality Assistant Evaluation and Guardrails](stage-12-quality-assistant-evaluation-guardrails.md)
+- [Stage 13 — Quality Team Assistant End-to-End Demonstration](stage-13-quality-assistant-e2e-demo.md)
+- [Stage 9–13 Resume Checklist](stage-9-to-13-resume-checklist.md)

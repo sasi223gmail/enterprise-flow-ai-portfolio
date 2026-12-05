@@ -3,7 +3,7 @@
 **Product area:** Manufacturing Quality (MQT)  
 **Capability:** Governed quality-document Retrieval-Augmented Generation (RAG)  
 **Approved scope:** MQT quality documents only  
-**Branch snapshot documented:** `feature/stage-9-rag-mqt-quality` at `46112960e7068ea0e3deb934a2accb52346dbbc9`  
+**Branch snapshot documented:** `feature/stage-9-rag-mqt-quality` at `c11d9c2fc78de89a1ca99ddd2a6145cfee136bec`  
 **Status:** Retrieval foundation is implemented; end-to-end API and grounded-answer workflow remain incomplete.
 
 > This document separates approved requirements, code present in the repository, user-reported validation, and remaining implementation gates. A file existing in GitHub is not proof that it was exercised against a live provider or a production database.

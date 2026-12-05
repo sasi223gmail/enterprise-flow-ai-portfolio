@@ -1,4 +1,4 @@
-"""Provision the local Northstar identity and facility-scoped quality roles."""
+"""Provision the initial local Northstar QUALITY_VIEWER identity.\n\nDo not use this script for additional Entra identities: it assigns QUALITY_VIEWER.\nUse link_stage9_test_governor_identity.py for the separate Stage 9 governor identity.\n"""
 
 import argparse
 import os

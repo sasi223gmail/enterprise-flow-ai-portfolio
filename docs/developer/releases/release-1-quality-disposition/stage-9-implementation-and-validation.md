@@ -403,3 +403,13 @@ npm run build
 ```
 
 The live acceptance sequence still requires an operator-managed document ingestion, Gemini embedding, human governor approval, and a facility-authorized sample question. These runtime checks require the approved local environment and real approved source documents; they are not represented as completed by the source changes alone.
+
+
+### GitHub delivery boundary
+
+The orchestration and Quality Assistant implementation is committed on
+`feature/stage-9-rag-orchestration`, based on the Stage 9 foundation branch.
+It is intentionally not opened as a pull request yet because pull-request CI
+would execute GitHub Actions tests. The developer requested to run all test
+cases locally. The branch contains the test cases and implementation only;
+no test workflow was dispatched, and no database/bootstrap action was run.

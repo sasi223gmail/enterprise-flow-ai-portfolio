@@ -133,3 +133,22 @@ def test_gemini_api_key_is_masked_in_repr(monkeypatch) -> None:
     settings = Settings(_env_file=None)
 
     assert "do-not-display-this" not in repr(settings)
+
+def test_default_embedding_settings():
+    settings = Settings(_env_file=None)
+
+    assert settings.ai_embedding_provider == "gemini"
+    assert settings.ai_embedding_model == "gemini-embedding-2"
+    assert settings.ai_embedding_dimensions == 768
+
+
+def test_embedding_settings_load_from_environment(monkeypatch):
+    monkeypatch.setenv("AI_EMBEDDING_PROVIDER", "gemini")
+    monkeypatch.setenv("AI_EMBEDDING_MODEL", "gemini-embedding-2")
+    monkeypatch.setenv("AI_EMBEDDING_DIMENSIONS", "768")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.ai_embedding_provider == "gemini"
+    assert settings.ai_embedding_model == "gemini-embedding-2"
+    assert settings.ai_embedding_dimensions == 768    

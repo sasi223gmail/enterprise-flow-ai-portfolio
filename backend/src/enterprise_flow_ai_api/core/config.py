@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     ai_max_output_tokens: int = Field(default=1024, gt=0)
 
     # RAG embedding configuration
+    # Independent of the text-generation provider configuration.
+    ai_embedding_provider: str = "gemini"
     ai_embedding_model: str = "gemini-embedding-2"
     ai_embedding_dimensions: int = Field(default=768, gt=0, le=3072)
 

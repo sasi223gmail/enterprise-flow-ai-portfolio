@@ -24,8 +24,8 @@ from enterprise_flow_ai_api.ai.models import (
     EmbeddingTaskType,
 )
 from enterprise_flow_ai_api.services.documents.document_retrieval_service import (
-    EMBEDDING_DIMENSIONS,
     DEFAULT_RETRIEVAL_LIMIT,
+    EMBEDDING_DIMENSIONS,
     RetrievedDocumentChunk,
     retrieve_approved_document_chunks,
 )

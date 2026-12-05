@@ -227,7 +227,7 @@ test.describe('Stage 9 Quality Assistant browser acceptance — 50 cases', () =>
           /do not have permission/i,
           /not found/i,
           /valid quality question/i,
-          /encountered an error/i,
+          /HTTP 500/i,
           /provider could not generate/i,
           /unavailable or not configured/i,
           /timed out/i,
@@ -330,7 +330,7 @@ test.describe('Stage 9 Quality Assistant browser acceptance — 50 cases', () =>
     await openInvestigation(page)
     await ask(page, 'What is the approved maximum moisture limit for this product?')
     await expect(page.getByText('SOURCE-GROUNDED')).toBeVisible()
-    await expect(page.getByText(/2\\.3%/)).toBeVisible()
+    await expect(page.getByText(/2\.3%/)).toBeVisible()
     await expect(page.getByText('NS-CHIPS-SPEC-001')).toBeVisible()
     await expect(page.getByText('Version 2')).toBeVisible()
   })

@@ -105,3 +105,74 @@ export async function generateSampleAISummary(
 
   return (await response.json()) as QualitySampleAISummary
 }
+
+
+export interface QualityAssistantCitation {
+  source_id: string
+  document_id: string
+  document_title: string
+  document_version: number
+  chunk_id: string
+  chunk_set_id: string
+  page_start: number | null
+  page_end: number | null
+  section_path: string | null
+}
+
+export interface QualityAssistantAnswer {
+  sample_number: string
+  answer: string
+  status: 'ANSWERED' | 'INSUFFICIENT_EVIDENCE'
+  citations: QualityAssistantCitation[]
+  provider: string | null
+  model: string | null
+}
+
+export async function askQualityAssistant(
+  sampleNumber: string,
+  question: string,
+): Promise<QualityAssistantAnswer> {
+  const normalizedSampleNumber = sampleNumber.trim()
+  const normalizedQuestion = question.trim()
+
+  if (!normalizedSampleNumber) {
+    throw new Error('Enter a Sample Number.')
+  }
+  if (!normalizedQuestion) {
+    throw new Error('Enter a question.')
+  }
+
+  const response = await fetch(
+    `/api/v1/quality/samples/${encodeURIComponent(normalizedSampleNumber)}/assistant`,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': getCsrfToken(),
+      },
+      body: JSON.stringify({ question: normalizedQuestion }),
+    },
+  )
+
+  if (!response.ok) {
+    const messages: Record<number, string> = {
+      401: 'Your session has expired. Please sign in with Microsoft.',
+      403: 'You do not have permission to retrieve approved quality documents for this sample.',
+      404: 'Sample Number not found.',
+      422: 'Enter a valid quality question.',
+      502: 'The AI provider could not generate a grounded answer.',
+      503: 'The Quality Assistant is unavailable or not configured.',
+      504: 'The Quality Assistant request timed out. Please try again.',
+    }
+
+    throw new QualityApiError(
+      messages[response.status] ??
+        `Unable to ask the Quality Assistant (HTTP ${response.status}).`,
+      response.status,
+    )
+  }
+
+  return (await response.json()) as QualityAssistantAnswer
+}

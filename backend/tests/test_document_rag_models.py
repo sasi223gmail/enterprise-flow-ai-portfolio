@@ -229,3 +229,50 @@ def test_document_chunk_embedding_is_nullable_768_dimension_vector():
     assert isinstance(embedding.type, Vector)
     assert embedding.type.dim == 768
     assert embedding.nullable is True
+
+def test_chunk_set_has_embedding_lifecycle_fields():
+    table = get_table(DocumentChunkSet)
+
+    expected_fields = {
+        "embedding_status",
+        "embedding_started_at",
+        "embedding_completed_at",
+        "embedding_error_code",
+        "embedding_error_message",
+        "embedding_attempt_count",
+        "embedding_claim_token",
+        "embedding_lease_expires_at",
+    }
+
+    assert expected_fields.issubset(table.columns.keys())
+
+    assert table.c.embedding_status.nullable is False
+    assert table.c.embedding_attempt_count.nullable is False
+    assert table.c.embedding_attempt_count.default.arg == 0
+
+    for field in (
+        "embedding_started_at",
+        "embedding_completed_at",
+        "embedding_error_code",
+        "embedding_error_message",
+        "embedding_claim_token",
+        "embedding_lease_expires_at",
+    ):
+        assert table.c[field].nullable is True
+
+
+def test_chunk_set_has_embedding_lifecycle_constraints():
+    checks = get_checks(get_table(DocumentChunkSet))
+
+    assert "embedding_status_valid" in checks
+    assert "embedding_attempt_count_nonnegative" in checks
+    assert "embedding_claim_consistent" in checks
+    assert "embedding_completed_consistent" in checks
+    assert "embedding_failed_consistent" in checks
+
+    assert "PROCESSING" in checks["embedding_status_valid"]
+    assert "EMBEDDED" in checks["embedding_status_valid"]
+    assert "FAILED" in checks["embedding_status_valid"]
+    assert "embedding_claim_token" in checks["embedding_claim_consistent"]
+    assert "embedding_completed_at" in checks["embedding_completed_consistent"]
+    assert "embedding_error_code" in checks["embedding_failed_consistent"]

@@ -49,6 +49,40 @@ class DocumentChunkSet(Base):
             "embedding_task_type = 'RETRIEVAL_DOCUMENT'",
             name="embedding_task_type_valid",
         ),
+                CheckConstraint(
+            "embedding_status IN ('PENDING', 'PROCESSING', 'EMBEDDED', 'FAILED')",
+            name="embedding_status_valid",
+        ),
+        CheckConstraint(
+            "embedding_attempt_count >= 0",
+            name="embedding_attempt_count_nonnegative",
+        ),
+        CheckConstraint(
+            "(embedding_status = 'PROCESSING' "
+            "AND embedding_claim_token IS NOT NULL "
+            "AND embedding_lease_expires_at IS NOT NULL "
+            "AND embedding_started_at IS NOT NULL) "
+            "OR "
+            "(embedding_status != 'PROCESSING' "
+            "AND embedding_claim_token IS NULL "
+            "AND embedding_lease_expires_at IS NULL)",
+            name="embedding_claim_consistent",
+        ),
+        CheckConstraint(
+            "(embedding_status != 'EMBEDDED') OR "
+            "(embedding_completed_at IS NOT NULL "
+            "AND embedding_provider IS NOT NULL "
+            "AND embedding_model IS NOT NULL "
+            "AND embedding_dimensions = 768 "
+            "AND embedding_task_type = 'RETRIEVAL_DOCUMENT')",
+            name="embedding_completed_consistent",
+        ),
+        CheckConstraint(
+            "(embedding_status != 'FAILED') OR "
+            "(embedding_completed_at IS NOT NULL "
+            "AND embedding_error_code IS NOT NULL)",
+            name="embedding_failed_consistent",
+        ),
         CheckConstraint(
             "(status != 'CHUNKED') OR "
             "(completed_at IS NOT NULL AND chunk_count > 0)",
@@ -165,6 +199,43 @@ class DocumentChunkSet(Base):
     )
     embedding_task_type: Mapped[str | None] = mapped_column(
         String(40), nullable=True
+    )
+
+    embedding_status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="PENDING",
+        server_default=text("'PENDING'"),
+    )
+    embedding_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    embedding_completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    embedding_error_code: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+    embedding_error_message: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+    embedding_attempt_count: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default=text("0"),
+    )
+    embedding_claim_token: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        nullable=True,
+    )
+    embedding_lease_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
     )
 
     chunk_count: Mapped[int] = mapped_column(

@@ -180,13 +180,13 @@ class DocumentEmbeddingService:
         organization_id: UUID,
         chunk_set_id: UUID,
     ) -> UUID | DocumentEmbeddingResult:
-        now = datetime.now(UTC)
         with self._session_factory() as db:
             chunk_set = self._get_locked_chunk_set(
                 db,
                 organization_id=organization_id,
                 chunk_set_id=chunk_set_id,
             )
+            now = datetime.now(UTC)
             if chunk_set.status != "CHUNKED" or chunk_set.chunk_count <= 0:
                 raise DocumentEmbeddingConflictError(
                     "Only a completed non-empty chunk set can be embedded."
@@ -279,13 +279,13 @@ class DocumentEmbeddingService:
         chunk_set_id: UUID,
         claim_token: UUID,
     ) -> None:
-        now = datetime.now(UTC)
         with self._session_factory() as db:
             chunk_set = self._get_locked_chunk_set(
                 db,
                 organization_id=organization_id,
                 chunk_set_id=chunk_set_id,
             )
+            now = datetime.now(UTC)
             self._require_owned_live_claim(chunk_set, claim_token, now=now)
             chunk_set.embedding_lease_expires_at = now + self._lease_duration
             db.commit()
@@ -301,13 +301,13 @@ class DocumentEmbeddingService:
         provider: str,
         model: str,
     ) -> DocumentEmbeddingResult:
-        now = datetime.now(UTC)
         with self._session_factory() as db:
             chunk_set = self._get_locked_chunk_set(
                 db,
                 organization_id=organization_id,
                 chunk_set_id=chunk_set_id,
             )
+            now = datetime.now(UTC)
             self._require_owned_live_claim(chunk_set, claim_token, now=now)
             _require_source_eligibility(db, chunk_set=chunk_set)
             persisted_chunks = self._get_locked_chunks(
@@ -356,13 +356,13 @@ class DocumentEmbeddingService:
         error_code: str,
         error_message: str,
     ) -> None:
-        now = datetime.now(UTC)
         with self._session_factory() as db:
             chunk_set = self._get_locked_chunk_set(
                 db,
                 organization_id=organization_id,
                 chunk_set_id=chunk_set_id,
             )
+            now = datetime.now(UTC)
             if (
                 chunk_set.embedding_status != "PROCESSING"
                 or chunk_set.embedding_claim_token != claim_token

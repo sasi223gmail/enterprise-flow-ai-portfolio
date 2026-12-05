@@ -67,6 +67,23 @@ SOURCES = (
         ),
     },
     {
+        "key": "NS-CHIPS-SPEC-001",
+        "title": "Northstar Semi-Sweet Chocolate Chips — Quality Specification",
+        "document_type": "QUALITY_SPECIFICATION",
+        "version": 2,
+        "section": "4.2 Finished-product acceptance criteria — Revision 2",
+        "page": 4,
+        "text": (
+            "Northstar synthetic quality specification revision 2 for Semi-Sweet "
+            "Chocolate Chips. This is the current revision and supersedes revision 1. "
+            "Moisture must be between 0.0 and 2.3 percent inclusive. Particle size "
+            "must be between 15 and 35 micrometers inclusive. Viscosity must be "
+            "between 1200 and 1800 centipoise inclusive. Use revision 2 for current "
+            "acceptance decisions. Revision 1 is retained only for historical audit. "
+            "This synthetic document is for Stage 9 test use only."
+        ),
+    },
+    {
         "key": "NS-CHIPS-COA-001",
         "title": "Northstar Synthetic Certificate of Analysis — BAT-2026-000125",
         "document_type": "CERTIFICATE_OF_ANALYSIS",
@@ -173,52 +190,62 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
 
     for source in SOURCES:
         document_id = stable_id(f"document:{source['key']}")
-        version_id = stable_id(f"version:{source['key']}:1")
-        extraction_id = stable_id(f"extraction:{source['key']}:1")
-        chunk_set_id = stable_id(f"chunk-set:{source['key']}:1")
-        chunk_id = stable_id(f"chunk:{source['key']}:1")
+        version_number = source.get("version", 1)
+        version_id = stable_id(f"version:{source['key']}:{version_number}")
+        extraction_id = stable_id(f"extraction:{source['key']}:{version_number}")
+        chunk_set_id = stable_id(f"chunk-set:{source['key']}:{version_number}")
+        chunk_id = stable_id(f"chunk:{source['key']}:{version_number}")
 
-        existing = db.get(Document, document_id)
-        if existing is not None:
+        document = db.get(Document, document_id)
+        version = db.get(DocumentVersion, version_id)
+        if version is not None:
             chunk_set = db.get(DocumentChunkSet, chunk_set_id)
             chunk = db.get(DocumentChunk, chunk_id)
-            version = db.get(DocumentVersion, version_id)
             extraction = db.get(DocumentExtraction, extraction_id)
-            if not all((chunk_set, chunk, version, extraction)):
+            if not all((document, chunk_set, chunk, extraction)):
                 raise RuntimeError(
-                    f"Partial synthetic source {source['key']} exists; refusing repair or overwrite."
+                    f"Partial synthetic version {source['key']} v{version_number} "
+                    "exists; refusing repair or overwrite."
                 )
             skipped += 1
             continue
+        if document is None:
+            document = Document(
+                id=document_id,
+                organization_id=organization.id,
+                facility_id=facility.id,
+                document_type=source["document_type"],
+                title=source["title"],
+                description="Synthetic Stage 9 MQT quality evidence; not a production record.",
+                source_system=DATASET,
+                external_reference=source["key"],
+                status="ACTIVE",
+                created_by_membership_id=membership.id,
+            )
+            db.add(document)
+            db.flush()
+        elif (
+            document.organization_id != organization.id
+            or document.facility_id != facility.id
+            or document.source_system != DATASET
+        ):
+            raise RuntimeError(
+                f"Existing document {source['key']} does not match the synthetic seed owner."
+            )
 
         content, vector, embedding_provider, embedding_model = asyncio.run(
             embed_source_chunks(source)
         )
         fingerprint = digest(json.dumps(source, sort_keys=True))
 
-        document = Document(
-            id=document_id,
-            organization_id=organization.id,
-            facility_id=facility.id,
-            document_type=source["document_type"],
-            title=source["title"],
-            description="Synthetic Stage 9 MQT quality evidence; not a production record.",
-            source_system=DATASET,
-            external_reference=source["key"],
-            status="ACTIVE",
-            created_by_membership_id=membership.id,
-        )
-        db.add(document)
-        db.flush()
-
         version = DocumentVersion(
             id=version_id,
             organization_id=organization.id,
             document_id=document.id,
-            version_number=1,
+            version_number=version_number,
             storage_provider="synthetic",
-            storage_key=f"{DATASET}/{source['key']}/v1.txt",
-            original_filename=f"{source['key']}.txt",
+            storage_key=f"{DATASET}/{source['key']}/v{version_number}.txt",
+            original_filename=f"{source['key']}-v{version_number}.txt",
             media_type="text/plain",
             size_bytes=len(content.encode("utf-8")),
             sha256=digest(content),
@@ -236,7 +263,7 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
             document_version_id=version.id,
             extraction_profile=EXTRACTION_PROFILE,
             attempt_number=1,
-            idempotency_key=f"{DATASET}:{source['key']}:extract:v1",
+            idempotency_key=f"{DATASET}:{source['key']}:extract:v{version_number}",
             request_fingerprint=fingerprint,
             status="SUCCEEDED",
             claim_generation=0,
@@ -245,7 +272,7 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
             model_name="inline-synthetic-text",
             result_data={"text": content, "synthetic": True},
             validation_data={"accepted": True, "synthetic": True},
-            extracted_text_storage_key=f"{DATASET}/{source['key']}/v1.txt",
+            extracted_text_storage_key=f"{DATASET}/{source['key']}/v{version_number}.txt",
             started_at=now,
             completed_at=now,
             status_changed_at=now,
@@ -273,7 +300,7 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
             embedding_completed_at=now,
             embedding_attempt_count=1,
             chunk_count=1,
-            idempotency_key=f"{DATASET}:{source['key']}:chunks:v1",
+            idempotency_key=f"{DATASET}:{source['key']}:chunks:v{version_number}",
             request_fingerprint=fingerprint,
             processing_metadata={"synthetic": True, "source_key": source["key"]},
             completed_at=now,
@@ -313,7 +340,7 @@ def main() -> int:
 
     print(f"Dataset: {DATASET}")
     print(f"Organization: {ORG_CODE}; facility: {FACILITY_CODE}")
-    print(f"Synthetic sources: {len(SOURCES)}")
+    print(f"Synthetic document versions: {len(SOURCES)} across 4 logical documents")
     print("Planned records per new source: 1 document, 1 version, 1 extraction, 1 chunk set, 1 chunk.")
     print("No permissions, role assignments, approvals, revocations, or deletes are performed.")
 

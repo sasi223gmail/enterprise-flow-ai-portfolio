@@ -49,7 +49,7 @@ class DocumentChunkSet(Base):
             "embedding_task_type = 'RETRIEVAL_DOCUMENT'",
             name="embedding_task_type_valid",
         ),
-                CheckConstraint(
+        CheckConstraint(
             "embedding_status IN ('PENDING', 'PROCESSING', 'EMBEDDED', 'FAILED')",
             name="embedding_status_valid",
         ),

@@ -79,7 +79,7 @@ def test_vector_query_is_scoped_to_latest_approved_mqt_evidence() -> None:
     )
     compiled = session.statement.compile(dialect=postgresql.dialect())
     sql = str(compiled)
-    parameters = set(compiled.params.values())
+    parameters = list(compiled.params.values())
     assert "MQT_QUALITY" in parameters
     assert "APPROVED" in parameters
     assert "EMBEDDED" in parameters

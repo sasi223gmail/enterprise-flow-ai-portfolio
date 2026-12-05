@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -430,6 +431,15 @@ class DocumentEmbeddingService:
             raise DocumentEmbeddingConflictError(
                 "Persisted chunks do not match the completed chunk-set metadata."
             )
+
+        for chunk in chunks:
+            actual_hash = hashlib.sha256(
+                chunk.content.encode("utf-8")
+            ).hexdigest()
+            if actual_hash != chunk.content_sha256:
+                raise DocumentEmbeddingConflictError(
+                    "A persisted chunk failed its content-hash integrity check."
+                )
 
     @staticmethod
     def _require_owned_live_claim(

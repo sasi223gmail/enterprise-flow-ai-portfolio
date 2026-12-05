@@ -8,7 +8,6 @@ def test_retrieval_rejects_empty_or_oversized_queries(query: str) -> None:
     with pytest.raises(QualityEvidenceRetrievalError):
         asyncio.run(search_approved_quality_evidence(None, organization_id=None, facility_id=None, query=query))
 
-@pytest.mark.asyncio
 def test_retrieval_rejects_unbounded_result_limit() -> None:
     with pytest.raises(QualityEvidenceRetrievalError):
         asyncio.run(search_approved_quality_evidence(None, organization_id=None, facility_id=None, query="specification", limit=100))

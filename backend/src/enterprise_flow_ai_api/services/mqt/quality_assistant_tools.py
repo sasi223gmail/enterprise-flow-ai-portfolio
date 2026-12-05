@@ -246,8 +246,4 @@ class QualityAssistantToolRegistry:
             sample_number=request.sample_number,
         )
         evidence = _investigation_payload(result)
-        evidence["_authorization"] = {
-            "organization_id": str(self._principal.organization.id),
-            "facility_id": str(batch.facility_id),
-        }
         return evidence

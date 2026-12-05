@@ -16,13 +16,13 @@ Added `backend/scripts/smoke_test_quality_assistant_demo.py`. It is a read-only 
 - Confirms the sample inspection is FAILED.
 - Confirms a nonconformance exists and the quality hold is ACTIVE.
 - Calls the authenticated Quality Team Assistant endpoint.
-- Requires an investigation citation and, by default, at least one approved MQT quality-document citation.
+- Requires an investigation citation and, by default, at least one approved MQT quality-document citation that also appears in the generated answer text.
 - Prints the response, provenance, evidence gaps, provider/model, and trace ID without printing session or CSRF secrets.
 - Does not create/modify quality data, submit a disposition, approve a disposition, release a hold, seed data, or reset a database.
 
 ## 3. Run the smoke test
 
-Run from the repository's `backend` directory after the API is running and a synthetic failed-sample scenario plus an explicitly approved/embedded MQT quality document are available.
+Run from the repository's `backend` directory after the API is running and a synthetic failed-sample scenario plus an explicitly approved/embedded MQT quality document are available. The smoke test verifies that the answer itself cites a retrieved document source, not merely that a source was returned in metadata.
 
 Ubuntu Bash:
 

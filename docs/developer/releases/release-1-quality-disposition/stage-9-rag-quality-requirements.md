@@ -190,13 +190,21 @@ The previously approved COA presentation direction remains one product section p
 
 The customer purchase-order-to-COA requirements below are retained so that later O2C/MQT integration does not lose the agreed business intent. They do not authorize implementation or schema changes in the current MQT AI workstream.
 
-### 8.1 Customer and product identity
+### 8.1 Customer, product, and document identity
 
 - Northstar Chocolate Manufacturing Group is the manufacturer/tenant. Customers such as Acme Foods are Northstar's customers, not the manufacturer.
-- Customer identifiers use a sequential convention: `CUST0001`, `CUST0002`, and so on.
-- Product identifiers use the product master convention, for example `PROD-1001`.
-- A customer-product relationship has a stable key based on customer ID and product ID, for example `CUST0001_PROD-1001`; do not use a mutable customer display name as the key.
-- Customer purchase orders are distinct business objects, for example `CUST0001-PO-2026-0001`. A customer's purchase order must not be conflated with Northstar's internal sales order.
+- Customer identifiers use the approved customer master convention, for example `CUST1001`.
+- Product identifiers use the approved product master convention, for example `PROD1001`.
+- A customer-product relationship has a stable key based on customer ID and product ID, for example `CUST1001_PROD1001`; do not use a mutable customer display name as the key.
+- Customer purchase orders are distinct business objects and must not be conflated with Northstar's internal sales orders. The COA identifier includes the customer and purchase-order reference.
+- Business document identifiers are human-readable business identifiers, separate from the internal UUID primary keys used by `Document`, `DocumentVersion`, `DocumentChunkSet`, and related records.
+- Product specification document identifiers follow these approved formats:
+  - Internal/Northstar product specification: `PROD1001-NORTHSTAR-0001`.
+  - Customer-specific product specification: `PROD1001-CUST1001-0001`.
+- Customer Certificate of Analysis (COA) identifiers follow this approved format: `COA-CUST1001-PO-2026-0001`.
+- The sequence component is always exactly four decimal digits (`0001`, `0002`, `0003`, ...). Do not mix three-digit and four-digit sequences.
+- Preserve the business document identifier across versions of the same logical document. Track each document version separately; a new version does not by itself create a new business document identifier.
+- Preserve the exact segment order and identifier values in source documents, extraction artifacts, chunk metadata, and provenance references. Do not substitute synthetic labels such as `SYN-*` for these business identifiers.
 
 ### 8.2 End-to-end traceability
 

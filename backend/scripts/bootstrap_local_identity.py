@@ -4,6 +4,7 @@ from getpass import getpass
 
 from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.core.permission_catalog import (
+    DOCUMENTS_RAG_RETRIEVE,
     QUALITY_INSPECTIONS_READ,
 )
 from enterprise_flow_ai_api.db.session import SessionLocal, engine
@@ -88,6 +89,7 @@ def main() -> None:
     print(f"  Facility:     {FACILITY_NAME} ({FACILITY_CODE})")
     print(f"  Role:         {ROLE_NAME} ({ROLE_CODE})")
     print(f"  Permission:   {QUALITY_INSPECTIONS_READ.code}")
+    print(f"  Permission:   {DOCUMENTS_RAG_RETRIEVE.code}")
     print("  Scope:        Miami facility only")
     print("  Entra link:   validated issuer and subject")
     print()
@@ -130,19 +132,23 @@ def main() -> None:
                 },
             )
 
-            permission = get_or_create(
-                db,
-                Permission,
-                lookup=[
-                    Permission.code == QUALITY_INSPECTIONS_READ.code,
-                ],
-                values={
-                    "code": QUALITY_INSPECTIONS_READ.code,
-                    "name": QUALITY_INSPECTIONS_READ.name,
-                    "description": QUALITY_INSPECTIONS_READ.description,
-                    "status": "ACTIVE",
-                },
-            )
+            permissions = [
+                get_or_create(
+                    db,
+                    Permission,
+                    lookup=[Permission.code == definition.code],
+                    values={
+                        "code": definition.code,
+                        "name": definition.name,
+                        "description": definition.description,
+                        "status": "ACTIVE",
+                    },
+                )
+                for definition in (
+                    QUALITY_INSPECTIONS_READ,
+                    DOCUMENTS_RAG_RETRIEVE,
+                )
+            ]
 
             role = get_or_create(
                 db,
@@ -237,19 +243,20 @@ def main() -> None:
                     "An inactive membership already exists. No changes were committed."
                 )
 
-            role_permission = db.get(
-                RolePermission,
-                (role.id, permission.id),
-            )
-
-            if role_permission is None:
-                db.add(
-                    RolePermission(
-                        organization_id=organization.id,
-                        role_id=role.id,
-                        permission_id=permission.id,
-                    )
+            for permission in permissions:
+                role_permission = db.get(
+                    RolePermission,
+                    (role.id, permission.id),
                 )
+
+                if role_permission is None:
+                    db.add(
+                        RolePermission(
+                            organization_id=organization.id,
+                            role_id=role.id,
+                            permission_id=permission.id,
+                        )
+                    )
 
             assignment = db.scalar(
                 select(UserRoleAssignment).where(
@@ -294,6 +301,7 @@ def main() -> None:
         print("Facility:     MIAMI")
         print("Role:         QUALITY_VIEWER")
         print("Permission:   quality.inspections.read")
+        print("Permission:   documents.rag.retrieve")
         print("Scope:        MIAMI facility only")
         print("No sample or production data was created.")
 

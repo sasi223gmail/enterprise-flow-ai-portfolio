@@ -3,8 +3,6 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from enterprise_flow_ai_api.ai.exceptions import AIConfigurationError, AIError, AITimeoutError
-from enterprise_flow_ai_api.ai.embedding_factory import create_embedding_gateway
-from enterprise_flow_ai_api.ai.factory import create_ai_gateway
 from enterprise_flow_ai_api.api.dependencies import AuthenticatedPrincipal, get_current_principal
 from enterprise_flow_ai_api.api.schemas.quality_assistant import QualityAssistantInvestigationRequest, QualityAssistantInvestigationResponse
 from enterprise_flow_ai_api.db.session import get_db
@@ -23,7 +21,6 @@ async def create_quality_assistant_investigation(
     try:
         return await investigate_quality_sample(
             db, principal=principal, request=request,
-            ai_gateway=create_ai_gateway(), embedding_gateway=create_embedding_gateway(),
         )
     except HTTPException:
         db.rollback()

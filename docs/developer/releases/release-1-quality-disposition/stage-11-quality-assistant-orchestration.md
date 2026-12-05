@@ -82,4 +82,4 @@ Add a small React assistant panel that:
 - Added structured source provenance and withholds a response containing an unknown citation token.
 - Added focused retrieval-input and citation-parser tests.
 
-**Still pending:** PostgreSQL authorization integration tests, live-provider validation, React assistant UI integration, rate limiting, lint/test execution, and owner review. Citation-token validation does not prove every factual clause is fully grounded; Stage 12 evaluation is required.
+**Still pending:** PostgreSQL authorization integration tests, live-provider validation, rate limiting, backend/frontend lint and test execution, and owner review. Citation-token validation does not prove every factual clause is fully grounded; Stage 12 evaluation is required.

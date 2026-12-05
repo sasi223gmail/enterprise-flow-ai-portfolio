@@ -28,6 +28,7 @@ sys.path.insert(0, str(BACKEND_ROOT / "src"))
 
 from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.core.permission_catalog import (
+    QUALITY_INSPECTIONS_READ,
     DOCUMENTS_RAG_APPROVE,
     DOCUMENTS_RAG_RETRIEVE,
     DOCUMENTS_RAG_REVOKE,
@@ -102,6 +103,7 @@ def apply_grant(db: Session, membership_id: UUID, facility_code: str) -> None:
         raise RuntimeError(f"Active facility {facility_code} was not found.")
 
     definitions = (
+        QUALITY_INSPECTIONS_READ,
         DOCUMENTS_RAG_RETRIEVE,
         DOCUMENTS_RAG_APPROVE,
         DOCUMENTS_RAG_REVOKE,
@@ -196,7 +198,10 @@ def main() -> int:
     print(f"Human membership: {args.membership_id}")
     print(f"Facility scope: {args.facility_code}")
     print(f"Dedicated role: {ROLE_CODE}")
-    print("Permissions: retrieve, approve, revoke MQT quality documents")
+    print(
+        "Permissions: read MQT samples; retrieve, approve, and revoke "
+        "MQT quality documents"
+    )
     print("Existing roles and assignments are not modified.")
 
     if not args.apply:

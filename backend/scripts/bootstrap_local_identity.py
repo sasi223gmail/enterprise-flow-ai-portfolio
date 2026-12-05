@@ -205,7 +205,7 @@ def main() -> None:
                 permission.code: permission for permission in permissions
             }
             existing_viewer_governance_grant = db.scalar(
-                select(RolePermission.id).where(
+                select(RolePermission.role_id).where(
                     RolePermission.organization_id == organization.id,
                     RolePermission.role_id == role.id,
                     RolePermission.permission_id.in_(

@@ -3,9 +3,9 @@
 The caller owns the SQLAlchemy transaction. Operations lock the chunk set,
 validate its current state, and flush changes without committing.
 """
-
 from __future__ import annotations
 
+import hashlib
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -22,6 +22,10 @@ from enterprise_flow_ai_api.models.documents.document_rag import (
 )
 from enterprise_flow_ai_api.models.documents.document_version import (
     DocumentVersion,
+)
+from enterprise_flow_ai_api.services.documents.document_chunker import (
+    ChunkingConfig,
+    GeneratedChunk,
 )
 
 
@@ -222,6 +226,113 @@ def cancel_chunk_set(
         )
 
     chunk_set.status = "CANCELLED"
+    chunk_set.completed_at = datetime.now(UTC)
+
+    db.flush()
+    return chunk_set
+
+def persist_and_complete_chunk_set(
+    db: Session,
+    *,
+    organization_id: UUID,
+    chunk_set_id: UUID,
+    chunks: tuple[GeneratedChunk, ...],
+    config: ChunkingConfig | None = None,
+) -> DocumentChunkSet:
+    """Persist all generated chunks and complete the chunk set atomically.
+
+    The caller owns the transaction. This function flushes but never commits.
+    A transaction rollback will undo both the chunk inserts and completion.
+    """
+    settings = config or ChunkingConfig()
+
+    if not chunks:
+        raise DocumentChunkSetConflictError(
+            "A chunk set cannot be completed without generated chunks."
+        )
+
+    expected_ordinals = list(range(len(chunks)))
+    actual_ordinals = [chunk.chunk_ordinal for chunk in chunks]
+
+    if actual_ordinals != expected_ordinals:
+        raise DocumentChunkSetConflictError(
+            "Chunk ordinals must be sequential, starting at zero."
+        )
+
+    for chunk in chunks:
+        expected_hash = hashlib.sha256(
+            chunk.content.encode("utf-8")
+        ).hexdigest()
+
+        if chunk.content_sha256 != expected_hash:
+            raise DocumentChunkSetConflictError(
+                "A generated chunk has an invalid content hash."
+            )
+
+        if chunk.page_end < chunk.page_start:
+            raise DocumentChunkSetConflictError(
+                "A generated chunk has an invalid page range."
+            )
+
+    chunk_set = _get_locked_chunk_set(
+        db,
+        organization_id=organization_id,
+        chunk_set_id=chunk_set_id,
+    )
+    _require_status(chunk_set, expected_status="PROCESSING")
+    _require_source_eligibility(db, chunk_set=chunk_set)
+
+    if (
+        chunk_set.chunking_strategy != settings.strategy
+        or chunk_set.chunking_version != settings.version
+    ):
+        raise DocumentChunkSetConflictError(
+            "Chunking configuration does not match the chunk set."
+        )
+
+    existing_count = db.scalar(
+        select(func.count(DocumentChunk.id)).where(
+            DocumentChunk.organization_id == organization_id,
+            DocumentChunk.chunk_set_id == chunk_set_id,
+        )
+    )
+
+    if existing_count:
+        raise DocumentChunkSetConflictError(
+            "Chunks have already been persisted for this chunk set."
+        )
+
+    records = [
+        DocumentChunk(
+            organization_id=organization_id,
+            chunk_set_id=chunk_set_id,
+            chunk_ordinal=chunk.chunk_ordinal,
+            content=chunk.content,
+            content_sha256=chunk.content_sha256,
+            page_start=chunk.page_start,
+            page_end=chunk.page_end,
+            section_path=chunk.section_path,
+        )
+        for chunk in chunks
+    ]
+
+    db.add_all(records)
+    db.flush()
+
+    persisted_count = db.scalar(
+        select(func.count(DocumentChunk.id)).where(
+            DocumentChunk.organization_id == organization_id,
+            DocumentChunk.chunk_set_id == chunk_set_id,
+        )
+    )
+
+    if persisted_count != len(chunks):
+        raise DocumentChunkSetConflictError(
+            "Persisted chunk count does not match generated chunk count."
+        )
+
+    chunk_set.chunk_count = persisted_count
+    chunk_set.status = "CHUNKED"
     chunk_set.completed_at = datetime.now(UTC)
 
     db.flush()

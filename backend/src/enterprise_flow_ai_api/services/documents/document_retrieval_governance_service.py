@@ -295,6 +295,10 @@ def approve_document_retrieval(
         raise DocumentRetrievalGovernanceConflictError(
             "Only a completed chunk set with persisted chunks can be approved."
         )
+    if chunk_set.embedding_status != "EMBEDDED":
+        raise DocumentRetrievalGovernanceConflictError(
+            "Only a fully embedded chunk set can be approved for retrieval."
+        )
 
     _require_source_eligibility(db, chunk_set=chunk_set)
 

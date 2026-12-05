@@ -190,6 +190,7 @@ async def answer_quality_question(
         limit=retrieval_limit,
     )
     if not retrieved:
+        db.rollback()
         return QualityRAGAnswer(
             answer=(
                 "I cannot answer this from the currently approved MQT quality "
@@ -209,6 +210,8 @@ async def answer_quality_question(
         "quality_investigation_evidence": quality_evidence or {},
         "approved_document_sources": sources,
     }
+    # Release the read-only retrieval transaction before the generation call.
+    db.rollback()
     response = await ai_gateway.generate(
         AIRequest(
             system_instruction=QUALITY_ASSISTANT_SYSTEM_INSTRUCTION,

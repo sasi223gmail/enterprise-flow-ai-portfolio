@@ -1,4 +1,5 @@
 """Bounded input tests for MQT approved-evidence retrieval."""
+import asyncio
 import pytest
 from enterprise_flow_ai_api.services.documents.quality_evidence_retrieval_service import QualityEvidenceRetrievalError, search_approved_quality_evidence
 

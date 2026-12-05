@@ -11,15 +11,20 @@ Run from backend:
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
+from sqlalchemy import URL, create_engine, select, text
+from sqlalchemy.orm import Session
+
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_ROOT / "src"))
 
+from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.db.session import SessionLocal
 from enterprise_flow_ai_api.models.identity.employee_profile import (
     EmployeeProfile,
@@ -45,8 +50,6 @@ from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     record_inspection_measurement,
     start_quality_inspection,
 )
-from sqlalchemy import select
-
 ORG_CODE = "NORTHSTAR"
 DATASET_ID = "NORTHSTAR_AI_MVP"
 BATCH_YEAR = 2026
@@ -526,6 +529,8 @@ def seed(db):
         select(OrganizationMembership).where(
             OrganizationMembership.organization_id == organization.id,
             OrganizationMembership.status == "ACTIVE",
+            OrganizationMembership.user_id.is_not(None),
+            OrganizationMembership.service_principal_id.is_(None),
         )
     )
     if membership is None:
@@ -622,13 +627,57 @@ def seed(db):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "--database",
+        choices=("application", "test"),
+        default="application",
+        help="Target database. Test is isolated and requires an explicit mutation opt-in.",
+    )
+    parser.add_argument(
         "--apply",
         action="store_true",
         help="Commit the seed data. Without this flag, all changes are rolled back.",
     )
     args = parser.parse_args()
 
-    db = SessionLocal()
+    engine = None
+    if args.database == "test":
+        settings = get_settings()
+        if args.apply and os.getenv("EF_ALLOW_STAGE9_TEST_DB_MUTATIONS") != "1":
+            raise RuntimeError(
+                "Test database writes require EF_ALLOW_STAGE9_TEST_DB_MUTATIONS=1."
+            )
+        password = settings.migration_password.get_secret_value()
+        if not password:
+            raise RuntimeError("EF_MIGRATION_PASSWORD is required for the test database.")
+        url = URL.create(
+            "postgresql+psycopg",
+            username=settings.migration_user,
+            password=password,
+            host=settings.database_host,
+            port=settings.database_port,
+            database=settings.database_testdb_name,
+        )
+        engine = create_engine(url, pool_pre_ping=True)
+        with engine.connect() as connection:
+            database_name = connection.execute(
+                text("SELECT current_database()")
+            ).scalar_one()
+            database_user = connection.execute(
+                text("SELECT current_user")
+            ).scalar_one()
+        if (
+            database_name != settings.database_testdb_name
+            or database_name == settings.database_name
+            or database_user != settings.migration_user
+        ):
+            engine.dispose()
+            raise RuntimeError("Refusing an unexpected test database or database user.")
+        db = Session(engine, autoflush=False, expire_on_commit=False)
+        print(f"Target database: {database_name} as {database_user}")
+    else:
+        db = SessionLocal()
+        print(f"Target database: {get_settings().database_name} (application)")
+
     try:
         summary = seed(db)
 
@@ -650,6 +699,8 @@ def main():
         raise
     finally:
         db.close()
+        if engine is not None:
+            engine.dispose()
 
 
 if __name__ == "__main__":

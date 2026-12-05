@@ -11,11 +11,11 @@ Expose a small, explicit set of read-only capabilities that the Quality Team Ass
 
 ## 2. Initial tool set
 
-1. **Get sample investigation** — resolve a Sample Number through the existing tenant- and facility-authorized investigation path. Return inspection, measurements, product/batch context, nonconformance, hold, disposition history, approval state, and evidence gaps.
-2. **Search approved quality evidence** — retrieve only approved MQT quality-document chunks that are eligible for the caller's organization and facility. Preserve source version, chunk, page/section, and document provenance.
-3. **Get approved source detail** — return the exact source metadata/snippet for a retrieved citation, subject to the same authorization and approval checks.
+Stage 10 intentionally exposes only one model-callable tool:
 
-The model must not provide organization IDs, facility IDs, membership IDs, role claims, or authorization decisions. The authenticated request context supplies identity and scope. The tool layer must not trust model-generated identifiers as proof of access.
+1. **Get sample investigation** — resolve a Sample Number through the existing tenant- and facility-authorized investigation path. Return inspection, measurements, product/batch context, nonconformance, hold, disposition history, approval state, and evidence gaps.
+
+Approved quality-document retrieval is deliberately **not** exposed as a model-callable tool. Stage 11 performs retrieval in server-controlled orchestration after authorizing the sample and deriving its facility from persisted records. Citation metadata is assembled by the application. This reduces model autonomy and prevents the model from selecting tenant/facility scope or invoking arbitrary retrieval paths.
 
 ## 3. Security and business boundaries
 
@@ -66,4 +66,4 @@ Do not start implementation against an unverified Stage 9 branch. The Stage 9 br
 - The model cannot supply organization/facility scope. Unknown tool names and extra input fields are rejected.
 - Added unit tests for strict input, allow-list behavior, and read-only metadata.
 
-**Still pending:** execution of backend lint/tests, PostgreSQL authorization integration tests, and owner review. Approved-document retrieval is supplied by Stage 11.
+**Still pending:** execution of backend lint/tests, PostgreSQL authorization integration tests, and owner review. Stage 11 performs approved-document retrieval inside application-controlled orchestration, not through an additional model-callable tool.

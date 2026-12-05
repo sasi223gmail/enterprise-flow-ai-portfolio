@@ -1,4 +1,8 @@
-"""Provision the initial local Northstar QUALITY_VIEWER identity.\n\nDo not use this script for additional Entra identities: it assigns QUALITY_VIEWER.\nUse link_stage9_test_governor_identity.py for the separate Stage 9 governor identity.\n"""
+"""Provision the initial local Northstar QUALITY_VIEWER identity.
+
+Do not use this script for additional Entra identities: it assigns QUALITY_VIEWER.
+Use link_stage9_test_governor_identity.py for the separate Stage 9 governor identity.
+"""
 
 import argparse
 import os

@@ -8,7 +8,7 @@ import argparse
 import os
 from getpass import getpass
 
-from sqlalchemy import URL, create_engine, text
+from sqlalchemy import URL, create_engine, select, text
 from sqlalchemy.orm import Session
 
 from enterprise_flow_ai_api.core.config import get_settings
@@ -29,7 +29,6 @@ from enterprise_flow_ai_api.models.identity import (
     UserRoleAssignment,
 )
 from enterprise_flow_ai_api.models.platform import Facility, Organization
-from sqlalchemy import select
 
 ORG_CODE = "NORTHSTAR"
 ORG_NAME = "Northstar Chocolate Manufacturing Group"

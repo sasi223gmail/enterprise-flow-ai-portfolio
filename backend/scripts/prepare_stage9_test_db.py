@@ -18,7 +18,7 @@ from sqlalchemy import URL, create_engine, text
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_ROOT / "src"))
 
-from enterprise_flow_ai_api.core.config import get_settings  # noqa: E402
+from enterprise_flow_ai_api.core.config import get_settings
 
 
 def validate_test_database() -> tuple[str, str, str, str]:
@@ -114,7 +114,8 @@ def main() -> int:
 
     config = Config(str(BACKEND_ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(BACKEND_ROOT / "migrations"))
-    command.upgrade(config, "head", x=["database=test"])
+    config.cmd_opts = argparse.Namespace(x=["database=test"])
+    command.upgrade(config, "head")
     print("Stage 9 test database migrations completed.")
     return 0
 

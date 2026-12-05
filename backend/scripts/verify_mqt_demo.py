@@ -14,6 +14,10 @@ import argparse
 import sys
 from collections import Counter, defaultdict
 
+from sqlalchemy import URL, create_engine, select, text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
 from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.db.session import SessionLocal
 from enterprise_flow_ai_api.models.identity.employee_profile import EmployeeProfile
@@ -36,9 +40,6 @@ from enterprise_flow_ai_api.models.platform.business_object_reference import (
 )
 from enterprise_flow_ai_api.models.platform.facility import Facility
 from enterprise_flow_ai_api.models.platform.organization import Organization
-from sqlalchemy import URL, create_engine, select, text
-from sqlalchemy.orm import Session
-from sqlalchemy.exc import SQLAlchemyError
 
 ORG_CODE = "NORTHSTAR"
 DATASET_ID = "NORTHSTAR_AI_MVP"

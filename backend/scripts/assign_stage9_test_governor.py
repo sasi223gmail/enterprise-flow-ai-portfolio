@@ -16,8 +16,8 @@ from __future__ import annotations
 
 import argparse
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
 from uuid import UUID
 
 from sqlalchemy import URL, create_engine, select, text
@@ -26,22 +26,22 @@ from sqlalchemy.orm import Session
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_ROOT / "src"))
 
-from enterprise_flow_ai_api.core.config import get_settings  # noqa: E402
-from enterprise_flow_ai_api.core.permission_catalog import (  # noqa: E402
+from enterprise_flow_ai_api.core.config import get_settings
+from enterprise_flow_ai_api.core.permission_catalog import (
     DOCUMENTS_RAG_APPROVE,
     DOCUMENTS_RAG_REVOKE,
 )
-from enterprise_flow_ai_api.models.identity.organization_membership import (  # noqa: E402
+from enterprise_flow_ai_api.models.identity.organization_membership import (
     OrganizationMembership,
 )
-from enterprise_flow_ai_api.models.identity.permission import Permission  # noqa: E402
-from enterprise_flow_ai_api.models.identity.role import Role  # noqa: E402
-from enterprise_flow_ai_api.models.identity.role_permission import RolePermission  # noqa: E402
-from enterprise_flow_ai_api.models.identity.user_role_assignment import (  # noqa: E402
+from enterprise_flow_ai_api.models.identity.permission import Permission
+from enterprise_flow_ai_api.models.identity.role import Role
+from enterprise_flow_ai_api.models.identity.role_permission import RolePermission
+from enterprise_flow_ai_api.models.identity.user_role_assignment import (
     UserRoleAssignment,
 )
-from enterprise_flow_ai_api.models.platform.facility import Facility  # noqa: E402
-from enterprise_flow_ai_api.models.platform.organization import Organization  # noqa: E402
+from enterprise_flow_ai_api.models.platform.facility import Facility
+from enterprise_flow_ai_api.models.platform.organization import Organization
 
 ORG_CODE = "NORTHSTAR"
 ROLE_CODE = "QUALITY_DOCUMENT_GOVERNOR"

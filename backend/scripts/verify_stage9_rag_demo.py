@@ -17,17 +17,21 @@ from sqlalchemy.orm import Session
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_ROOT / "src"))
 
-from enterprise_flow_ai_api.core.config import get_settings  # noqa: E402
+from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.core.permission_catalog import (
     DOCUMENTS_RAG_APPROVE,
     DOCUMENTS_RAG_RETRIEVE,
     DOCUMENTS_RAG_REVOKE,
-)  # noqa: E402
-from enterprise_flow_ai_api.models.documents.document import Document  # noqa: E402
-from enterprise_flow_ai_api.models.documents.document_rag import DocumentChunk, DocumentChunkSet, DocumentRetrievalDecision  # noqa: E402
-from enterprise_flow_ai_api.models.documents.document_version import DocumentVersion  # noqa: E402
-from enterprise_flow_ai_api.models.identity.permission import Permission  # noqa: E402
-from enterprise_flow_ai_api.models.platform.organization import Organization  # noqa: E402
+)
+from enterprise_flow_ai_api.models.documents.document import Document
+from enterprise_flow_ai_api.models.documents.document_rag import (
+    DocumentChunk,
+    DocumentChunkSet,
+    DocumentRetrievalDecision,
+)
+from enterprise_flow_ai_api.models.documents.document_version import DocumentVersion
+from enterprise_flow_ai_api.models.identity.permission import Permission
+from enterprise_flow_ai_api.models.platform.organization import Organization
 
 DATASET = "NORTHSTAR_STAGE9_RAG_SYNTHETIC"
 EXPECTED = {
@@ -133,11 +137,9 @@ def main() -> int:
                     if document.external_reference == "NS-CHIPS-SPEC-001"
                 )
                 spec_versions = sorted(
-                    (
                         version.version_number
                         for version in versions
                         if version.document_id == spec_document.id
-                    )
                 )
                 decisions_are_scoped = all(
                     decision.chunk_set_id in chunk_set_ids

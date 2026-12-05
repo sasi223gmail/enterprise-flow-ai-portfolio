@@ -27,13 +27,13 @@ from sqlalchemy.orm import Session
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_ROOT / "src"))
 
-from enterprise_flow_ai_api.core.config import get_settings  # noqa: E402
-from enterprise_flow_ai_api.models.documents.document_rag import DocumentChunkSet  # noqa: E402
-from enterprise_flow_ai_api.models.identity.organization_membership import (  # noqa: E402
+from enterprise_flow_ai_api.core.config import get_settings
+from enterprise_flow_ai_api.models.documents.document_rag import DocumentChunkSet
+from enterprise_flow_ai_api.models.identity.organization_membership import (
     OrganizationMembership,
 )
-from enterprise_flow_ai_api.models.platform.organization import Organization  # noqa: E402
-from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import (  # noqa: E402
+from enterprise_flow_ai_api.models.platform.organization import Organization
+from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import (
     approve_document_retrieval,
     revoke_document_retrieval,
 )

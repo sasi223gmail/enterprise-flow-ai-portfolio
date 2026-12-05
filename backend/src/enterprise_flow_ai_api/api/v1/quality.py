@@ -48,6 +48,7 @@ from enterprise_flow_ai_api.api.schemas.quality import (
     QualitySampleInvestigationResponse,
     QualitySampleInvestigationSampleResponse,
 )
+from enterprise_flow_ai_api.core.permission_catalog import DOCUMENTS_RAG_RETRIEVE
 from enterprise_flow_ai_api.db.session import get_db
 from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import (
     DocumentRetrievalGovernanceAuthorizationError,

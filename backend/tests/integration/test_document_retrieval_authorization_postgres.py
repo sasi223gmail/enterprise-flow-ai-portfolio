@@ -38,9 +38,9 @@ from enterprise_flow_ai_api.models.platform.facility import Facility
 from enterprise_flow_ai_api.models.platform.organization import Organization
 from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import (
     DocumentRetrievalGovernanceAuthorizationError,
+    _require_authorized_human,
     approve_document_retrieval,
     revoke_document_retrieval,
-    _require_authorized_human,
 )
 from enterprise_flow_ai_api.services.documents.document_retrieval_service import (
     retrieve_approved_document_chunks,

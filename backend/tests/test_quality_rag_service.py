@@ -314,6 +314,7 @@ def test_quality_question_rejects_question_over_maximum_length():
     embedding_gateway = MagicMock()
     embedding_gateway.embed = AsyncMock()
     ai_gateway = MagicMock()
+    ai_gateway.generate = AsyncMock()
 
     with pytest.raises(rag.QualityRAGInputError, match="cannot exceed 2000"):
         asyncio.run(

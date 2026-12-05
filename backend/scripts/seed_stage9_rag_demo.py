@@ -32,22 +32,29 @@ from sqlalchemy.orm import Session
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_ROOT / "src"))
 
-from enterprise_flow_ai_api.ai.embedding_factory import create_embedding_gateway  # noqa: E402
-from enterprise_flow_ai_api.ai.models import EmbeddingRequest, EmbeddingTaskType  # noqa: E402
-from enterprise_flow_ai_api.core.config import get_settings  # noqa: E402
+from enterprise_flow_ai_api.ai.embedding_factory import create_embedding_gateway
+from enterprise_flow_ai_api.ai.models import EmbeddingRequest, EmbeddingTaskType
+from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.core.permission_catalog import (
     DOCUMENTS_RAG_APPROVE,
     DOCUMENTS_RAG_RETRIEVE,
     DOCUMENTS_RAG_REVOKE,
-)  # noqa: E402
-from enterprise_flow_ai_api.models.documents.document import Document  # noqa: E402
-from enterprise_flow_ai_api.models.documents.document_extraction import DocumentExtraction  # noqa: E402
-from enterprise_flow_ai_api.models.documents.document_rag import DocumentChunk, DocumentChunkSet  # noqa: E402
-from enterprise_flow_ai_api.models.documents.document_version import DocumentVersion  # noqa: E402
-from enterprise_flow_ai_api.models.identity.organization_membership import OrganizationMembership  # noqa: E402
-from enterprise_flow_ai_api.models.identity.permission import Permission  # noqa: E402
-from enterprise_flow_ai_api.models.platform.facility import Facility  # noqa: E402
-from enterprise_flow_ai_api.models.platform.organization import Organization  # noqa: E402
+)
+from enterprise_flow_ai_api.models.documents.document import Document
+from enterprise_flow_ai_api.models.documents.document_extraction import (
+    DocumentExtraction,
+)
+from enterprise_flow_ai_api.models.documents.document_rag import (
+    DocumentChunk,
+    DocumentChunkSet,
+)
+from enterprise_flow_ai_api.models.documents.document_version import DocumentVersion
+from enterprise_flow_ai_api.models.identity.organization_membership import (
+    OrganizationMembership,
+)
+from enterprise_flow_ai_api.models.identity.permission import Permission
+from enterprise_flow_ai_api.models.platform.facility import Facility
+from enterprise_flow_ai_api.models.platform.organization import Organization
 
 DATASET = "NORTHSTAR_STAGE9_RAG_SYNTHETIC"
 ORG_CODE = "NORTHSTAR"
@@ -440,8 +447,6 @@ def main() -> int:
             print(f"Validated target: {database} as {user}")
             print(f"Created synthetic sources: {created}; already present: {skipped}")
             print("All created chunk sets remain unapproved pending human governance.")
-    except Exception:
-        raise
     finally:
         engine.dispose()
     return 0

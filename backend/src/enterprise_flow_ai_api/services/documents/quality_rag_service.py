@@ -155,9 +155,9 @@ async def answer_quality_question(
 ) -> QualityRAGAnswer:
     """Answer a quality question using authorized, currently approved MQT sources.
 
-    No database writes are performed. The service rolls back its read-only
-    retrieval transaction before the generation request to release database
-    resources. A missing approved corpus results in deterministic abstention.
+    No database writes or transaction completion are performed. The caller
+    owns the session transaction and is responsible for commit or rollback.
+    A missing approved corpus results in deterministic abstention.
     """
     normalized_question = question.strip()
     if not normalized_question:
@@ -192,7 +192,6 @@ async def answer_quality_question(
         limit=retrieval_limit,
     )
     if not retrieved:
-        db.rollback()
         return QualityRAGAnswer(
             answer=(
                 "I cannot answer this from the currently approved MQT quality "
@@ -212,8 +211,7 @@ async def answer_quality_question(
         "quality_investigation_evidence": quality_evidence or {},
         "approved_document_sources": sources,
     }
-    # Release the read-only retrieval transaction before the generation call.
-    db.rollback()
+    # Transaction lifecycle remains with the caller; this service is read-only.
     response = await ai_gateway.generate(
         AIRequest(
             system_instruction=QUALITY_ASSISTANT_SYSTEM_INSTRUCTION,

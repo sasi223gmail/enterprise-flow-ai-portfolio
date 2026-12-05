@@ -71,6 +71,13 @@ def main() -> int:
             "No approved MQT document source was cited. Verify document version, "
             "embedding completion, and explicit retrieval approval."
         )
+    answer = assistant.get("answer", "")
+    if require_document and not any(
+        f"[{item.get('source_id')}]" in answer for item in document_sources
+    ):
+        raise SystemExit(
+            "The answer did not cite a retrieved approved MQT document source."
+        )
 
     print(json.dumps({
         "result": "QUALITY_ASSISTANT_SMOKE_TEST_PASSED",

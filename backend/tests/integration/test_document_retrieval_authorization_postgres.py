@@ -502,3 +502,132 @@ def test_postgres_retrieval_requires_approval_and_stops_after_revocation(
         "APPROVED",
         "REVOKED",
     ]
+
+def test_postgres_retrieval_excludes_approved_superseded_version(
+    db_session: Session,
+) -> None:
+    membership, facility, _other_facility = create_authorization_graph(
+        db_session,
+    )
+    assignment = db_session.scalar(
+        select(UserRoleAssignment).where(
+            UserRoleAssignment.organization_id == membership.organization_id,
+            UserRoleAssignment.membership_id == membership.id,
+        )
+    )
+    assignment.facility_id = facility.id
+
+    revision_one, _chunk_one = create_embedded_document_graph(
+        db_session,
+        organization_id=membership.organization_id,
+        facility_id=facility.id,
+        membership_id=membership.id,
+    )
+    document = db_session.get(Document, revision_one.document_id)
+    now = datetime.now(UTC)
+    revision_two_content = (
+        "Synthetic specification revision 2 supersedes revision 1. "
+        "The current moisture maximum is 2.3 percent."
+    )
+    fingerprint = sha256(revision_two_content.encode("utf-8")).hexdigest()
+    version_two = DocumentVersion(
+        organization_id=membership.organization_id,
+        document_id=document.id,
+        version_number=2,
+        storage_provider="synthetic",
+        storage_key=f"integration/{document.id}/v2.txt",
+        original_filename="integration-spec-v2.txt",
+        media_type="text/plain",
+        size_bytes=len(revision_two_content.encode("utf-8")),
+        sha256=fingerprint,
+        status="AVAILABLE",
+        uploaded_by_membership_id=membership.id,
+        status_changed_at=now,
+    )
+    db_session.add(version_two)
+    db_session.flush()
+
+    extraction_two = DocumentExtraction(
+        organization_id=membership.organization_id,
+        document_id=document.id,
+        document_version_id=version_two.id,
+        extraction_profile="SYNTHETIC_TEST_V1",
+        attempt_number=1,
+        idempotency_key=f"rag-integration:{document.id}:extract:v2",
+        request_fingerprint=fingerprint,
+        status="SUCCEEDED",
+        claim_generation=0,
+        requested_by_membership_id=membership.id,
+        provider="synthetic",
+        model_name="integration-fixture",
+        result_data={"text": revision_two_content},
+        validation_data={"accepted": True},
+        started_at=now,
+        completed_at=now,
+        status_changed_at=now,
+    )
+    db_session.add(extraction_two)
+    db_session.flush()
+
+    revision_two = DocumentChunkSet(
+        organization_id=membership.organization_id,
+        document_id=document.id,
+        facility_id=facility.id,
+        document_version_id=version_two.id,
+        extraction_id=extraction_two.id,
+        scope_code="MQT_QUALITY",
+        status="CHUNKED",
+        chunking_strategy="INTEGRATION_TEST",
+        chunking_version="1.0",
+        embedding_provider="synthetic",
+        embedding_model="integration-vector",
+        embedding_dimensions=768,
+        embedding_task_type="RETRIEVAL_DOCUMENT",
+        embedding_status="EMBEDDED",
+        embedding_started_at=now,
+        embedding_completed_at=now,
+        embedding_attempt_count=1,
+        chunk_count=1,
+        idempotency_key=f"rag-integration:{document.id}:chunks:v2",
+        request_fingerprint=fingerprint,
+        completed_at=now,
+    )
+    db_session.add(revision_two)
+    db_session.flush()
+    db_session.add(
+        DocumentChunk(
+            organization_id=membership.organization_id,
+            chunk_set_id=revision_two.id,
+            chunk_ordinal=0,
+            content=revision_two_content,
+            content_sha256=fingerprint,
+            page_start=4,
+            page_end=4,
+            section_path="4.2 Acceptance criteria — Revision 2",
+            source_metadata={"synthetic": True, "revision": 2},
+            embedding=[1.0] + [0.0] * 767,
+        )
+    )
+    db_session.flush()
+
+    for chunk_set in (revision_one, revision_two):
+        approve_document_retrieval(
+            db_session,
+            organization_id=membership.organization_id,
+            chunk_set_id=chunk_set.id,
+            membership_id=membership.id,
+            reason="Integration test version lifecycle approval.",
+        )
+
+    retrieved = retrieve_approved_document_chunks(
+        db_session,
+        organization_id=membership.organization_id,
+        membership_id=membership.id,
+        facility_id=facility.id,
+        query_embedding=[1.0] + [0.0] * 767,
+    )
+
+    assert len(retrieved) == 1
+    assert retrieved[0].chunk.chunk_set_id == revision_two.id
+    assert retrieved[0].document_version_number == 2
+    assert "revision 2" in retrieved[0].chunk.content

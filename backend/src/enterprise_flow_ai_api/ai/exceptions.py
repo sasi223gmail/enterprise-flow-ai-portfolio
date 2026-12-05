@@ -16,3 +16,10 @@ class AITimeoutError(AIError):
 
 class AIEmptyResponseError(AIError):
     """The AI provider returned no usable text."""
+
+class AIEmbeddingError(AIError):
+    """The embedding provider returned an unusable result."""
+
+
+class AIEmbeddingDimensionError(AIEmbeddingError):
+    """The embedding dimension differs from the configured dimension."""

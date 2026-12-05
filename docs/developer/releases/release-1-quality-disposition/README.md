@@ -192,3 +192,10 @@ Verification after commit `4234e30`:
 ## Demonstration
 
 The end-to-end scenario, screenshots, architecture details, evaluation results, and deployment information will be added after implementation and verification.
+
+
+## Quality Team Assistant implementation stages
+
+- [Stage 9 — MQT quality-document RAG foundation](stage-9-rag-quality-requirements.md)
+- [Stage 10 — Authorized Quality Assistant Tools](stage-10-quality-assistant-tools.md)
+- [Stage 11 — Quality Assistant Orchestration and Grounded Answers](stage-11-quality-assistant-orchestration.md)

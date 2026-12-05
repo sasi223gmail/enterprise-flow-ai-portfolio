@@ -1,6 +1,8 @@
 """Tests for O2C, S2P, and MQT exception extension models."""
 
 import pytest
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint
+
 from enterprise_flow_ai_api.models.mqt import MQTException
 from enterprise_flow_ai_api.models.mqt.mqt_exception import (
     _prevent_mqt_exception_delete,
@@ -14,7 +16,6 @@ from enterprise_flow_ai_api.models.s2p import S2PException
 from enterprise_flow_ai_api.models.s2p.s2p_exception import (
     _prevent_s2p_exception_delete,
 )
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint
 
 
 def test_parent_has_composite_domain_candidate_key():

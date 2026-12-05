@@ -72,6 +72,11 @@ class DocumentExtraction(Base):
             "extraction_profile",
             "attempt_number",
         ),
+        UniqueConstraint(
+            "organization_id",
+            "document_version_id",
+            "id",
+        ),
         Index(
             "ix_document_extractions_org_version_profile_status",
             "organization_id",

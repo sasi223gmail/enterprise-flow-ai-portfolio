@@ -8,13 +8,21 @@ from .document_associations import (
     DocumentWorkflowTask,
 )
 from .document_extraction import DocumentExtraction
+from .document_rag import (
+    DocumentChunk,
+    DocumentChunkSet,
+    DocumentRetrievalDecision,
+)
 from .document_version import DocumentVersion
 
 __all__ = [
     "Document",
     "DocumentApprovalRequest",
     "DocumentBusinessException",
+    "DocumentChunk",
+    "DocumentChunkSet",
     "DocumentExtraction",
+    "DocumentRetrievalDecision",
     "DocumentVersion",
     "DocumentWorkflowInstance",
     "DocumentWorkflowTask",

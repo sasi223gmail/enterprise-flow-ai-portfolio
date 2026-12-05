@@ -6,17 +6,49 @@ from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 
 from enterprise_flow_ai_api.ai.exceptions import (
     AIConfigurationError,
     AIProviderError,
     AITimeoutError,
 )
+from enterprise_flow_ai_api.api import dependencies
+from enterprise_flow_ai_api.api.dependencies import get_current_principal
 from enterprise_flow_ai_api.api.v1 import quality as quality_api
+from enterprise_flow_ai_api.db.session import get_db
+from enterprise_flow_ai_api.main import app
 from enterprise_flow_ai_api.services.documents.quality_rag_service import (
     QualityRAGAnswer,
     QualityRAGCitation,
 )
+
+
+@pytest.fixture
+def db():
+    return SimpleNamespace(commit=Mock(), rollback=Mock())
+
+
+@pytest.fixture
+def principal():
+    return SimpleNamespace(
+        organization=SimpleNamespace(id=uuid4()),
+        membership=SimpleNamespace(id=uuid4()),
+    )
+
+
+@pytest.fixture
+def client(db, principal):
+    def override_get_db():
+        yield db
+
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_principal] = lambda: principal
+
+    with TestClient(app) as test_client:
+        yield test_client
+
+    app.dependency_overrides.clear()
 
 
 def test_quality_assistant_returns_grounded_answer_and_citations(

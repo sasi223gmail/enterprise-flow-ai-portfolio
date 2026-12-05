@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
@@ -152,6 +153,7 @@ async def answer_quality_question(
     ai_gateway: AIGateway,
     quality_evidence: dict[str, Any] | None = None,
     retrieval_limit: int = DEFAULT_RETRIEVAL_LIMIT,
+    before_generation: Callable[[], None] | None = None,
 ) -> QualityRAGAnswer:
     """Answer a quality question using authorized, currently approved MQT sources.
 
@@ -211,7 +213,9 @@ async def answer_quality_question(
         "quality_investigation_evidence": quality_evidence or {},
         "approved_document_sources": sources,
     }
-    # Transaction lifecycle remains with the caller; this service is read-only.
+    # The caller may release its read transaction before the external provider call.
+    if before_generation is not None:
+        before_generation()
     response = await ai_gateway.generate(
         AIRequest(
             system_instruction=QUALITY_ASSISTANT_SYSTEM_INSTRUCTION,

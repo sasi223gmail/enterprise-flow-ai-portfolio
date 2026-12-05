@@ -204,6 +204,37 @@ def main() -> None:
             permission_by_code = {
                 permission.code: permission for permission in permissions
             }
+            existing_viewer_governance_grant = db.scalar(
+                select(RolePermission.id).where(
+                    RolePermission.organization_id == organization.id,
+                    RolePermission.role_id == role.id,
+                    RolePermission.permission_id.in_(
+                        (
+                            permission_by_code[DOCUMENTS_RAG_APPROVE.code].id,
+                            permission_by_code[DOCUMENTS_RAG_REVOKE.code].id,
+                        )
+                    ),
+                )
+            )
+            if existing_viewer_governance_grant is not None:
+                raise RuntimeError(
+                    "QUALITY_VIEWER already has a governance permission. "
+                    "Refusing to silently retain or alter that grant."
+                )
+
+            existing_governor_assignment = db.scalar(
+                select(UserRoleAssignment.id).where(
+                    UserRoleAssignment.organization_id == organization.id,
+                    UserRoleAssignment.role_id == governor_role.id,
+                    UserRoleAssignment.status == "ACTIVE",
+                )
+            )
+            if existing_governor_assignment is not None:
+                raise RuntimeError(
+                    "QUALITY_DOCUMENT_GOVERNOR already has an active user "
+                    "assignment. Refusing to modify or silently preserve it."
+                )
+
             viewer_permissions = (
                 permission_by_code[QUALITY_INSPECTIONS_READ.code],
                 permission_by_code[DOCUMENTS_RAG_RETRIEVE.code],

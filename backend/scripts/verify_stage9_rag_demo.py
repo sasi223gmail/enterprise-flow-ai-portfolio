@@ -18,9 +18,15 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_ROOT / "src"))
 
 from enterprise_flow_ai_api.core.config import get_settings  # noqa: E402
+from enterprise_flow_ai_api.core.permission_catalog import (
+    DOCUMENTS_RAG_APPROVE,
+    DOCUMENTS_RAG_RETRIEVE,
+    DOCUMENTS_RAG_REVOKE,
+)  # noqa: E402
 from enterprise_flow_ai_api.models.documents.document import Document  # noqa: E402
 from enterprise_flow_ai_api.models.documents.document_rag import DocumentChunk, DocumentChunkSet, DocumentRetrievalDecision  # noqa: E402
 from enterprise_flow_ai_api.models.documents.document_version import DocumentVersion  # noqa: E402
+from enterprise_flow_ai_api.models.identity.permission import Permission  # noqa: E402
 from enterprise_flow_ai_api.models.platform.organization import Organization  # noqa: E402
 
 DATASET = "NORTHSTAR_STAGE9_RAG_SYNTHETIC"
@@ -108,6 +114,20 @@ def main() -> int:
                     )
                 ).all()
 
+                permission_codes = {
+                    permission.code
+                    for permission in db.scalars(
+                        select(Permission).where(
+                            Permission.code.in_(
+                                (
+                                    DOCUMENTS_RAG_RETRIEVE.code,
+                                    DOCUMENTS_RAG_APPROVE.code,
+                                    DOCUMENTS_RAG_REVOKE.code,
+                                )
+                            )
+                        )
+                    ).all()
+                }
                 spec_document = next(
                     document
                     for document in documents
@@ -138,6 +158,11 @@ def main() -> int:
                     ),
                     "chunks": len(chunks) == 5 and all(c.embedding is not None and len(c.embedding) == 768 for c in chunks),
                     "governance decisions reference this corpus": decisions_are_scoped,
+                    "RAG permission catalogue is registered": permission_codes == {
+                        DOCUMENTS_RAG_RETRIEVE.code,
+                        DOCUMENTS_RAG_APPROVE.code,
+                        DOCUMENTS_RAG_REVOKE.code,
+                    },
                 }
                 if args.expect_unapproved:
                     checks["all chunk sets remain unapproved"] = len(decisions) == 0

@@ -1,13 +1,14 @@
 """Tests for typed document association ORM models."""
 
 import pytest
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index
+
 from enterprise_flow_ai_api.models.documents import (
     DocumentApprovalRequest,
     DocumentBusinessException,
     DocumentWorkflowInstance,
     DocumentWorkflowTask,
 )
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index
 
 ASSOCIATIONS = [
     (

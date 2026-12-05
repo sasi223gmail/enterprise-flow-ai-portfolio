@@ -1,8 +1,9 @@
 """Structural tests for MQT quality disposition models."""
 
-from enterprise_flow_ai_api.models.mqt import QualityDisposition, QualityHold
 from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
+
+from enterprise_flow_ai_api.models.mqt import QualityDisposition, QualityHold
 
 
 def _unique_sets(model):

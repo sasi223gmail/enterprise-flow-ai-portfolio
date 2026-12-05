@@ -99,6 +99,33 @@ QUALITY_DISPOSITIONS_READ = PermissionDefinition(
     ),
 )
 
+DOCUMENTS_RAG_APPROVE = PermissionDefinition(
+    code="documents.rag.approve",
+    name="Approve document for RAG retrieval",
+    description=(
+        "Approve an eligible, chunked MQT quality document version "
+        "for retrieval by the AI system."
+    ),
+)
+
+DOCUMENTS_RAG_REVOKE = PermissionDefinition(
+    code="documents.rag.revoke",
+    name="Revoke document RAG retrieval approval",
+    description=(
+        "Revoke a previously approved MQT quality document version "
+        "from AI retrieval."
+    ),
+)
+
+DOCUMENTS_RAG_RETRIEVE = PermissionDefinition(
+    code="documents.rag.retrieve",
+    name="Retrieve approved quality documents",
+    description=(
+        "Search approved MQT quality-document chunks within the "
+        "authenticated organization and authorized facility scope."
+    ),
+)
+
 PERMISSION_CATALOGUE = (
     ORGANIZATIONS_READ,
     QUALITY_INSPECTIONS_CREATE,
@@ -107,6 +134,9 @@ PERMISSION_CATALOGUE = (
     QUALITY_DISPOSITIONS_PROPOSE,
     QUALITY_DISPOSITIONS_APPROVE,
     QUALITY_DISPOSITIONS_READ,
+    DOCUMENTS_RAG_APPROVE,
+    DOCUMENTS_RAG_REVOKE,
+    DOCUMENTS_RAG_RETRIEVE,
 )
 
 PERMISSIONS_BY_CODE = build_permission_index(PERMISSION_CATALOGUE)

@@ -1,5 +1,6 @@
-from enterprise_flow_ai_api.db.session import engine
 from sqlalchemy import text
+
+from enterprise_flow_ai_api.db.session import engine
 
 
 def test_database_connection() -> None:

@@ -2,7 +2,10 @@ name: enterprise-flow-ai-portfolio
 
 services:
   postgres:
-    image: postgres:18
+    build:
+      context: .
+      dockerfile: docker/postgres/Dockerfile
+    image: enterprise-flow-ai-portfolio-postgres:18-pgvector
     container_name: enterprise-flow-ai-portfolio-postgres
     restart: unless-stopped
 

@@ -72,42 +72,6 @@ def main() -> None:
     if settings.environment != "development":
         raise RuntimeError("This bootstrap is restricted to development.")
 
-    db_engine = engine
-    owns_engine = False
-    if args.database == "test":
-        if os.getenv("EF_ALLOW_STAGE9_TEST_DB_MUTATIONS") != "1":
-            raise RuntimeError(
-                "Test identity provisioning requires EF_ALLOW_STAGE9_TEST_DB_MUTATIONS=1."
-            )
-        password = settings.migration_password.get_secret_value()
-        if not password:
-            raise RuntimeError("EF_MIGRATION_PASSWORD is required for the test database.")
-        test_url = URL.create(
-            "postgresql+psycopg",
-            username=settings.migration_user,
-            password=password,
-            host=settings.database_host,
-            port=settings.database_port,
-            database=settings.database_testdb_name,
-        )
-        db_engine = create_engine(test_url, pool_pre_ping=True)
-        owns_engine = True
-        with db_engine.connect() as connection:
-            database = connection.execute(
-                text("SELECT current_database()")
-            ).scalar_one()
-            database_user = connection.execute(
-                text("SELECT current_user")
-            ).scalar_one()
-        if (
-            database != settings.database_testdb_name
-            or database == settings.database_name
-            or database_user != settings.migration_user
-        ):
-            db_engine.dispose()
-            raise RuntimeError("Refusing an unexpected test database or database user.")
-    print(f"Identity bootstrap target: {settings.database_testdb_name if args.database == 'test' else settings.database_name}")
-
     expected_issuer = (
         f"https://login.microsoftonline.com/{settings.entra_tenant_id}/v2.0"
     )
@@ -158,6 +122,45 @@ def main() -> None:
     if confirmation != "CREATE":
         print("Cancelled. No database changes were made.")
         return
+
+    db_engine = engine
+    owns_engine = False
+    if args.database == "test":
+        if os.getenv("EF_ALLOW_STAGE9_TEST_DB_MUTATIONS") != "1":
+            raise RuntimeError(
+                "Test identity provisioning requires EF_ALLOW_STAGE9_TEST_DB_MUTATIONS=1."
+            )
+        password = settings.migration_password.get_secret_value()
+        if not password:
+            raise RuntimeError("EF_MIGRATION_PASSWORD is required for the test database.")
+        test_url = URL.create(
+            "postgresql+psycopg",
+            username=settings.migration_user,
+            password=password,
+            host=settings.database_host,
+            port=settings.database_port,
+            database=settings.database_testdb_name,
+        )
+        db_engine = create_engine(test_url, pool_pre_ping=True)
+        owns_engine = True
+        with db_engine.connect() as connection:
+            database = connection.execute(
+                text("SELECT current_database()")
+            ).scalar_one()
+            database_user = connection.execute(
+                text("SELECT current_user")
+            ).scalar_one()
+        if (
+            database != settings.database_testdb_name
+            or database == settings.database_name
+            or database_user != settings.migration_user
+        ):
+            db_engine.dispose()
+            raise RuntimeError("Refusing an unexpected test database or database user.")
+    print(
+        "Identity bootstrap target: "
+        f"{settings.database_testdb_name if args.database == 'test' else settings.database_name}"
+    )
 
     # Prevent SQLAlchemy development echo from printing bound identity values.
     db_engine.echo = False

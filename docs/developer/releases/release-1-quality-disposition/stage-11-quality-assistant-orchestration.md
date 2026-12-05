@@ -2,7 +2,7 @@
 
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
 **Branch:** `feature/stage-11-quality-assistant-orchestration`  
-**Status:** Initial authenticated orchestration and approved-evidence retrieval committed; runtime validation pending  
+**Status:** Authenticated orchestration, approved-evidence retrieval, and React assistant panel committed; runtime validation pending  
 **Depends on:** Stage 10 authorized tool contracts and verified Stage 9 retrieval
 
 ## 1. Outcome

@@ -1,6 +1,6 @@
 """Tests for document embedding lifecycle orchestration."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4

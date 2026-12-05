@@ -77,11 +77,13 @@ def test_vector_query_is_scoped_to_latest_approved_mqt_evidence() -> None:
             embedding_gateway=FakeEmbeddingGateway(),
         )
     )
-    sql = str(session.statement.compile(dialect=postgresql.dialect()))
-    assert "MQT_QUALITY" in sql
-    assert "APPROVED" in sql
-    assert "EMBEDDED" in sql
-    assert "gemini-embedding-2" in sql
+    compiled = session.statement.compile(dialect=postgresql.dialect())
+    sql = str(compiled)
+    parameters = set(compiled.params.values())
+    assert "MQT_QUALITY" in parameters
+    assert "APPROVED" in parameters
+    assert "EMBEDDED" in parameters
+    assert "gemini-embedding-2" in parameters
     assert "facility_id" in sql
     assert "document_retrieval_decisions" in sql
 

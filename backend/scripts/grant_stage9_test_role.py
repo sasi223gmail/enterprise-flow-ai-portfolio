@@ -16,10 +16,15 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
+from pathlib import Path
 from uuid import UUID
 
 from sqlalchemy import URL, create_engine, select, text
 from sqlalchemy.orm import Session
+
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BACKEND_ROOT / "src"))
 
 from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.core.permission_catalog import (
@@ -144,7 +149,7 @@ def apply_grant(db: Session, membership_id: UUID, facility_code: str) -> None:
         raise RuntimeError("The Stage 9 test role exists but is inactive.")
 
     for permission in permission_rows:
-        existing = db.get(RolePermission, (organization.id, role.id, permission.id))
+        existing = db.get(RolePermission, (role.id, permission.id))
         if existing is None:
             db.add(
                 RolePermission(

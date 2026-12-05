@@ -264,7 +264,11 @@ def test_quality_assistant_hides_unknown_sample_with_not_found(
     monkeypatch.setattr(
         quality_api,
         "authorize_quality_sample",
-        Mock(side_effect=quality_api.QualityInspectionNotFoundError("Sample not found.")),
+        Mock(
+            side_effect=quality_api.QualityInspectionNotFoundError(
+                "Sample not found."
+            )
+        ),
     )
     answer = AsyncMock()
     monkeypatch.setattr(quality_api, "answer_quality_question", answer)

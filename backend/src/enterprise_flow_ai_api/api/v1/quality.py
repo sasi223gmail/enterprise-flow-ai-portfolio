@@ -694,6 +694,7 @@ async def ask_quality_sample_assistant(
             embedding_gateway=embedding_gateway,
             ai_gateway=ai_gateway,
             quality_evidence=quality_evidence,
+            before_generation=db.rollback,
         )
 
         return QualitySampleAssistantResponse(

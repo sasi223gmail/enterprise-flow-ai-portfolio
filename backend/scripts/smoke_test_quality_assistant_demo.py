@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from urllib.parse import quote
 
 import httpx
 
@@ -37,7 +38,7 @@ def main() -> int:
         headers={"Accept": "application/json", "X-CSRF-Token": csrf_token},
     ) as client:
         investigation_response = client.get(
-            f"/api/v1/quality/samples/{httpx.URL(sample_number).raw_path.decode()}/investigation"
+            f"/api/v1/quality/samples/{quote(sample_number, safe='')}/investigation"
         )
         investigation_response.raise_for_status()
         investigation = investigation_response.json()

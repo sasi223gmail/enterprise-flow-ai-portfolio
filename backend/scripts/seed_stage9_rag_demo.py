@@ -151,7 +151,9 @@ def validate_target():
     return url, database, user
 
 
-async def embed_source_chunks(source: dict) -> list[tuple[str, tuple[float, ...]]]:
+async def embed_source_chunks(
+    source: dict,
+) -> tuple[str, tuple[float, ...], str, str]:
     gateway = create_embedding_gateway()
     result = await gateway.embed(
         EmbeddingRequest(
@@ -161,7 +163,7 @@ async def embed_source_chunks(source: dict) -> list[tuple[str, tuple[float, ...]
     )
     if result.dimensions != 768 or len(result.values) != 768:
         raise RuntimeError(f"Unexpected embedding dimensions for {source['key']}.")
-    return [(source["text"], result.values)]
+    return source["text"], result.values, result.provider, result.model
 
 
 def seed(db: Session, organization: Organization, facility: Facility, membership: OrganizationMembership):
@@ -189,8 +191,9 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
             skipped += 1
             continue
 
-        embedded_chunks = asyncio.run(embed_source_chunks(source))
-        content, vector = embedded_chunks[0]
+        content, vector, embedding_provider, embedding_model = asyncio.run(
+            embed_source_chunks(source)
+        )
         fingerprint = digest(json.dumps(source, sort_keys=True))
 
         document = Document(
@@ -261,8 +264,8 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
             status="CHUNKED",
             chunking_strategy=CHUNKING_STRATEGY,
             chunking_version=CHUNKING_VERSION,
-            embedding_provider="gemini",
-            embedding_model=get_settings().ai_embedding_model,
+            embedding_provider=embedding_provider,
+            embedding_model=embedding_model,
             embedding_dimensions=768,
             embedding_task_type="RETRIEVAL_DOCUMENT",
             embedding_status="EMBEDDED",

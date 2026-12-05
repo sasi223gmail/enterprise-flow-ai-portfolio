@@ -6,13 +6,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from enterprise_flow_ai_api.core.permission_catalog import DOCUMENTS_RAG_RETRIEVE
+from enterprise_flow_ai_api.ai.embedding_factory import create_embedding_gateway
 from enterprise_flow_ai_api.ai.exceptions import (
     AIConfigurationError,
     AIError,
     AITimeoutError,
 )
-from enterprise_flow_ai_api.ai.embedding_factory import create_embedding_gateway
 from enterprise_flow_ai_api.ai.factory import create_ai_gateway
 from enterprise_flow_ai_api.api.dependencies import (
     AuthenticatedPrincipal,

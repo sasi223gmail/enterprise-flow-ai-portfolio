@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
@@ -22,7 +22,7 @@ from enterprise_flow_ai_api.services.documents.document_embedding_persistence_se
 
 def _create_processing_chunk_set(
     session: Session,
-) -> tuple[DocumentChunkSet, tuple[DocumentChunk, ...], object]:
+) -> tuple[DocumentChunkSet, tuple[DocumentChunk, ...], UUID]:
     """Create the minimum valid, tenant-scoped document/RAG record graph."""
     now = datetime.now(UTC)
     organization = Organization(
@@ -123,7 +123,7 @@ def _create_processing_chunk_set(
 def test_postgres_persists_complete_embedding_set_atomically(
     db_session: Session,
 ) -> None:
-    chunk_set, chunks, claim_token = _create_processing_chunk_set(db_session)
+    chunk_set, _chunks, claim_token = _create_processing_chunk_set(db_session)
     vectors = (
         tuple(0.1 for _ in range(768)),
         tuple(0.2 for _ in range(768)),

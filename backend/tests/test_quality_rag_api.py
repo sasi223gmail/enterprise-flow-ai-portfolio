@@ -4,8 +4,14 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
+import pytest
 from fastapi import HTTPException
 
+from enterprise_flow_ai_api.ai.exceptions import (
+    AIConfigurationError,
+    AIProviderError,
+    AITimeoutError,
+)
 from enterprise_flow_ai_api.api.v1 import quality as quality_api
 from enterprise_flow_ai_api.services.documents.quality_rag_service import (
     QualityRAGAnswer,
@@ -75,6 +81,14 @@ def test_quality_assistant_returns_grounded_answer_and_citations(
         principal=principal,
         sample_number=sample_number,
         permission_code="quality.inspections.read",
+    )
+    preauthorize = quality_api._require_authorized_human
+    preauthorize.assert_called_once_with(
+        db,
+        organization_id=principal.organization.id,
+        membership_id=principal.membership.id,
+        permission_code="documents.rag.retrieve",
+        facility_id=facility_id,
     )
     kwargs = answer.await_args.kwargs
     assert kwargs["organization_id"] == principal.organization.id
@@ -163,3 +177,49 @@ def test_quality_assistant_maps_document_retrieval_permission_failure(
     answer.assert_not_awaited()
     db.commit.assert_not_called()
     db.rollback.assert_called_once()
+
+
+
+@pytest.mark.parametrize(
+    ("provider_error", "expected_status"),
+    [
+        (AITimeoutError("provider timeout"), 504),
+        (AIConfigurationError("missing configuration"), 503),
+        (AIProviderError("provider unavailable"), 502),
+    ],
+)
+def test_quality_assistant_maps_provider_failures(
+    client,
+    db,
+    monkeypatch,
+    provider_error,
+    expected_status,
+):
+    investigation = SimpleNamespace(facility=SimpleNamespace(id=uuid4()))
+    monkeypatch.setattr(
+        quality_api,
+        "authorize_quality_sample",
+        Mock(return_value=SimpleNamespace(id=uuid4())),
+    )
+    monkeypatch.setattr(
+        quality_api,
+        "get_quality_sample_investigation",
+        Mock(return_value=investigation),
+    )
+    monkeypatch.setattr(quality_api, "_build_evidence", Mock(return_value={}))
+    monkeypatch.setattr(quality_api, "_require_authorized_human", Mock())
+    monkeypatch.setattr(quality_api, "create_embedding_gateway", Mock(return_value=Mock()))
+    monkeypatch.setattr(quality_api, "create_ai_gateway", Mock(return_value=Mock()))
+    monkeypatch.setattr(
+        quality_api,
+        "answer_quality_question",
+        AsyncMock(side_effect=provider_error),
+    )
+
+    response = client.post(
+        "/api/v1/quality/samples/SMP-BAT-2026-000125-001/assistant",
+        json={"question": "What does the quality manual require?"},
+    )
+
+    assert response.status_code == expected_status
+    db.commit.assert_not_called()

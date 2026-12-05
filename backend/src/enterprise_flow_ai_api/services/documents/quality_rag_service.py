@@ -128,6 +128,7 @@ def _source_payload(
         payload.append(
             {
                 "source_id": source_id,
+                "citation_marker": f"[{source_id}]",
                 "document_title": item.document_title,
                 "document_version": item.document_version_number,
                 "page_start": chunk.page_start,

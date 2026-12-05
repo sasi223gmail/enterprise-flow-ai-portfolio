@@ -77,3 +77,78 @@ def test_registry_does_not_accept_arbitrary_tool_arguments() -> None:
             "get_quality_sample_investigation",
             {"sample_number": "SMP-1", "execute_sql": "DROP TABLE"},
         )
+
+
+def test_investigation_tool_uses_server_principal_scope(monkeypatch) -> None:
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    import enterprise_flow_ai_api.services.mqt.quality_assistant_tools as tools
+
+    organization_id = uuid4()
+    facility_id = uuid4()
+    membership_id = uuid4()
+    principal = SimpleNamespace(
+        organization=SimpleNamespace(id=organization_id),
+        membership=SimpleNamespace(id=membership_id),
+    )
+    batch = SimpleNamespace(facility_id=facility_id)
+    inspection = SimpleNamespace(
+        sample_identifier="LAB-001",
+        sample_sequence=1,
+        status="FAILED",
+        sampled_at=None,
+        completed_at=None,
+    )
+    batch_record = SimpleNamespace(
+        batch_number="BAT-001",
+        status="QUALITY_HOLD",
+        production_started_at=None,
+        production_completed_at=None,
+        formula_version_code="FORMULA-1",
+        formula_snapshot={},
+        packaging_configuration_code="PACK-1",
+        packaging_configuration_snapshot={},
+        produced_quantity=100,
+        unit_of_measure_code="LB",
+    )
+    investigation = SimpleNamespace(
+        sample_number="SMP-001",
+        inspection=inspection,
+        batch=batch_record,
+        product=SimpleNamespace(product_code="P-1", product_name="Product", product_type_code="FINISHED_GOOD"),
+        facility=SimpleNamespace(code="CHI", name="Chicago"),
+        inspection_plan=SimpleNamespace(plan_code="IP-1", plan_version_code="1", status="ACTIVE", effective_from=None, effective_to=None),
+        inspection_plan_snapshot={},
+        customer_requirement_snapshot=None,
+        measurements=(),
+        nonconformance=None,
+        quality_hold=None,
+        dispositions=(),
+        approval_requests=(),
+        approval_assignments=(),
+        evidence_gaps=(),
+    )
+    authorization_calls = []
+
+    def authorize(db, *, principal, sample_number, permission_code):
+        authorization_calls.append((principal, sample_number, permission_code))
+        return batch
+
+    monkeypatch.setattr(tools, "authorize_quality_sample", authorize)
+    monkeypatch.setattr(tools, "get_quality_sample_investigation", lambda *args, **kwargs: investigation)
+
+    registry = QualityAssistantToolRegistry(object(), principal)
+    result = registry.execute(
+        "get_quality_sample_investigation",
+        {"sample_number": "SMP-001"},
+    )
+
+    assert authorization_calls == [
+        (principal, "SMP-001", "quality.inspections.read")
+    ]
+    assert result["sample"]["sample_number"] == "SMP-001"
+    assert result["facility"]["facility_code"] == "CHI"
+    assert "organization_id" not in result
+    assert "facility_id" not in result
+    assert "_authorization" not in result

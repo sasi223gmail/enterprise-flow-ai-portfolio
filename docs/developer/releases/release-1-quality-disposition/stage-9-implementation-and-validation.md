@@ -362,3 +362,44 @@ Stage 9 demonstrates more than a vector search prototype. It is an enterprise RA
 - Quality-system safety boundaries, auditability, and test-driven verification.
 
 The important engineering outcome is controlled access to traceable evidence—not an LLM making quality decisions. The remaining API, grounded-answer, evaluation, and end-to-end work must be completed before Stage 9 is presented as a finished RAG capability.
+
+
+## Quality Assistant orchestration and MQT integration
+
+The orchestration branch adds the read-only endpoint:
+
+- `POST /api/v1/quality/samples/{sample_number}/assistant`
+- Request: `{"question": "..."}` (1–2,000 characters).
+- The route first authorizes `quality.inspections.read` for the sample and resolves the sample's facility from the database.
+- Retrieval separately requires the human membership's `documents.rag.retrieve` permission at that facility.
+- The query is embedded with `RETRIEVAL_QUERY` using the configured 768-dimensional Gemini embedding gateway.
+- Retrieval returns only currently approved, embedded, successful MQT chunk sets for the latest available document version; shared and matching-facility sources are eligible.
+- Answer generation uses the existing provider-neutral AI gateway. Operational sample evidence and document excerpts are passed as untrusted data.
+- The answer must contain a valid source marker (for example `[S1]`). Citations include the exact document ID, version, chunk set, chunk, page range and section. Unknown or missing citation markers cause abstention.
+- No approved sources, or an ungrounded response, produces `INSUFFICIENT_EVIDENCE` without a fabricated answer.
+- The system instruction directs the model to identify conflicting approved sources, ignore prompt-like text in documents, preserve recorded PASS/FAIL facts, and never approve dispositions or release holds.
+
+The frontend now presents an MQT Quality Assistant panel on the sample investigation screen. It sends the question with the existing CSRF/session protections and renders the answer, evidence status, provider/model and source provenance.
+
+### Local validation (operator-run)
+
+No GitHub Actions test run is intended for the orchestration branch. After fetching the branch locally, run:
+
+```bash
+cd /home/sasi/projects/enterprise-flow-ai-portfolio/backend
+uv run ruff check src tests
+uv run pytest -q tests/test_quality_rag_service.py tests/test_quality_rag_api.py tests/test_document_retrieval_service.py
+```
+
+Then validate the complete backend and frontend locally:
+
+```bash
+cd /home/sasi/projects/enterprise-flow-ai-portfolio/backend
+uv run pytest -q
+cd /home/sasi/projects/enterprise-flow-ai-portfolio/frontend
+npm test
+npm run lint
+npm run build
+```
+
+The live acceptance sequence still requires an operator-managed document ingestion, Gemini embedding, human governor approval, and a facility-authorized sample question. These runtime checks require the approved local environment and real approved source documents; they are not represented as completed by the source changes alone.

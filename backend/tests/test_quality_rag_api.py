@@ -49,6 +49,7 @@ def test_quality_assistant_returns_grounded_answer_and_citations(
 
     monkeypatch.setattr(quality_api, "authorize_quality_sample", authorize)
     monkeypatch.setattr(quality_api, "get_quality_sample_investigation", investigate)
+    monkeypatch.setattr(quality_api, "_require_authorized_human", Mock())
     monkeypatch.setattr(quality_api, "create_embedding_gateway", Mock(return_value=Mock()))
     monkeypatch.setattr(quality_api, "create_ai_gateway", Mock(return_value=Mock()))
     monkeypatch.setattr(quality_api, "answer_quality_question", answer)
@@ -138,6 +139,7 @@ def test_quality_assistant_maps_document_retrieval_permission_failure(
         "get_quality_sample_investigation",
         Mock(return_value=investigation),
     )
+    monkeypatch.setattr(quality_api, "_require_authorized_human", Mock())
     monkeypatch.setattr(quality_api, "create_embedding_gateway", Mock(return_value=Mock()))
     monkeypatch.setattr(quality_api, "create_ai_gateway", Mock(return_value=Mock()))
     monkeypatch.setattr(quality_api, "_build_evidence", Mock(return_value={}))

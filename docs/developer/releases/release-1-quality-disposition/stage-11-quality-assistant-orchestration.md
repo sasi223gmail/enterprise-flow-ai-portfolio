@@ -2,7 +2,7 @@
 
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
 **Branch:** `feature/stage-11-quality-assistant-orchestration`  
-**Status:** Planning baseline committed; implementation and tests remain pending  
+**Status:** Initial authenticated orchestration and approved-evidence retrieval committed; runtime validation pending  
 **Depends on:** Stage 10 authorized tool contracts and verified Stage 9 retrieval
 
 ## 1. Outcome
@@ -74,6 +74,12 @@ Add a small React assistant panel that:
 - Backend and frontend lint/tests are run and actual results recorded.
 - Documentation is updated from verified implementation evidence.
 
-## 8. Current implementation status
+## 8. Implementation delivered on this branch
 
-This file records the proposed orchestration contract and acceptance tests only. It does not claim that the endpoint, orchestration service, UI, or tests have been implemented.
+- Added typed authenticated `POST /api/v1/quality/assistant/investigations` endpoint.
+- Added bounded vector retrieval over MQT quality chunks only. Retrieval requires latest exact chunk-set decision APPROVED, embedded state/dimension checks, active document/version, successful extraction, and organization/facility scope.
+- Added request-scoped orchestration using the Stage 10 read-only investigation tool, provider-neutral Gemini query embeddings, and provider-neutral text generation.
+- Added structured source provenance and withholds a response containing an unknown citation token.
+- Added focused retrieval-input and citation-parser tests.
+
+**Still pending:** PostgreSQL authorization integration tests, live-provider validation, React assistant UI integration, rate limiting, lint/test execution, and owner review. Citation-token validation does not prove every factual clause is fully grounded; Stage 12 evaluation is required.

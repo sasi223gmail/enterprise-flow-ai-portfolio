@@ -4,13 +4,15 @@ from uuid import uuid4
 
 from sqlalchemy.dialects import postgresql
 
-from enterprise_flow_ai_api.services.mqt import quality_assistant_evidence_service as evidence
+from enterprise_flow_ai_api.services.mqt import (
+    quality_assistant_evidence_service as evidence,
+)
 
 
 class CapturingDB:
     def scalars(self, statement):
         self.statement = statement
-        return SimpleNamespace(all=lambda: [])
+        return SimpleNamespace(all=list)
 
 
 def test_coa_lookup_is_batch_scoped_and_requires_latest_approval():

@@ -18,12 +18,8 @@ from enterprise_flow_ai_api.models.documents import (
     DocumentVersion,
 )
 from enterprise_flow_ai_api.models.mqt import (
-    InspectionMeasurement,
-    Nonconformance,
     ProductionBatchReference,
     ProductReference,
-    QualityDisposition,
-    QualityHold,
     QualityInspection,
 )
 from enterprise_flow_ai_api.models.platform.business_object_reference import (

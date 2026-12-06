@@ -51,7 +51,7 @@ GROUNDING:
 - Use only the supplied operational evidence and numbered document sources.
 - Do not invent requirements, measurements, limits, document titles, causes,
   or process steps.
-- Cite every material document-derived claim using the exact source marker
+- Cite operational database facts with the exact sample number, batch number, test code/result, or other record identifier supplied in the evidence. Cite every material document-derived claim using the exact source marker
   such as [S1]. Never create a source marker that was not supplied.
 - If sources disagree, describe the conflict, cite each conflicting source,
   and do not choose a winner unless the supplied evidence explicitly establishes
@@ -206,7 +206,7 @@ async def answer_quality_question(
             status="INSUFFICIENT_EVIDENCE", citations=(), provider=None, model=None,
         )
 
-    if not retrieved:
+    if not retrieved and not quality_evidence:
         return QualityRAGAnswer(
             answer=(
                 "I cannot answer this from the currently approved MQT quality "
@@ -251,7 +251,7 @@ async def answer_quality_question(
         for source_id in cited_ids
         if source_id in citation_index
     )
-    if (
+    if retrieved and (
         not valid_citations
         or any(source_id not in citation_index for source_id in cited_ids)
     ):

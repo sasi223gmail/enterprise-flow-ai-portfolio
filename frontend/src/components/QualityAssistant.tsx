@@ -43,8 +43,10 @@ export default function QualityAssistant({
         <div>
           <h2 id="quality-assistant-title">Quality Team Agent</h2>
           <p>
-            Ask questions using this sample's authorized evidence and approved
-            MQT quality documents. Answers are advisory and read-only.
+            Ask questions about this sample and its associated batch using authorized
+            inspection evidence and approved MQT quality documents. For broader
+            batch-level or general MQT questions, use the Quality Team Agent workspace.
+            Answers are advisory and read-only.
           </p>
         </div>
       </div>

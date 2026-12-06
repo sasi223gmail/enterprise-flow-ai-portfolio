@@ -183,11 +183,19 @@ Verification after commit `4234e30`:
 - Backend: **504 passed, 9 skipped**.
 - Backend Ruff: passed.
 
-## Remaining Release 1 work
+## Stage 9 scope boundary and Release 6 handoff
 
-- Connect the Quality Team Assistant to authorized quality investigation tools and add AI/RAG investigation grounded in quality and document evidence.
-- Connect the Quality Team Assistant to the authorized Sample Investigation API through typed tools.
+Stage 9 implements the standalone MQT Quality Assistant, customer-specification governance framework, governed MQT RAG controls, and read-only sample/batch operational evidence. The typed batch-to-document association schema is a foundation only; Stage 9 does not claim a complete COA document lifecycle or positive COA retrieval.
+
+All parked document-related product requirements—including customer source-document onboarding and content validation, COA registration/ingestion/approval/retrieval, and internal quality-document generation/governance—have been consolidated under [Release 6](../release-6-internal-quality-document-generation-governance/README.md). Release 6 remains proposed and requires further discussion and explicit implementation approval.
+
+## Remaining Release 1 acceptance work
+
+- Complete authenticated browser acceptance when the local Entra/Ubuntu Chromium authentication issue is resolved.
+- Complete the remaining live operator acceptance and evidence review for the implemented Stage 9 capabilities.
 - Complete deployment, observability, and end-to-end demonstration.
+
+These are Release 1 validation and delivery activities, not parked Release 6 product requirements.
 
 ## Demonstration
 

@@ -2,10 +2,17 @@
 from datetime import date
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from uuid import UUID
 from enterprise_flow_ai_api.api.dependencies import AuthenticatedPrincipal, get_current_principal, require_permission
+from enterprise_flow_ai_api.ai.embedding_factory import create_embedding_gateway
+from enterprise_flow_ai_api.ai.factory import create_ai_gateway
+from enterprise_flow_ai_api.ai.exceptions import AIConfigurationError, AIError, AITimeoutError
+from enterprise_flow_ai_api.core.permission_catalog import DOCUMENTS_RAG_RETRIEVE
+from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import _require_authorized_human
+from enterprise_flow_ai_api.services.documents.quality_rag_service import answer_quality_question
 from enterprise_flow_ai_api.db.session import get_db
 from enterprise_flow_ai_api.models.mqt.customer_quality_specification import Customer
 from enterprise_flow_ai_api.services.mqt.customer_specification_service import CustomerSpecificationAmbiguousError, CustomerSpecificationNotFoundError, resolve_customer_specification
@@ -89,3 +96,105 @@ def read_resolved_customer_specification(customer_code: str, product_code: str, 
             unit_of_measure_code=r.unit_of_measure_code, test_method_code=r.test_method_code,
             source_page=r.source_page, source_section=r.source_section) for r in result.requirements],
     )
+
+class QualityAssistantQuestionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: str = Field(min_length=1, max_length=2000)
+    customer_code: str | None = Field(default=None, min_length=6, max_length=20)
+    product_code: str | None = Field(default=None, min_length=1, max_length=100)
+    effective_on: date = Field(default_factory=date.today)
+
+class QualityAssistantCitation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source_id: str
+    document_id: UUID
+    document_title: str
+    document_version: int
+    chunk_id: UUID
+    chunk_set_id: UUID
+    page_start: int | None = None
+    page_end: int | None = None
+    section_path: str | None = None
+
+class QualityAssistantQuestionResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    answer: str
+    status: str
+    citations: list[QualityAssistantCitation]
+    provider: str | None = None
+    model: str | None = None
+    customer_code: str | None = None
+    product_code: str | None = None
+    specification_resolution: str | None = None
+
+@router.post("/assistant", response_model=QualityAssistantQuestionResponse)
+async def ask_standalone_quality_assistant(
+    request: QualityAssistantQuestionRequest,
+    db: DB,
+    principal: PRINCIPAL,
+) -> QualityAssistantQuestionResponse:
+    """Ask a quality question without a sample number or cross-customer leakage."""
+    if not request.question.strip():
+        raise HTTPException(status_code=422, detail="Question cannot be blank.")
+    if bool(request.customer_code) != bool(request.product_code):
+        raise HTTPException(status_code=422, detail="customer_code and product_code must be supplied together.")
+    try:
+        _require_authorized_human(
+            db, organization_id=principal.organization.id,
+            membership_id=principal.membership.id,
+            permission_code=DOCUMENTS_RAG_RETRIEVE.code, facility_id=None,
+        )
+        customer_chunk_set_id = None
+        resolution = None
+        if request.customer_code and request.product_code:
+            resolved = resolve_customer_specification(
+                db, organization_id=principal.organization.id,
+                customer_code=request.customer_code, product_code=request.product_code,
+                effective_on=request.effective_on,
+            )
+            resolution = resolved.resolution_level
+            if resolved.specification is None:
+                db.rollback()
+                return QualityAssistantQuestionResponse(
+                    answer=(f"No approved customer specification is registered for {request.customer_code} / "
+                            f"{request.product_code} on {request.effective_on.isoformat()}. "
+                            "The assistant will not invent or substitute a customer requirement."),
+                    status="INSUFFICIENT_EVIDENCE", citations=[],
+                    customer_code=request.customer_code, product_code=request.product_code,
+                    specification_resolution=resolution,
+                )
+            customer_chunk_set_id = resolved.specification.source_chunk_set_id
+        result = await answer_quality_question(
+            db, organization_id=principal.organization.id,
+            membership_id=principal.membership.id, facility_id=None,
+            question=request.question, embedding_gateway=create_embedding_gateway(),
+            ai_gateway=create_ai_gateway(), before_generation=db.rollback,
+            customer_chunk_set_id=customer_chunk_set_id,
+        )
+        return QualityAssistantQuestionResponse(
+            answer=result.answer, status=result.status,
+            citations=[QualityAssistantCitation(
+                source_id=c.source_id, document_id=c.document_id, document_title=c.document_title,
+                document_version=c.document_version, chunk_id=c.chunk_id, chunk_set_id=c.chunk_set_id,
+                page_start=c.page_start, page_end=c.page_end, section_path=c.section_path,
+            ) for c in result.citations],
+            provider=result.provider, model=result.model,
+            customer_code=request.customer_code, product_code=request.product_code,
+            specification_resolution=resolution,
+        )
+    except HTTPException:
+        db.rollback()
+        raise
+    except (CustomerSpecificationAmbiguousError, CustomerSpecificationNotFoundError) as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except AIError as exc:
+        db.rollback()
+        if isinstance(exc, AITimeoutError):
+            raise HTTPException(status_code=504, detail="Quality Assistant provider timed out.") from exc
+        if isinstance(exc, AIConfigurationError):
+            raise HTTPException(status_code=503, detail="Quality Assistant is not configured.") from exc
+        raise HTTPException(status_code=502, detail="Quality Assistant provider failed.") from exc
+    except Exception:
+        db.rollback()
+        raise

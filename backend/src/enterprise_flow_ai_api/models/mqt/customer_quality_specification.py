@@ -53,7 +53,7 @@ class CustomerQualitySpecification(Base):
         CheckConstraint("status IN ('DRAFT', 'APPROVED', 'REVOKED', 'EXPIRED')", name="status_valid"),
         CheckConstraint("(scope_code = 'GLOBAL' AND product_reference_id IS NULL) OR (scope_code = 'PRODUCT' AND product_reference_id IS NOT NULL)", name="scope_product_consistent"),
         CheckConstraint("effective_to IS NULL OR effective_to >= effective_from", name="effective_dates_valid"),
-        CheckConstraint("customer_id IS NOT NULL OR is_northstar_default = true", name="default_customer_consistent"),
+        CheckConstraint("(customer_id IS NULL AND is_northstar_default = true) OR (customer_id IS NOT NULL AND is_northstar_default = false)", name="default_customer_consistent"),
         Index("ix_customer_quality_specs_lookup", "organization_id", "customer_id", "scope_code", "status", "effective_from", "effective_to"),
         {"schema": "mqt"},
     )

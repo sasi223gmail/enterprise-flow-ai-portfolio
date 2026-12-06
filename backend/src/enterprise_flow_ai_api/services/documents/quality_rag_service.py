@@ -154,6 +154,7 @@ async def answer_quality_question(
     quality_evidence: dict[str, Any] | None = None,
     retrieval_limit: int = DEFAULT_RETRIEVAL_LIMIT,
     before_generation: Callable[[], None] | None = None,
+    customer_chunk_set_id: UUID | None = None,
 ) -> QualityRAGAnswer:
     """Answer a quality question using authorized, currently approved MQT sources.
 
@@ -192,6 +193,7 @@ async def answer_quality_question(
         facility_id=facility_id,
         query_embedding=embedding_response.values,
         limit=retrieval_limit,
+        customer_chunk_set_id=customer_chunk_set_id,
     )
     if not retrieved:
         return QualityRAGAnswer(

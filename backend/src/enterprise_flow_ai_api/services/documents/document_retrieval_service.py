@@ -20,6 +20,7 @@ from enterprise_flow_ai_api.models.documents.document_rag import (
     DocumentRetrievalDecision,
 )
 from enterprise_flow_ai_api.models.documents.document_version import DocumentVersion
+from enterprise_flow_ai_api.models.mqt.customer_quality_specification import CustomerQualitySpecification
 from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import (
     _require_authorized_human,
 )
@@ -81,6 +82,7 @@ def retrieve_approved_document_chunks(
     facility_id: UUID | None,
     query_embedding: list[float] | tuple[float, ...],
     limit: int = DEFAULT_RETRIEVAL_LIMIT,
+    customer_chunk_set_id: UUID | None = None,
 ) -> list[RetrievedDocumentChunk]:
     """Return nearest chunks whose exact source version is currently approved.
 
@@ -188,6 +190,19 @@ def retrieve_approved_document_chunks(
         .order_by(distance.asc(), DocumentChunk.id.asc())
         .limit(limit)
     )
+
+    if customer_chunk_set_id is not None:
+        # Include the selected customer's exact approved source and all
+        # non-customer internal sources; exclude other customer specifications.
+        other_customer_spec = select(CustomerQualitySpecification.id).where(
+            CustomerQualitySpecification.organization_id == organization_id,
+            CustomerQualitySpecification.source_chunk_set_id == DocumentChunkSet.id,
+            CustomerQualitySpecification.customer_id.is_not(None),
+        ).exists()
+        statement = statement.where(or_(
+            DocumentChunkSet.id == customer_chunk_set_id,
+            ~other_customer_spec,
+        ))
 
     if facility_id is not None:
         statement = statement.where(

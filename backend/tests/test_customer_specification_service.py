@@ -79,3 +79,51 @@ def test_ambiguous_approved_specifications_fail_closed(monkeypatch):
             FakeDB(), organization_id=uuid4(), customer_code="MARS01",
             product_code="NS-CHIPS", effective_on=date(2026, 12, 5),
         )
+
+
+@pytest.mark.parametrize(
+    ("matching_level_call", "expected_level"),
+    [
+        (2, "CUSTOMER_GLOBAL"),
+        (3, "NORTHSTAR_PRODUCT"),
+    ],
+)
+def test_customer_global_and_northstar_product_precedence_levels(
+    matching_level_call, expected_level
+):
+    org_id = uuid4()
+    customer = SimpleNamespace(id=uuid4(), customer_code="MARS01", display_name="Mars")
+    product = SimpleNamespace(id=uuid4(), product_code="NS-CHIPS")
+    expected_spec = SimpleNamespace(id=uuid4(), revision="A")
+
+    class FakeScalars:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def all(self):
+            return self.rows
+
+    class FakeDB:
+        def __init__(self):
+            self.scalar_calls = 0
+            self.spec_calls = 0
+
+        def scalar(self, stmt):
+            self.scalar_calls += 1
+            return customer if self.scalar_calls == 1 else product
+
+        def scalars(self, stmt):
+            self.spec_calls += 1
+            return FakeScalars([expected_spec] if self.spec_calls == matching_level_call else [])
+
+    resolved = resolve_customer_specification(
+        FakeDB(),
+        organization_id=org_id,
+        customer_code="MARS01",
+        product_code="NS-CHIPS",
+        effective_on=date(2026, 12, 6),
+    )
+
+    assert resolved.specification is expected_spec
+    assert resolved.resolution_level == expected_level
+    assert resolved.fallback_required is (expected_level.startswith("NORTHSTAR"))

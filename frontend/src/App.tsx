@@ -440,7 +440,7 @@ function App() {
             <p>
               {activeWorkspace === 'investigation'
                 ? 'Investigate sample results, manufacturing context, quality events and supporting evidence.'
-                : 'Ask general or customer-specific MQT quality questions using approved evidence, without a Sample Number.'}
+                : 'Ask general MQT questions or investigate authorized samples, batches, laboratory results and linked COAs.'}
             </p>
           </div>
           <span className="read-only-label">READ ONLY</span>

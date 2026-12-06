@@ -187,15 +187,16 @@ async def answer_quality_question(
     if not all(math.isfinite(float(value)) for value in embedding_response.values):
         raise QualityRAGEmbeddingError("Query embedding contains invalid values.")
 
-    retrieved = retrieve_approved_document_chunks(
-        db,
-        organization_id=organization_id,
-        membership_id=membership_id,
-        facility_id=facility_id,
-        query_embedding=embedding_response.values,
-        limit=MAX_RETRIEVAL_LIMIT if customer_chunk_set_id is not None else retrieval_limit,
-        customer_chunk_set_id=customer_chunk_set_id,
-    )
+    retrieval_arguments = {
+        "organization_id": organization_id,
+        "membership_id": membership_id,
+        "facility_id": facility_id,
+        "query_embedding": embedding_response.values,
+        "limit": MAX_RETRIEVAL_LIMIT if customer_chunk_set_id is not None else retrieval_limit,
+    }
+    if customer_chunk_set_id is not None:
+        retrieval_arguments["customer_chunk_set_id"] = customer_chunk_set_id
+    retrieved = retrieve_approved_document_chunks(db, **retrieval_arguments)
     if customer_chunk_set_id is not None and not any(item.chunk_set_id == customer_chunk_set_id for item in retrieved):
         return QualityRAGAnswer(
             answer="The selected customer specification is not currently available as an approved, embedded source. I cannot substitute another customer specification or infer the customer requirement.",

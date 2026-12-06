@@ -34,6 +34,10 @@ from enterprise_flow_ai_api.services.documents.document_retrieval_service import
 MAX_QUESTION_LENGTH = 2000
 MAX_CONTEXT_CHARS_PER_CHUNK = 8000
 CITATION_PATTERN = re.compile(r"\[(S[0-9]+)\]")
+SPECIFICATION_QUESTION_PATTERN = re.compile(
+    r"\b(approved|specification|spec|acceptance criteria|requirement|limit|threshold|tolerance)\b",
+    re.IGNORECASE,
+)
 
 QUALITY_ASSISTANT_SYSTEM_INSTRUCTION = """
 You are the EnterpriseFlow MQT Quality Assistant. You help an authorized
@@ -207,13 +211,17 @@ async def answer_quality_question(
             status="INSUFFICIENT_EVIDENCE", citations=(), provider=None, model=None,
         )
 
-    if not retrieved and not quality_evidence:
+    if not retrieved and (
+        not quality_evidence
+        or SPECIFICATION_QUESTION_PATTERN.search(normalized_question)
+    ):
         return QualityRAGAnswer(
             answer=(
                 "I cannot answer this from the currently approved MQT quality "
                 "documents available to your facility. No approved source "
-                "evidence was retrieved. Please ask a document governor to "
-                "review the relevant quality document."
+                "evidence was retrieved. Operational sample or batch records "
+                "cannot establish an approved product specification or limit. "
+                "Please ask a document governor to review the relevant quality document."
             ),
             status="INSUFFICIENT_EVIDENCE",
             citations=(),

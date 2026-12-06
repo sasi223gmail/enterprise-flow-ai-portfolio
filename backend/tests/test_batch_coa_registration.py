@@ -1,9 +1,16 @@
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+
 import pytest
 
-from scripts.register_batch_coa import (
-    validate_coa_document_type,
-    validate_facility_scope,
-)
+SCRIPT = Path(__file__).parents[1] / "scripts" / "register_batch_coa.py"
+SPEC = spec_from_file_location("register_batch_coa", SCRIPT)
+MODULE = module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(MODULE)
+
+validate_coa_document_type = MODULE.validate_coa_document_type
+validate_facility_scope = MODULE.validate_facility_scope
 
 
 @pytest.mark.parametrize("document_type", ["COA", "CERTIFICATE_OF_ANALYSIS", "coa"])

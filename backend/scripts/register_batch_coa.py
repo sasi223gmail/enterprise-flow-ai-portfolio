@@ -29,7 +29,6 @@ from enterprise_flow_ai_api.models.documents import (
 from enterprise_flow_ai_api.models.mqt import ProductionBatchReference
 from enterprise_flow_ai_api.models.platform.organization import Organization
 
-
 COA_DOCUMENT_TYPES = frozenset({"COA", "CERTIFICATE_OF_ANALYSIS"})
 
 

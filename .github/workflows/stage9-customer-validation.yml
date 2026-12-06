@@ -61,5 +61,6 @@ jobs:
           cache-dependency-path: frontend/e2e/package-lock.json
       - run: npm ci
       - run: npm ci --prefix ../
+      - run: npx playwright test --list --project=chromium tests/quality-assistant.spec.ts
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test -c playwright.customer.config.ts

@@ -10,9 +10,15 @@ It never inserts, updates, or deletes records.
 
 from __future__ import annotations
 
+import argparse
 import sys
 from collections import Counter, defaultdict
 
+from sqlalchemy import URL, create_engine, select, text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.db.session import SessionLocal
 from enterprise_flow_ai_api.models.identity.employee_profile import EmployeeProfile
 from enterprise_flow_ai_api.models.identity.role import Role
@@ -34,8 +40,6 @@ from enterprise_flow_ai_api.models.platform.business_object_reference import (
 )
 from enterprise_flow_ai_api.models.platform.facility import Facility
 from enterprise_flow_ai_api.models.platform.organization import Organization
-from sqlalchemy import select, text
-from sqlalchemy.exc import SQLAlchemyError
 
 ORG_CODE = "NORTHSTAR"
 DATASET_ID = "NORTHSTAR_AI_MVP"
@@ -589,11 +593,46 @@ def run_audit(db) -> Audit:
 
 
 def main() -> int:
-    db = SessionLocal()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--database",
+        choices=("application", "test"),
+        default="application",
+        help="Database to audit; test uses the dedicated migration account.",
+    )
+    args = parser.parse_args()
+
+    engine = None
+    if args.database == "test":
+        settings = get_settings()
+        password = settings.migration_password.get_secret_value()
+        if not password:
+            raise RuntimeError("EF_MIGRATION_PASSWORD is required for the test database.")
+        url = URL.create(
+            "postgresql+psycopg",
+            username=settings.migration_user,
+            password=password,
+            host=settings.database_host,
+            port=settings.database_port,
+            database=settings.database_testdb_name,
+        )
+        engine = create_engine(url, pool_pre_ping=True)
+        db = Session(engine, autoflush=False, expire_on_commit=False)
+    else:
+        db = SessionLocal()
 
     try:
         # Must be the first statement in this transaction.
         db.execute(text("SET TRANSACTION READ ONLY"))
+        if args.database == "test":
+            database = db.execute(text("SELECT current_database()")).scalar_one()
+            user = db.execute(text("SELECT current_user")).scalar_one()
+            if (
+                database != get_settings().database_testdb_name
+                or database == get_settings().database_name
+                or user != get_settings().migration_user
+            ):
+                raise RuntimeError("Read-only audit refused an unexpected test database.")
 
         print("\nNorthstar AI MVP — MQT Read-Only Audit")
         print("=====================================")
@@ -619,6 +658,8 @@ def main() -> int:
     finally:
         db.rollback()
         db.close()
+        if engine is not None:
+            engine.dispose()
         print("Database transaction rolled back; no data was changed.")
 
 

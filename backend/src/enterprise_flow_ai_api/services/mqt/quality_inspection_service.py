@@ -13,10 +13,19 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
+from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
+from enterprise_flow_ai_api.models.documents import (
+    Document,
+    DocumentChunkSet,
+    DocumentExtraction,
+    DocumentProductionBatch,
+    DocumentRetrievalDecision,
+    DocumentVersion,
+)
 from enterprise_flow_ai_api.models.identity.organization_membership import (
     OrganizationMembership,
 )
@@ -1076,6 +1085,109 @@ def get_quality_inspection(
     )
 
 
+def _approved_coa_chunk_sets(
+    db: Session,
+    *,
+    organization_id: UUID,
+    batch: ProductionBatchReference,
+) -> tuple[UUID, ...]:
+    """Return only current, approved, embedded COA chunk sets for this batch."""
+    latest_decision_sequence = (
+        select(func.max(DocumentRetrievalDecision.decision_sequence))
+        .where(
+            DocumentRetrievalDecision.organization_id
+            == DocumentChunkSet.organization_id,
+            DocumentRetrievalDecision.chunk_set_id == DocumentChunkSet.id,
+        )
+        .correlate(DocumentChunkSet)
+        .scalar_subquery()
+    )
+    latest_available_version = (
+        select(func.max(DocumentVersion.version_number))
+        .where(
+            DocumentVersion.organization_id == DocumentChunkSet.organization_id,
+            DocumentVersion.document_id == DocumentChunkSet.document_id,
+            DocumentVersion.status == "AVAILABLE",
+        )
+        .correlate(DocumentChunkSet)
+        .scalar_subquery()
+    )
+    statement = (
+        select(DocumentChunkSet.id)
+        .join(
+            DocumentProductionBatch,
+            and_(
+                DocumentProductionBatch.organization_id
+                == DocumentChunkSet.organization_id,
+                DocumentProductionBatch.document_id == DocumentChunkSet.document_id,
+                or_(
+                    DocumentProductionBatch.document_version_id.is_(None),
+                    DocumentProductionBatch.document_version_id
+                    == DocumentChunkSet.document_version_id,
+                ),
+            ),
+        )
+        .join(
+            Document,
+            and_(
+                Document.organization_id == DocumentChunkSet.organization_id,
+                Document.id == DocumentChunkSet.document_id,
+            ),
+        )
+        .join(
+            DocumentVersion,
+            and_(
+                DocumentVersion.organization_id == DocumentChunkSet.organization_id,
+                DocumentVersion.document_id == DocumentChunkSet.document_id,
+                DocumentVersion.id == DocumentChunkSet.document_version_id,
+            ),
+        )
+        .join(
+            DocumentExtraction,
+            and_(
+                DocumentExtraction.organization_id == DocumentChunkSet.organization_id,
+                DocumentExtraction.document_id == DocumentChunkSet.document_id,
+                DocumentExtraction.document_version_id
+                == DocumentChunkSet.document_version_id,
+                DocumentExtraction.id == DocumentChunkSet.extraction_id,
+            ),
+        )
+        .join(
+            DocumentRetrievalDecision,
+            and_(
+                DocumentRetrievalDecision.organization_id
+                == DocumentChunkSet.organization_id,
+                DocumentRetrievalDecision.chunk_set_id == DocumentChunkSet.id,
+                DocumentRetrievalDecision.decision_sequence
+                == latest_decision_sequence,
+                DocumentRetrievalDecision.decision_type == "APPROVED",
+            ),
+        )
+        .where(
+            DocumentProductionBatch.organization_id == organization_id,
+            DocumentProductionBatch.production_batch_reference_id == batch.id,
+            DocumentProductionBatch.purpose == "COA",
+            DocumentProductionBatch.status == "ACTIVE",
+            Document.document_type.in_(("COA", "CERTIFICATE_OF_ANALYSIS")),
+            Document.status == "ACTIVE",
+            or_(Document.facility_id.is_(None), Document.facility_id == batch.facility_id),
+            DocumentVersion.status == "AVAILABLE",
+            DocumentVersion.version_number == latest_available_version,
+            DocumentExtraction.status == "SUCCEEDED",
+            DocumentChunkSet.scope_code == "MQT_QUALITY",
+            DocumentChunkSet.status == "CHUNKED",
+            DocumentChunkSet.embedding_status == "EMBEDDED",
+            or_(
+                DocumentChunkSet.facility_id.is_(None),
+                DocumentChunkSet.facility_id == batch.facility_id,
+            ),
+        )
+        .order_by(DocumentChunkSet.id)
+    )
+    return tuple(db.scalars(statement).all())
+
+
+
 def get_quality_sample_investigation(
     db: Session,
     *,
@@ -1213,7 +1325,15 @@ def get_quality_sample_investigation(
             )
 
     evidence_gaps = (
-        "COA data is not currently available from a verified application model.",
+        ()
+        if _approved_coa_chunk_sets(
+            db,
+            organization_id=organization_id,
+            batch=batch,
+        )
+        else (
+            "No approved Certificate of Analysis (COA) is linked to this production batch.",
+        )
     )
 
     return QualitySampleInvestigation(

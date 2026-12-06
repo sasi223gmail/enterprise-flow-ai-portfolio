@@ -117,6 +117,15 @@ DOCUMENTS_RAG_REVOKE = PermissionDefinition(
     ),
 )
 
+DOCUMENTS_RAG_RETRIEVE = PermissionDefinition(
+    code="documents.rag.retrieve",
+    name="Retrieve approved quality documents",
+    description=(
+        "Search approved MQT quality-document chunks within the "
+        "authenticated organization and authorized facility scope."
+    ),
+)
+
 PERMISSION_CATALOGUE = (
     ORGANIZATIONS_READ,
     QUALITY_INSPECTIONS_CREATE,
@@ -127,6 +136,7 @@ PERMISSION_CATALOGUE = (
     QUALITY_DISPOSITIONS_READ,
     DOCUMENTS_RAG_APPROVE,
     DOCUMENTS_RAG_REVOKE,
+    DOCUMENTS_RAG_RETRIEVE,
 )
 
 PERMISSIONS_BY_CODE = build_permission_index(PERMISSION_CATALOGUE)

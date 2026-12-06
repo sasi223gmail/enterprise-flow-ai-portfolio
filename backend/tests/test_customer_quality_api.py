@@ -1,0 +1,283 @@
+"""API tests for standalone customer-aware MQT Quality Assistant."""
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+
+from enterprise_flow_ai_api.api.dependencies import get_current_principal
+from enterprise_flow_ai_api.api.v1 import customer_quality as api
+from enterprise_flow_ai_api.db.session import get_db
+from enterprise_flow_ai_api.main import app
+from enterprise_flow_ai_api.services.documents.quality_rag_service import (
+    QualityRAGAnswer,
+)
+
+
+@pytest.fixture
+def db():
+    return SimpleNamespace(commit=Mock(), rollback=Mock(), scalars=Mock(), scalar=Mock())
+
+
+@pytest.fixture
+def principal():
+    return SimpleNamespace(organization=SimpleNamespace(id=uuid4()), membership=SimpleNamespace(id=uuid4()))
+
+
+@pytest.fixture
+def client(db, principal):
+    def override_db():
+        yield db
+    app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_current_principal] = lambda: principal
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
+
+
+def test_standalone_assistant_works_without_sample_number(client, db, principal, monkeypatch):
+    citation = SimpleNamespace(source_id="S1", document_id=uuid4(), document_title="Northstar Quality Standard",
+        document_version=2, chunk_id=uuid4(), chunk_set_id=uuid4(), page_start=4, page_end=4, section_path="4.2")
+    answer = QualityRAGAnswer("The approved criteria are in [S1].", "ANSWERED", (citation,), "gemini", "gemini-test")
+    monkeypatch.setattr(api, "require_permission", Mock())
+    monkeypatch.setattr(api, "_require_authorized_human", Mock())
+    monkeypatch.setattr(api, "create_embedding_gateway", Mock(return_value=Mock()))
+    monkeypatch.setattr(api, "create_ai_gateway", Mock(return_value=Mock()))
+    generate = AsyncMock(return_value=answer)
+    monkeypatch.setattr(api, "answer_quality_question", generate)
+    response = client.post("/api/v1/quality/assistant", json={"question": "What are the criteria?"})
+    assert response.status_code == 200
+    assert response.json()["status"] == "ANSWERED"
+    assert response.json()["citations"][0]["document_title"] == "Northstar Quality Standard"
+    assert generate.await_args.kwargs["customer_chunk_set_id"] is None
+    assert generate.await_args.kwargs["before_generation"] == db.rollback
+    db.commit.assert_not_called()
+
+
+def test_customer_context_scopes_retrieval_to_selected_customer_spec(client, db, monkeypatch):
+    chunk_set_id = uuid4()
+    spec = SimpleNamespace(source_chunk_set_id=chunk_set_id)
+    resolved = SimpleNamespace(specification=spec, resolution_level="CUSTOMER_PRODUCT")
+    monkeypatch.setattr(api, "require_permission", Mock())
+    monkeypatch.setattr(api, "_require_authorized_human", Mock())
+    monkeypatch.setattr(api, "resolve_customer_specification", Mock(return_value=resolved))
+    monkeypatch.setattr(api, "create_embedding_gateway", Mock(return_value=Mock()))
+    monkeypatch.setattr(api, "create_ai_gateway", Mock(return_value=Mock()))
+    generated = QualityRAGAnswer("See [S1].", "ANSWERED", (), "gemini", "gemini-test")
+    answer = AsyncMock(return_value=generated)
+    monkeypatch.setattr(api, "answer_quality_question", answer)
+    response = client.post("/api/v1/quality/assistant", json={
+        "question": "What is the moisture limit?", "customer_code": "MARS01",
+        "product_code": "NS-CHIPS", "effective_on": "2026-12-05",
+    })
+    assert response.status_code == 200
+    assert answer.await_args.kwargs["customer_chunk_set_id"] == chunk_set_id
+    assert response.json()["specification_resolution"] == "CUSTOMER_PRODUCT"
+
+
+def test_customer_question_abstains_when_no_approved_specification(client, db, monkeypatch):
+    resolved = SimpleNamespace(specification=None, resolution_level="NORTHSTAR_SOURCE_REQUIRED")
+    monkeypatch.setattr(api, "require_permission", Mock())
+    monkeypatch.setattr(api, "_require_authorized_human", Mock())
+    monkeypatch.setattr(api, "resolve_customer_specification", Mock(return_value=resolved))
+    answer = AsyncMock()
+    monkeypatch.setattr(api, "answer_quality_question", answer)
+    response = client.post("/api/v1/quality/assistant", json={
+        "question": "What is the customer moisture limit?", "customer_code": "MARS01",
+        "product_code": "NS-CHIPS",
+    })
+    assert response.status_code == 200
+    assert response.json()["status"] == "INSUFFICIENT_EVIDENCE"
+    assert response.json()["citations"] == []
+    answer.assert_not_awaited()
+    db.commit.assert_not_called()
+
+
+def test_customer_and_product_context_must_be_supplied_together(client, monkeypatch):
+    monkeypatch.setattr(api, "require_permission", Mock())
+    response = client.post("/api/v1/quality/assistant", json={
+        "question": "What does this customer require?", "customer_code": "MARS01",
+    })
+    assert response.status_code == 422
+
+
+
+def test_assistant_rejects_mismatched_sample_and_batch_context(client, monkeypatch):
+    monkeypatch.setattr(
+        api,
+        "authorize_quality_sample",
+        Mock(return_value=SimpleNamespace(id=uuid4(), facility_id=uuid4(), batch_number="BAT-2026-000126")),
+    )
+    response = client.post("/api/v1/quality/assistant", json={
+        "question": "What happened?",
+        "sample_number": "SMP-BAT-2026-000125-001",
+        "batch_number": "BAT-2026-000125",
+    })
+    assert response.status_code == 409
+
+
+def test_batch_context_is_facility_authorized_and_loads_coa_evidence(
+    client, db, principal, monkeypatch
+):
+    facility_id = uuid4()
+    batch = SimpleNamespace(id=uuid4(), facility_id=facility_id)
+    context = SimpleNamespace(
+        batch_id=batch.id,
+        facility_id=facility_id,
+        coa_chunk_set_ids=(uuid4(),),
+        evidence={"batch": {"batch_number": "BAT-2026-000125"}},
+    )
+    db.scalar.return_value = batch
+    monkeypatch.setattr(api, "authorize_production_batch", Mock(return_value=batch))
+    monkeypatch.setattr(api, "build_quality_assistant_evidence_context", Mock(return_value=context))
+    monkeypatch.setattr(api, "_require_authorized_human", Mock())
+    monkeypatch.setattr(api, "create_embedding_gateway", Mock(return_value=Mock()))
+    monkeypatch.setattr(api, "create_ai_gateway", Mock(return_value=Mock()))
+    generated = QualityRAGAnswer("The batch has approved COA evidence [S1].", "ANSWERED", (), "gemini", "test")
+    answer = AsyncMock(return_value=generated)
+    monkeypatch.setattr(api, "answer_quality_question", answer)
+
+    response = client.post("/api/v1/quality/assistant", json={
+        "question": "What does the COA say?",
+        "batch_number": "BAT-2026-000125",
+    })
+
+    assert response.status_code == 200
+    api.authorize_production_batch.assert_called_once()
+    assert api._require_authorized_human.call_args.kwargs["facility_id"] == facility_id
+    assert answer.await_args.kwargs["facility_id"] == facility_id
+    assert answer.await_args.kwargs["quality_evidence"] == context.evidence
+    assert answer.await_args.kwargs["additional_chunk_set_ids"] == context.coa_chunk_set_ids
+    assert response.json()["batch_number"] == "BAT-2026-000125"
+    db.commit.assert_not_called()
+
+
+
+def test_customer_specification_not_found_is_404(client, monkeypatch):
+    monkeypatch.setattr(api, "require_permission", Mock())
+    monkeypatch.setattr(api, "_require_authorized_human", Mock())
+    monkeypatch.setattr(
+        api,
+        "resolve_customer_specification",
+        Mock(side_effect=api.CustomerSpecificationNotFoundError("Customer was not found.")),
+    )
+    response = client.post("/api/v1/quality/assistant", json={
+        "question": "What does this customer require?",
+        "customer_code": "MARS01",
+        "product_code": "NS-CHIPS",
+    })
+    assert response.status_code == 404
+
+
+def test_ambiguous_customer_specification_is_409(client, monkeypatch):
+    monkeypatch.setattr(api, "require_permission", Mock())
+    monkeypatch.setattr(api, "_require_authorized_human", Mock())
+    monkeypatch.setattr(
+        api,
+        "resolve_customer_specification",
+        Mock(side_effect=api.CustomerSpecificationAmbiguousError("Multiple specifications matched.")),
+    )
+    response = client.post("/api/v1/quality/assistant", json={
+        "question": "What does this customer require?",
+        "customer_code": "MARS01",
+        "product_code": "NS-CHIPS",
+    })
+    assert response.status_code == 409
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected_detail"),
+    [
+        (
+            {
+                "question": "Explain SMP-BAT-2026-000126-001.",
+                "sample_number": "SMP-BAT-2026-000125-001",
+            },
+            "sample number in the question conflicts",
+        ),
+        (
+            {
+                "question": "Explain BAT-2026-000126.",
+                "batch_number": "BAT-2026-000125",
+            },
+            "batch number in the question conflicts",
+        ),
+    ],
+)
+def test_assistant_rejects_question_context_conflicting_with_selected_context(
+    client, payload, expected_detail, monkeypatch
+):
+    authorize_sample = Mock()
+    authorize_batch = Mock()
+    monkeypatch.setattr(api, "authorize_quality_sample", authorize_sample)
+    monkeypatch.setattr(api, "authorize_production_batch", authorize_batch)
+
+    response = client.post("/api/v1/quality/assistant", json=payload)
+
+    assert response.status_code == 409
+    assert expected_detail in response.json()["detail"]
+    authorize_sample.assert_not_called()
+    authorize_batch.assert_not_called()
+
+
+def test_sample_context_is_facility_authorized_and_read_only(
+    client, db, principal, monkeypatch
+):
+    facility_id = uuid4()
+    batch = SimpleNamespace(
+        id=uuid4(),
+        facility_id=facility_id,
+        batch_number="BAT-2026-000125",
+    )
+    context = SimpleNamespace(
+        batch_id=batch.id,
+        batch_number=batch.batch_number,
+        facility_id=facility_id,
+        coa_chunk_set_ids=(),
+        evidence={"sample": {"sample_number": "SMP-BAT-2026-000125-001"}},
+    )
+    authorize = Mock(return_value=batch)
+    monkeypatch.setattr(api, "authorize_quality_sample", authorize)
+    build_context = Mock(return_value=context)
+    monkeypatch.setattr(api, "build_quality_assistant_evidence_context", build_context)
+    monkeypatch.setattr(api, "_require_authorized_human", Mock())
+    monkeypatch.setattr(api, "create_embedding_gateway", Mock(return_value=Mock()))
+    monkeypatch.setattr(api, "create_ai_gateway", Mock(return_value=Mock()))
+    generated = QualityRAGAnswer(
+        "The sample evidence is recorded in the MQT system.",
+        "ANSWERED",
+        (),
+        "gemini",
+        "test",
+    )
+    answer = AsyncMock(return_value=generated)
+    monkeypatch.setattr(api, "answer_quality_question", answer)
+
+    response = client.post(
+        "/api/v1/quality/assistant",
+        json={
+            "question": "Summarize the sample.",
+            "sample_number": "smp-bat-2026-000125-001",
+        },
+    )
+
+    assert response.status_code == 200
+    authorize.assert_called_once()
+    assert authorize.call_args.kwargs["sample_number"] == "SMP-BAT-2026-000125-001"
+    assert build_context.call_args.kwargs["batch_number"] is None
+    assert api._require_authorized_human.call_args.kwargs["facility_id"] == facility_id
+    assert answer.await_args.kwargs["facility_id"] == facility_id
+    assert answer.await_args.kwargs["quality_evidence"] == context.evidence
+    assert response.json()["sample_number"] == "SMP-BAT-2026-000125-001"
+    db.commit.assert_not_called()
+
+
+@pytest.mark.parametrize("field", ["sample_number", "batch_number"])
+def test_assistant_rejects_blank_explicit_operational_context(client, field):
+    response = client.post(
+        "/api/v1/quality/assistant",
+        json={"question": "Summarize quality evidence.", field: "   "},
+    )
+    assert response.status_code == 422
+    assert f"{field} cannot be blank." in response.json()["detail"]

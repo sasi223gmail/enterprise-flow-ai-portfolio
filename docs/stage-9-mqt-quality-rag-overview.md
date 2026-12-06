@@ -6,7 +6,7 @@ Manufacturing Quality teams work with product specifications, customer requireme
 
 ## What Stage 9 is building
 
-Stage 9 adds a governed evidence-retrieval capability to the EnterpriseFlow AI Quality Team Assistant. A Quality user can ask a question about a product, test, or investigation. The system searches only approved MQT quality documents that the user is authorized to access, then returns traceable source passages for the assistant to explain.
+Stage 9 adds a governed evidence-retrieval capability to the EnterpriseFlow AI Quality Team Agent. A Quality user can ask a question about a product, test, or investigation. The system searches only approved MQT quality documents that the user is authorized to access, then returns traceable source passages for the agent to explain.
 
 The design is intentionally narrow: MQT quality documents only. It is not an unrestricted enterprise chatbot.
 
@@ -19,7 +19,7 @@ The design is intentionally narrow: MQT quality documents only. It is not an unr
 5. PostgreSQL with pgvector stores the 768-dimensional vectors.
 6. A qualified human reviews and approves the exact versioned chunk set for retrieval.
 7. When an authorized user asks a question, the query is embedded and matched against currently approved evidence.
-8. The assistant uses the retrieved evidence and provides source citations. If the evidence is missing or insufficient, it must say so.
+8. The agent uses the retrieved evidence and provides source citations. If the evidence is missing or insufficient, it must say so.
 
 <details>
 <summary>Technology and engineering controls</summary>
@@ -41,7 +41,7 @@ The design is intentionally narrow: MQT quality documents only. It is not an unr
 
 A vector match is not permission to use a document. A document becomes retrievable only after its source version is valid, extraction and chunking have succeeded, all embeddings are persisted, and a human has approved the exact chunk set. Revocation immediately removes it from future retrieval eligibility.
 
-The AI assistant is an evidence assistant—not the quality authority. It cannot change test results, approve a disposition, release a quality hold, or release a batch. Those actions remain in the existing deterministic MQT workflow and require the appropriate human authorization.
+The AI agent is an evidence agent—not the quality authority. It cannot change test results, approve a disposition, release a quality hold, or release a batch. Those actions remain in the existing deterministic MQT workflow and require the appropriate human authorization.
 
 ## Current implementation status
 

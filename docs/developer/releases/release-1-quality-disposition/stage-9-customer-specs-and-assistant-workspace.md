@@ -17,14 +17,14 @@ Use the following stable customer identifiers and recognizable chocolate-industr
 
 | Customer ID | Display name |
 |---|---|
-| `CUST1001` | Mars |
-| `CUST1002` | The Hershey Company |
-| `CUST1003` | Ferrero |
-| `CUST1004` | Mondelez International |
+| `MARS01` | Mars |
+| `THEH01` | The Hershey Company |
+| `FERR01` | Ferrero |
+| `MOND01` | Mondelez International |
 
 **Demo-data disclaimer:** These are synthetic customer master records for portfolio demonstration only. Their presence does not imply that Northstar Chocolate Manufacturing Group has a commercial relationship, approved specification, contract, or customer endorsement from any named company. Do not use actual customer documents, confidential requirements, logos, or claims of customer approval.
 
-Customer IDs are business identifiers. Do not substitute database UUIDs in user-facing screens or assistant responses.
+Customer IDs are business identifiers. Generate them from the first four alphanumeric characters of the customer display name (uppercase), followed by a two-digit sequence beginning at 01 (for example, MARS01, THEH01, FERR01, MOND01). Do not substitute database UUIDs in user-facing screens or assistant responses.
 
 ## 3. Customer-specific specification requirements
 

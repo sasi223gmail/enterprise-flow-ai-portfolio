@@ -193,17 +193,19 @@ def retrieve_approved_document_chunks(
         .limit(limit)
     )
 
-    if customer_chunk_set_id is not None:
-        # Include the selected customer's exact approved source and all
-        # non-customer internal sources; exclude other customer specifications.
-        other_customer_spec = select(CustomerQualitySpecification.id).where(
-            CustomerQualitySpecification.organization_id == organization_id,
-            CustomerQualitySpecification.source_chunk_set_id == DocumentChunkSet.id,
-            CustomerQualitySpecification.customer_id.is_not(None),
-        ).exists()
+    # Customer-specific chunk sets are never visible to an unscoped query.
+    # A customer-scoped query may see only its selected set plus internal sources.
+    customer_spec_chunk_set = select(CustomerQualitySpecification.id).where(
+        CustomerQualitySpecification.organization_id == organization_id,
+        CustomerQualitySpecification.source_chunk_set_id == DocumentChunkSet.id,
+        CustomerQualitySpecification.customer_id.is_not(None),
+    ).exists()
+    if customer_chunk_set_id is None:
+        statement = statement.where(~customer_spec_chunk_set)
+    else:
         statement = statement.where(or_(
             DocumentChunkSet.id == customer_chunk_set_id,
-            ~other_customer_spec,
+            ~customer_spec_chunk_set,
         )).order_by(None).order_by(
             (DocumentChunkSet.id != customer_chunk_set_id).asc(),
             distance.asc(), DocumentChunk.id.asc(),

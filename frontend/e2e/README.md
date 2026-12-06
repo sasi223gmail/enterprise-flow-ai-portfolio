@@ -29,7 +29,7 @@ cd /home/sasi/projects/enterprise-flow-ai-portfolio/frontend
 npm run dev -- --host 127.0.0.1
 ```
 
-The Playwright base URL remains `http://localhost:5173`; Vite proxies API requests to the test-database API on port 8000. Keep the normal application process on a different port if you need it concurrently.
+The Playwright base URL remains `http://localhost:5173`; Vite proxies API requests to the test-database API on port 8000. Stop any existing API process using port 8000 before starting this launcher. Do not run the portfolio API and test API on the same port.
 
 ## Install and run
 

@@ -28,6 +28,23 @@ The project is developed as a human-led, AI-assisted engineering effort. Busines
 | 3 | Material and Batch Genealogy Investigation | Quality / Production | Planned |
 | 4 | Customer Payment Reconciliation | Finance | Planned |
 | 5 | Document Processing and Approval | Operations / Finance | Planned |
+| 6 | Internal Quality Document Generation and Governance | Quality | Requires further discussion |
+
+## Release 6 — Internal Quality Document Generation and Governance (Proposed)
+
+Release 6 is a proposed future application focused on generating Northstar manufacturing quality documents directly from EnterpriseFlow's existing MQT operational data, similar to a LIMS-generated quality report. Its scope requires further business and technical discussion and is not part of the current Release 1 / Stage 9 implementation commitment.
+
+Potential capabilities for discussion include:
+
+- Generate Certificates of Analysis (COAs) from batch, sample, inspection-plan, specification, and laboratory measurement data.
+- Generate laboratory test reports, quality investigation reports, and batch quality release reports.
+- Maintain controlled document templates and explicit mappings to authoritative MQT data.
+- Register generated documents and preserve immutable versions, source references, generation context, and content integrity.
+- Provide document review, human approval, revocation, and audit history.
+- Store generated artifacts in controlled internal storage.
+- Integrate approved document versions with governed RAG retrieval and the MQT Quality Assistant.
+
+**Scope boundaries:** Release 6 is intended for internally generated Northstar quality documents. External PDF upload and COA upload/registration are not assumed requirements. Generated documents must use MQT as the operational source of truth; document approval must remain separate from quality disposition approval and batch release. No Release 6 implementation, schema changes, or delivery dates are committed until the requirements are discussed and explicitly approved.
 
 ## Release 1 — Manufacturing Quality Disposition
 

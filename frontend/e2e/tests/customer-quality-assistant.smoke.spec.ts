@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.user-session')).toBeVisible()
   await page.getByRole('button', { name: 'MQT Quality Assistant' }).click()
-  await expect(page.getByRole('heading', { name: 'MQT Quality Assistant' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'MQT Quality Assistant', level: 1 })).toBeVisible()
 })
 
 test('standalone workspace asks a general question without a sample number', async ({ page }) => {

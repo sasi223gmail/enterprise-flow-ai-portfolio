@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('standalone workspace asks a general question without a sample number', async ({ page }) => {
-  await expect(page.getByLabel('Sample Number')).toHaveCount(0)
+  await expect(page.getByLabel('Sample Number (optional)')).toBeVisible()
   await page.context().addCookies([{ name: 'ef_csrf', value: 'pw-csrf', url: 'http://127.0.0.1:5173' }])
   await page.route('**/api/v1/quality/assistant', async route => {
     expect(route.request().method()).toBe('POST')
@@ -75,4 +75,28 @@ test('customer context includes selected ID, product and effective date', async 
   await page.getByLabel('Your quality question').fill('What does this customer require?')
   await page.getByRole('button', { name: 'Ask Quality Assistant' }).click()
   await expect(page.getByText('INSUFFICIENT EVIDENCE')).toBeVisible()
+})
+
+
+test('batch context sends a batch number for database-backed evidence', async ({ page }) => {
+  await page.context().addCookies([{ name: 'ef_csrf', value: 'pw-csrf', url: 'http://127.0.0.1:5173' }])
+  await page.route('**/api/v1/quality/assistant', async route => {
+    const body = JSON.parse(route.request().postData() ?? '{}')
+    expect(body.batch_number).toBe('BAT-2026-000125')
+    expect(body.sample_number).toBeUndefined()
+    await route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({
+        answer: 'Batch BAT-2026-000125 has two recorded samples.',
+        status: 'ANSWERED', citations: [], provider: 'gemini', model: 'gemini-test',
+        customer_code: null, product_code: null, specification_resolution: null,
+        sample_number: null, batch_number: 'BAT-2026-000125',
+      }),
+    })
+  })
+  await page.getByLabel('Batch Number (optional)').fill('BAT-2026-000125')
+  await page.getByLabel('Your quality question').fill('Summarize this batch and its tests.')
+  await page.getByRole('button', { name: 'Ask Quality Assistant' }).click()
+  await expect(page.getByText('Batch BAT-2026-000125 has two recorded samples.')).toBeVisible()
+  await expect(page.getByText('Context: Batch BAT-2026-000125')).toBeVisible()
 })

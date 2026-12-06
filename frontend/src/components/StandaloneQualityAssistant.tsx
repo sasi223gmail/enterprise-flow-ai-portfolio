@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 
 interface Customer { customer_code: string; display_name: string; is_synthetic: boolean }
 interface Citation { source_id: string; document_title: string; document_version: number; page_start: number | null; page_end: number | null; section_path: string | null }
-interface Answer { answer: string; status: 'ANSWERED' | 'INSUFFICIENT_EVIDENCE'; citations: Citation[]; provider: string | null; model: string | null; customer_code: string | null; product_code: string | null; specification_resolution: string | null }
+interface Answer { answer: string; status: 'ANSWERED' | 'INSUFFICIENT_EVIDENCE'; citations: Citation[]; provider: string | null; model: string | null; customer_code: string | null; product_code: string | null; specification_resolution: string | null; sample_number: string | null; batch_number: string | null }
 
 function csrfToken(): string {
   const cookie = document.cookie.split('; ').find(item => item.startsWith('ef_csrf='))
@@ -14,6 +14,8 @@ export default function StandaloneQualityAssistant() {
   const [customerCode, setCustomerCode] = useState('')
   const [productCode, setProductCode] = useState('')
   const [effectiveOn, setEffectiveOn] = useState(new Date().toISOString().slice(0, 10))
+  const [sampleNumber, setSampleNumber] = useState('')
+  const [batchNumber, setBatchNumber] = useState('')
   const [question, setQuestion] = useState('')
   const [history, setHistory] = useState<Array<{ question: string; answer: Answer }>>([])
   const [loading, setLoading] = useState(false)
@@ -33,6 +35,10 @@ export default function StandaloneQualityAssistant() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (sampleNumber.trim() && batchNumber.trim()) {
+      setError('Enter a Sample Number or a Batch Number, not both.')
+      return
+    }
     setLoading(true)
     setError('')
     try {
@@ -41,6 +47,8 @@ export default function StandaloneQualityAssistant() {
         headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },
         body: JSON.stringify({
           question: question.trim(),
+          ...(sampleNumber.trim() ? { sample_number: sampleNumber.trim() } : {}),
+          ...(batchNumber.trim() ? { batch_number: batchNumber.trim() } : {}),
           ...(customerCode ? { customer_code: customerCode, product_code: productCode.trim(), effective_on: effectiveOn } : {}),
         }),
       })
@@ -69,9 +77,9 @@ export default function StandaloneQualityAssistant() {
   return (
     <div className="standalone-assistant">
       <section className="panel assistant-context-panel">
-        <div className="section-heading"><div><h2>Quality question</h2><p>Ask approved MQT quality sources without entering a Sample Number.</p></div><span className="read-only-label">READ ONLY</span></div>
+        <div className="section-heading"><div><h2>Quality question</h2><p>Ask general MQT questions or include a Sample Number or Batch Number to load its operational evidence.</p></div><span className="read-only-label">READ ONLY</span></div>
         <form onSubmit={submit}>
-          <div className="assistant-context-grid">
+          <div className="assistant-context-grid">\n            <label>Sample Number (optional)\n              <input value={sampleNumber} onChange={event => setSampleNumber(event.target.value)} placeholder="SMP-BAT-2026-000125-001" disabled={Boolean(batchNumber.trim())} />\n            </label>\n            <label>Batch Number (optional)\n              <input value={batchNumber} onChange={event => setBatchNumber(event.target.value)} placeholder="BAT-2026-000125" disabled={Boolean(sampleNumber.trim())} />\n            </label>
             <label>Customer context (optional)
               <select value={customerCode} onChange={event => setCustomerCode(event.target.value)}>
                 <option value="">General MQT question</option>
@@ -87,15 +95,15 @@ export default function StandaloneQualityAssistant() {
           </div>
           <label htmlFor="standalone-quality-question">Your quality question</label>
           <textarea id="standalone-quality-question" value={question} onChange={event => setQuestion(event.target.value)} maxLength={2000} rows={4} placeholder="What are the approved acceptance criteria for this product?" required />
-          <div className="assistant-form-actions"><span className="input-hint">Customer-specific retrieval excludes other customers' specification documents.</span><button type="submit" disabled={loading || !question.trim() || (Boolean(customerCode) && !productCode.trim())}>{loading ? 'Searching approved evidence…' : 'Ask Quality Assistant'}</button></div>
+          <div className="assistant-form-actions"><span className="input-hint">Operational sample/batch facts come from MQT tables. COAs are included only when linked to the selected batch and currently approved.</span><button type="submit" disabled={loading || !question.trim() || (Boolean(customerCode) && !productCode.trim()) || (Boolean(sampleNumber.trim()) && Boolean(batchNumber.trim()))}>{loading ? 'Searching approved evidence…' : 'Ask Quality Assistant'}</button></div>
         </form>
       </section>
       {error && <div className="alert alert-error" role="alert"><strong>Assistant unavailable</strong><p>{error}</p></div>}
       {loading && <div className="loading-panel" role="status"><span className="spinner" />Retrieving approved quality evidence…</div>}
-      {history.length === 0 && !loading && <div className="welcome-panel"><div className="welcome-icon">✦</div><h2>MQT Quality Assistant</h2><p>Answers are grounded in approved quality sources. Missing or conflicting evidence is surfaced for human review.</p></div>}
+      {history.length === 0 && !loading && <div className="welcome-panel"><div className="welcome-icon">✦</div><h2>MQT Quality Assistant</h2><p>Ask about a sample, batch, laboratory result, COA, or general MQT quality topic. Operational facts are read from authorized database records; COAs require approved document evidence.</p></div>}
       <div className="assistant-conversation" aria-live="polite">
         {history.map((entry, index) => <article className="panel assistant-answer-card" key={index}>
-          <div className="assistant-question"><strong>You asked</strong><p>{entry.question}</p></div>
+          <div className="assistant-question"><strong>You asked</strong><p>{entry.question}</p>{(entry.answer.sample_number || entry.answer.batch_number) && <small>Context: {entry.answer.sample_number ? `Sample ${entry.answer.sample_number}` : `Batch ${entry.answer.batch_number}`}</small>}</div>
           <div className="assistant-answer">
             <div className="assistant-answer-meta"><span className={entry.answer.status === 'ANSWERED' ? 'status-badge status-success' : 'status-badge status-warning'}>{entry.answer.status === 'ANSWERED' ? 'SOURCE-GROUNDED' : 'INSUFFICIENT EVIDENCE'}</span>{entry.answer.customer_code && <span>{entry.answer.customer_code} · {entry.answer.product_code} · {entry.answer.specification_resolution}</span>}</div>
             <p>{entry.answer.answer}</p>

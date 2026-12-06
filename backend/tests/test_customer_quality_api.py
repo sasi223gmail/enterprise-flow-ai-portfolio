@@ -237,9 +237,8 @@ def test_sample_context_is_facility_authorized_and_read_only(
     )
     authorize = Mock(return_value=batch)
     monkeypatch.setattr(api, "authorize_quality_sample", authorize)
-    monkeypatch.setattr(
-        api, "build_quality_assistant_evidence_context", Mock(return_value=context)
-    )
+    build_context = Mock(return_value=context)
+    monkeypatch.setattr(api, "build_quality_assistant_evidence_context", build_context)
     monkeypatch.setattr(api, "_require_authorized_human", Mock())
     monkeypatch.setattr(api, "create_embedding_gateway", Mock(return_value=Mock()))
     monkeypatch.setattr(api, "create_ai_gateway", Mock(return_value=Mock()))
@@ -264,6 +263,7 @@ def test_sample_context_is_facility_authorized_and_read_only(
     assert response.status_code == 200
     authorize.assert_called_once()
     assert authorize.call_args.kwargs["sample_number"] == "SMP-BAT-2026-000125-001"
+    assert build_context.call_args.kwargs["batch_number"] is None
     assert api._require_authorized_human.call_args.kwargs["facility_id"] == facility_id
     assert answer.await_args.kwargs["facility_id"] == facility_id
     assert answer.await_args.kwargs["quality_evidence"] == context.evidence

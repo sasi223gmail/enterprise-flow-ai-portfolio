@@ -24,11 +24,12 @@ def _run(monkeypatch, customer_chunk_set_id=None):
         query_embedding=[0.01] * retrieval.EMBEDDING_DIMENSIONS,
         customer_chunk_set_id=customer_chunk_set_id,
     )
-    return str(db.statement.compile(dialect=postgresql.dialect()))
+    return db.statement.compile(dialect=postgresql.dialect())
 
 
 def test_unscoped_retrieval_excludes_all_customer_specific_chunk_sets(monkeypatch):
-    sql = _run(monkeypatch)
+    compiled = _run(monkeypatch)
+    sql = str(compiled)
     assert "customer_quality_specifications" in sql
     assert "customer_id IS NOT NULL" in sql
     assert "NOT (EXISTS" in sql
@@ -36,8 +37,9 @@ def test_unscoped_retrieval_excludes_all_customer_specific_chunk_sets(monkeypatc
 
 def test_customer_scoped_retrieval_allows_only_selected_customer_chunk_set(monkeypatch):
     selected = uuid4()
-    sql = _run(monkeypatch, selected)
+    compiled = _run(monkeypatch, selected)
+    sql = str(compiled)
     assert "customer_quality_specifications" in sql
     assert "customer_id IS NOT NULL" in sql
     assert " OR " in sql
-    assert str(selected) in sql
+    assert selected in compiled.params.values()

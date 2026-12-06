@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 import secrets
 import uuid
+from uuid import UUID
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation

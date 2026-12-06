@@ -7,17 +7,9 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from enterprise_flow_ai_api.models.documents import (
-    Document,
-    DocumentChunkSet,
-    DocumentExtraction,
-    DocumentProductionBatch,
-    DocumentRetrievalDecision,
-    DocumentVersion,
-)
 from enterprise_flow_ai_api.models.mqt import (
     ProductionBatchReference,
     ProductReference,
@@ -33,6 +25,7 @@ from enterprise_flow_ai_api.services.mqt.quality_ai_summary_service import (
 from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     QualityInspectionConflictError,
     QualityInspectionNotFoundError,
+    _approved_coa_chunk_sets,
     get_quality_sample_investigation,
 )
 
@@ -46,108 +39,6 @@ class QualityAssistantEvidenceContext:
     facility_id: UUID | None
     evidence: dict[str, Any]
     coa_chunk_set_ids: tuple[UUID, ...]
-
-
-def _approved_coa_chunk_sets(
-    db: Session,
-    *,
-    organization_id: UUID,
-    batch: ProductionBatchReference,
-) -> tuple[UUID, ...]:
-    """Return only current, approved, embedded COA chunk sets for this batch."""
-    latest_decision_sequence = (
-        select(func.max(DocumentRetrievalDecision.decision_sequence))
-        .where(
-            DocumentRetrievalDecision.organization_id
-            == DocumentChunkSet.organization_id,
-            DocumentRetrievalDecision.chunk_set_id == DocumentChunkSet.id,
-        )
-        .correlate(DocumentChunkSet)
-        .scalar_subquery()
-    )
-    latest_available_version = (
-        select(func.max(DocumentVersion.version_number))
-        .where(
-            DocumentVersion.organization_id == DocumentChunkSet.organization_id,
-            DocumentVersion.document_id == DocumentChunkSet.document_id,
-            DocumentVersion.status == "AVAILABLE",
-        )
-        .correlate(DocumentChunkSet)
-        .scalar_subquery()
-    )
-    statement = (
-        select(DocumentChunkSet.id)
-        .join(
-            DocumentProductionBatch,
-            and_(
-                DocumentProductionBatch.organization_id
-                == DocumentChunkSet.organization_id,
-                DocumentProductionBatch.document_id == DocumentChunkSet.document_id,
-                or_(
-                    DocumentProductionBatch.document_version_id.is_(None),
-                    DocumentProductionBatch.document_version_id
-                    == DocumentChunkSet.document_version_id,
-                ),
-            ),
-        )
-        .join(
-            Document,
-            and_(
-                Document.organization_id == DocumentChunkSet.organization_id,
-                Document.id == DocumentChunkSet.document_id,
-            ),
-        )
-        .join(
-            DocumentVersion,
-            and_(
-                DocumentVersion.organization_id == DocumentChunkSet.organization_id,
-                DocumentVersion.document_id == DocumentChunkSet.document_id,
-                DocumentVersion.id == DocumentChunkSet.document_version_id,
-            ),
-        )
-        .join(
-            DocumentExtraction,
-            and_(
-                DocumentExtraction.organization_id == DocumentChunkSet.organization_id,
-                DocumentExtraction.document_id == DocumentChunkSet.document_id,
-                DocumentExtraction.document_version_id
-                == DocumentChunkSet.document_version_id,
-                DocumentExtraction.id == DocumentChunkSet.extraction_id,
-            ),
-        )
-        .join(
-            DocumentRetrievalDecision,
-            and_(
-                DocumentRetrievalDecision.organization_id
-                == DocumentChunkSet.organization_id,
-                DocumentRetrievalDecision.chunk_set_id == DocumentChunkSet.id,
-                DocumentRetrievalDecision.decision_sequence
-                == latest_decision_sequence,
-                DocumentRetrievalDecision.decision_type == "APPROVED",
-            ),
-        )
-        .where(
-            DocumentProductionBatch.organization_id == organization_id,
-            DocumentProductionBatch.production_batch_reference_id == batch.id,
-            DocumentProductionBatch.purpose == "COA",
-            DocumentProductionBatch.status == "ACTIVE",
-            Document.document_type.in_(("COA", "CERTIFICATE_OF_ANALYSIS")),
-            Document.status == "ACTIVE",
-            or_(Document.facility_id.is_(None), Document.facility_id == batch.facility_id),
-            DocumentVersion.status == "AVAILABLE",
-            DocumentVersion.version_number == latest_available_version,
-            DocumentExtraction.status == "SUCCEEDED",
-            DocumentChunkSet.scope_code == "MQT_QUALITY",
-            DocumentChunkSet.status == "CHUNKED",
-            DocumentChunkSet.embedding_status == "EMBEDDED",
-            or_(
-                DocumentChunkSet.facility_id.is_(None),
-                DocumentChunkSet.facility_id == batch.facility_id,
-            ),
-        )
-        .order_by(DocumentChunkSet.id)
-    )
-    return tuple(db.scalars(statement).all())
 
 
 def _batch_operational_evidence(

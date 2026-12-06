@@ -15,7 +15,7 @@ from enterprise_flow_ai_api.models.mqt import (
 from enterprise_flow_ai_api.models.platform.business_object_reference import (
     BusinessObjectReference,
 )
-from enterprise_flow_ai_api.services.mqt import quality_inspection_service as quality_inspection_service_module
+from enterprise_flow_ai_api.services.mqt import (\n    quality_inspection_service as quality_inspection_service_module,\n)
 from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     MeasurementInput,
     QualityInspectionDetail,

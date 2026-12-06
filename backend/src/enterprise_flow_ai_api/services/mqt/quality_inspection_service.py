@@ -9,11 +9,11 @@ from __future__ import annotations
 import copy
 import secrets
 import uuid
-from uuid import UUID
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session

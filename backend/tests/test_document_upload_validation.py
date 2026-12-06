@@ -82,3 +82,17 @@ def test_non_positive_limit_is_rejected():
             declared_media_type="application/pdf",
             max_upload_bytes=0,
         )
+
+
+
+def test_stream_that_ignores_read_limit_is_rejected():
+    class OversizedStream:
+        def read(self, size=-1):
+            return PDF + b"x" * 1000
+
+    with pytest.raises(DocumentUploadValidationError, match="read limit"):
+        validate_pdf_upload(
+            OversizedStream(),
+            declared_media_type="application/pdf",
+            max_upload_bytes=len(PDF) + 5,
+        )

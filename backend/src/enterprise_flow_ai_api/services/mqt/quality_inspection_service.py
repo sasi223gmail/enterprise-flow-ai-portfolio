@@ -1212,9 +1212,7 @@ def get_quality_sample_investigation(
                 ).all()
             )
 
-    evidence_gaps = (
-        "COA data is not currently available from a verified application model.",
-    )
+    evidence_gaps: tuple[str, ...] = ()
 
     return QualitySampleInvestigation(
         sample_number=sample_number,

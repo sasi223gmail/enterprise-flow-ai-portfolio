@@ -61,6 +61,9 @@ from enterprise_flow_ai_api.services.documents.quality_rag_service import (
     QualityRAGError,
     answer_quality_question,
 )
+from enterprise_flow_ai_api.services.mqt.quality_assistant_evidence_service import (
+    build_quality_assistant_evidence_context,
+)
 from enterprise_flow_ai_api.services.mqt.quality_ai_summary_service import (
     _build_evidence,
     generate_quality_sample_summary,
@@ -668,7 +671,12 @@ async def ask_quality_sample_assistant(
             sample_number=sample_number,
         )
 
-        quality_evidence = _build_evidence(investigation)
+        context = build_quality_assistant_evidence_context(
+            db,
+            organization_id=principal.organization.id,
+            sample_number=sample_number,
+        )
+        quality_evidence = context.evidence
         organization_id = principal.organization.id
         membership_id = principal.membership.id
         facility_id = investigation.facility.id
@@ -695,6 +703,7 @@ async def ask_quality_sample_assistant(
             ai_gateway=ai_gateway,
             quality_evidence=quality_evidence,
             before_generation=db.rollback,
+            additional_chunk_set_ids=context.coa_chunk_set_ids,
         )
 
         return QualitySampleAssistantResponse(

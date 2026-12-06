@@ -20,7 +20,9 @@ from enterprise_flow_ai_api.models.documents.document_rag import (
     DocumentRetrievalDecision,
 )
 from enterprise_flow_ai_api.models.documents.document_version import DocumentVersion
-from enterprise_flow_ai_api.models.mqt.customer_quality_specification import CustomerQualitySpecification
+from enterprise_flow_ai_api.models.mqt.customer_quality_specification import (
+    CustomerQualitySpecification,
+)
 from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import (
     _require_authorized_human,
 )

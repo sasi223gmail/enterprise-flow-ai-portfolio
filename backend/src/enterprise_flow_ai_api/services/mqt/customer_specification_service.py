@@ -10,7 +10,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from enterprise_flow_ai_api.models.mqt.customer_quality_specification import (
-    Customer, CustomerQualitySpecification, CustomerQualitySpecificationRequirement,
+    Customer,
+    CustomerQualitySpecification,
+    CustomerQualitySpecificationRequirement,
 )
 
 

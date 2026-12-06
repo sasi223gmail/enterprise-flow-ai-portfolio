@@ -25,9 +25,15 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.models.documents.document import Document
-from enterprise_flow_ai_api.models.documents.document_rag import DocumentChunkSet, DocumentRetrievalDecision
+from enterprise_flow_ai_api.models.documents.document_rag import (
+    DocumentChunkSet,
+    DocumentRetrievalDecision,
+)
 from enterprise_flow_ai_api.models.documents.document_version import DocumentVersion
-from enterprise_flow_ai_api.models.mqt.customer_quality_specification import Customer, CustomerQualitySpecification
+from enterprise_flow_ai_api.models.mqt.customer_quality_specification import (
+    Customer,
+    CustomerQualitySpecification,
+)
 from enterprise_flow_ai_api.models.mqt.mqt_references import ProductReference
 from enterprise_flow_ai_api.models.platform.organization import Organization
 

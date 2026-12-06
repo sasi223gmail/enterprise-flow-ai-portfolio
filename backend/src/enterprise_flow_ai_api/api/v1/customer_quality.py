@@ -1,21 +1,40 @@
 """Read-only customer specification catalogue and deterministic resolver API."""
 from datetime import date
 from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, Query
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from uuid import UUID
-from enterprise_flow_ai_api.api.dependencies import AuthenticatedPrincipal, get_current_principal, require_permission
+
 from enterprise_flow_ai_api.ai.embedding_factory import create_embedding_gateway
+from enterprise_flow_ai_api.ai.exceptions import (
+    AIConfigurationError,
+    AIError,
+    AITimeoutError,
+)
 from enterprise_flow_ai_api.ai.factory import create_ai_gateway
-from enterprise_flow_ai_api.ai.exceptions import AIConfigurationError, AIError, AITimeoutError
+from enterprise_flow_ai_api.api.dependencies import (
+    AuthenticatedPrincipal,
+    get_current_principal,
+    require_permission,
+)
 from enterprise_flow_ai_api.core.permission_catalog import DOCUMENTS_RAG_RETRIEVE
-from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import DocumentRetrievalGovernanceAuthorizationError, _require_authorized_human
-from enterprise_flow_ai_api.services.documents.quality_rag_service import answer_quality_question
 from enterprise_flow_ai_api.db.session import get_db
 from enterprise_flow_ai_api.models.mqt.customer_quality_specification import Customer
-from enterprise_flow_ai_api.services.mqt.customer_specification_service import CustomerSpecificationAmbiguousError, CustomerSpecificationNotFoundError, resolve_customer_specification
+from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import (
+    DocumentRetrievalGovernanceAuthorizationError,
+    _require_authorized_human,
+)
+from enterprise_flow_ai_api.services.documents.quality_rag_service import (
+    answer_quality_question,
+)
+from enterprise_flow_ai_api.services.mqt.customer_specification_service import (
+    CustomerSpecificationAmbiguousError,
+    CustomerSpecificationNotFoundError,
+    resolve_customer_specification,
+)
 
 router = APIRouter(prefix="/quality", tags=["Customer Quality Specifications"])
 DB = Annotated[Session, Depends(get_db)]
@@ -69,9 +88,10 @@ def list_quality_customers(db: DB, principal: PRINCIPAL) -> list[CustomerListIte
     return [CustomerListItem(customer_code=row.customer_code, display_name=row.display_name, is_synthetic=row.is_synthetic) for row in rows]
 
 @router.get("/customers/{customer_code}/products/{product_code}/specification", response_model=ResolvedSpecificationResponse)
-def read_resolved_customer_specification(customer_code: str, product_code: str, db: DB, principal: PRINCIPAL, effective_on: date = Query(default_factory=date.today)) -> ResolvedSpecificationResponse:
+def read_resolved_customer_specification(customer_code: str, product_code: str, db: DB, principal: PRINCIPAL, effective_on: date | None = None) -> ResolvedSpecificationResponse:
     """Resolve product-specific customer, customer-global, then Northstar fallback."""
     require_permission(db, principal=principal, permission_code="quality.inspections.read", facility_id=None)
+    resolved_date = effective_on or date.today()
     try:
         result = resolve_customer_specification(db, organization_id=principal.organization.id, customer_code=customer_code, product_code=product_code, effective_on=effective_on)
     except CustomerSpecificationNotFoundError as exc:
@@ -81,7 +101,7 @@ def read_resolved_customer_specification(customer_code: str, product_code: str, 
     spec = result.specification
     return ResolvedSpecificationResponse(
         customer_code=result.customer_code, customer_name=result.customer_name, product_code=result.product_code,
-        effective_on=effective_on, resolution_level=result.resolution_level, fallback_required=result.fallback_required,
+        effective_on=resolved_date, resolution_level=result.resolution_level, fallback_required=result.fallback_required,
         found=spec is not None, specification_number=spec.specification_number if spec else None,
         title=spec.title if spec else None, revision=spec.revision if spec else None, scope_code=spec.scope_code if spec else None,
         effective_from=spec.effective_from if spec else None, effective_to=spec.effective_to if spec else None,

@@ -63,3 +63,11 @@ def test_identifier_extraction_normalizes_case_before_ambiguity_check():
     )
     assert sample == "SMP-BAT-2026-000125-001"
     assert batch == "BAT-2026-000125"
+
+
+def test_sample_identifier_does_not_create_an_implicit_batch_context():
+    sample, batch = evidence.extract_quality_context_identifiers(
+        "Please investigate SMP-BAT-2026-000125-001."
+    )
+    assert sample == "SMP-BAT-2026-000125-001"
+    assert batch is None

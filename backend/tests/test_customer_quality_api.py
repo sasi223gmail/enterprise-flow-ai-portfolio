@@ -269,3 +269,13 @@ def test_sample_context_is_facility_authorized_and_read_only(
     assert answer.await_args.kwargs["quality_evidence"] == context.evidence
     assert response.json()["sample_number"] == "SMP-BAT-2026-000125-001"
     db.commit.assert_not_called()
+
+
+@pytest.mark.parametrize("field", ["sample_number", "batch_number"])
+def test_assistant_rejects_blank_explicit_operational_context(client, field):
+    response = client.post(
+        "/api/v1/quality/assistant",
+        json={"question": "Summarize quality evidence.", field: "   "},
+    )
+    assert response.status_code == 422
+    assert f"{field} cannot be blank." in response.json()["detail"]

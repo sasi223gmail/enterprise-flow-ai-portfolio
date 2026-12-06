@@ -13,7 +13,23 @@ Isolated Playwright package for the Stage 9 MQT Quality Assistant. It does not c
 
 ## Prerequisites
 
-Start the backend against `enterpriseflow_portfolio_test_db` and the Vite frontend in separate terminals. Verify the backend database target before testing.
+The normal backend configuration defaults to `enterpriseflow_portfolio_db`. Do not use that default for E2E acceptance tests. Start a dedicated API process using the guarded launcher below; it explicitly overrides `DATABASE_NAME` with the configured `DATABASE_TESTDB_NAME`, validates the target, and refuses to start if the application password is missing or the portfolio database is selected. It does not run migrations or seed data.
+
+In terminal 1, start the Stage 9 API:
+
+```bash
+cd /home/sasi/projects/enterprise-flow-ai-portfolio/backend
+bash scripts/run_stage9_test_api.sh
+```
+
+In terminal 2, start the Vite frontend as usual:
+
+```bash
+cd /home/sasi/projects/enterprise-flow-ai-portfolio/frontend
+npm run dev -- --host 127.0.0.1
+```
+
+The Playwright base URL remains `http://localhost:5173`; Vite proxies API requests to the test-database API on port 8000. Keep the normal application process on a different port if you need it concurrently.
 
 ## Install and run
 

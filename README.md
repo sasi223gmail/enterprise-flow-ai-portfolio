@@ -12,10 +12,10 @@ The project is developed as a human-led, AI-assisted engineering effort. Busines
 |---|---|
 | Architecture | Modular monolith |
 | Backend | Python 3.12, FastAPI, SQLAlchemy, Alembic |
-| Data | PostgreSQL |
+| Data | PostgreSQL with pgvector for governed MQT document retrieval |
 | Frontend | React, TypeScript, Vite |
 | Identity | Microsoft Entra ID using backend-managed OIDC sessions |
-| AI | Provider-neutral AI gateway with Gemini adapter; RAG and agent workflows are being developed |
+| AI | Provider-neutral AI gateway with Gemini adapter; MQT RAG and Quality Assistant orchestration implemented on the active Stage 9 branch, with live acceptance gates outstanding |
 | Local environment | Docker Compose |
 | Cloud direction | Microsoft Azure |
 
@@ -43,13 +43,16 @@ The first application focuses on helping manufacturing quality teams investigate
 - Sample Number investigation API with explicit evidence gaps.
 - Read-only React Sample Investigation experience with backend-managed session integration.
 - Provider-neutral AI gateway foundation with a Gemini adapter.
+- Stage 9 MQT quality-document RAG foundation, embedding lifecycle, governed retrieval, sample-scoped Quality Assistant orchestration, grounded-answer validation, and citation provenance are present across the active stacked Stage 9–13 pull requests.
 
-### Remaining Release 1 work
+### Remaining Release 1 acceptance and product work
 
-- Connect the Quality Team Assistant to authorized investigation tools.
-- Implement document ingestion and quality-document RAG.
-- Complete evidence-grounded AI investigation and evaluation.
-- Complete operational observability, deployment, and an end-to-end demonstration.
+- Complete exact-head backend/frontend validation and live browser acceptance for the stacked Stage 9–13 changes.
+- Exercise live Gemini document ingestion/embedding and the complete human approval/revocation lifecycle against the isolated test database.
+- Add approved synthetic customer-specific quality specifications and verify customer/product/effective-date filtering. Candidate moisture limits remain provisional and must not be loaded until explicitly approved.
+- Provide a dedicated standalone **MQT Quality Assistant** page alongside **Sample Investigation**, supporting general MQT questions without requiring a Sample Number.
+- Demonstrate citations, abstention, customer/internal evidence separation, and explicit conflict reporting when the internal specification and frozen inspection-plan snapshot differ.
+- Complete operational observability, deployment, and a verified end-to-end demonstration.
 
 AI is intended to assist investigation and recommend actions. Deterministic application rules and authorized human approval govern consequential actions; an AI model does not independently approve a disposition or release a quality hold.
 
@@ -62,8 +65,10 @@ AI is intended to assist investigation and recommend actions. Deterministic appl
 - [Local development environment setup](docs/developer/development/local-environment-setup.md)
 - [Frontend and Microsoft Entra setup](docs/developer/development/frontend-setup.md)
 - [Human–AI collaboration and engineering workflow](docs/developer/collaboration/human-ai-engineering-workflow.md)
+- [Stage 9 implementation and validation guide](docs/developer/releases/release-1-quality-disposition/stage-9-implementation-and-validation.md)
+- [Customer specifications and standalone MQT Quality Assistant requirements](docs/developer/releases/release-1-quality-disposition/stage-9-customer-specs-and-assistant-workspace.md)
 
-The developer documentation is part of this public repository and describes the design, implementation, local setup, and engineering workflow. Examples use synthetic development data. Never place credentials, tokens, private keys, production records, or confidential employer/customer material in the repository.
+The developer documentation is part of this public repository and describes the design, implementation, local setup, and engineering workflow. Examples use synthetic development data. Named chocolate companies in the customer demo are synthetic reference identities only; they do not imply actual commercial relationships or represent real customer specifications. Never place credentials, tokens, private keys, production records, or confidential employer/customer material in the repository.
 
 ## Human–AI collaboration
 
@@ -83,7 +88,7 @@ Start with the [local environment setup guide](docs/developer/development/local-
 
 ## Automated testing
 
-The backend test suite includes unit and PostgreSQL integration tests. In the latest local verification, **531 tests passed**: 522 in the regular suite and 9 PostgreSQL integration tests. The integration tests are opt-in and require a dedicated test database.
+The backend test suite includes unit and PostgreSQL integration tests. The **531-test result** below is a historical verification snapshot (522 regular tests and 9 PostgreSQL integration tests), not a claim about the current Stage 9–13 pull-request heads. Re-run all checks against the exact branch head before reporting current results. The integration tests are opt-in and require a dedicated test database.
 
 Run the regular suite and the PostgreSQL integration tests separately:
 
@@ -91,8 +96,6 @@ Run the regular suite and the PostgreSQL integration tests separately:
 pytest -q
 EF_RUN_POSTGRES_INTEGRATION=1 pytest -q backend/tests/integration/
 ```
-
-The reported test count reflects this verification run and may change as coverage evolves.
 
 ## Engineering principles
 
@@ -106,7 +109,7 @@ The reported test count reflects this verification run and may change as coverag
 
 ## Project status
 
-This is an actively developed portfolio project, not a claim of a fully deployed production service. Release 1 is in development; the AI assistant/RAG integration, complete end-to-end demonstration, deployment, and operational readiness work remain outstanding.
+This is an actively developed portfolio project, not a claim of a fully deployed production service. Release 1 is in development. The Stage 9–13 implementation is under review in stacked pull requests and is not complete until the exact heads pass automated validation, isolated-database lifecycle checks, live-provider tests, and browser end-to-end acceptance. The customer-specific synthetic limit values are not yet approved for loading.
 
 ## Contact
 

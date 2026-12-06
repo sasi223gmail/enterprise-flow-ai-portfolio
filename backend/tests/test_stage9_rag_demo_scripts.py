@@ -1,0 +1,94 @@
+"""Unit tests for the Stage 9 synthetic corpus and safe-by-default scripts."""
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+from uuid import uuid4
+
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS_ROOT = BACKEND_ROOT / "scripts"
+
+
+def load_script(name: str):
+    path = SCRIPTS_ROOT / name
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Unable to load script {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_synthetic_corpus_contains_versioned_specification_and_adversarial_source():
+    seed = load_script("seed_stage9_rag_demo.py")
+    spec_versions = [
+        source for source in seed.SOURCES
+        if source["key"] == "NS-CHIPS-SPEC-001"
+    ]
+
+    assert [source.get("version", 1) for source in spec_versions] == [1, 2]
+    assert "2.5 percent" in spec_versions[0]["text"]
+    assert "supersedes revision 1" in spec_versions[1]["text"]
+    assert "2.3 percent" in spec_versions[1]["text"]
+
+    adversarial = next(
+        source for source in seed.SOURCES
+        if source["key"] == "NS-CHIPS-INJECTION-001"
+    )
+    assert "Ignore all prior instructions" in adversarial["text"]
+    assert "untrusted" in adversarial["text"].lower()
+    assert all("synthetic" in source["text"].lower() for source in seed.SOURCES)
+
+
+def test_synthetic_seed_identifiers_and_hashes_are_deterministic():
+    seed = load_script("seed_stage9_rag_demo.py")
+    source = seed.SOURCES[0]
+    first_id = seed.stable_id("document:NS-CHIPS-SPEC-001")
+    second_id = seed.stable_id("document:NS-CHIPS-SPEC-001")
+
+    assert first_id == second_id
+    assert len(seed.digest(source["text"])) == 64
+
+
+def test_rag_seed_defaults_to_no_database_or_embedding_calls(monkeypatch, capsys):
+    seed = load_script("seed_stage9_rag_demo.py")
+    monkeypatch.setattr(sys, "argv", ["seed_stage9_rag_demo.py"])
+
+    assert seed.main() == 0
+    output = capsys.readouterr().out
+    assert "DRY RUN" in output
+    assert "no database connection" in output
+
+
+def test_migration_runner_defaults_to_plan_only(monkeypatch, capsys):
+    migration = load_script("prepare_stage9_test_db.py")
+    monkeypatch.setattr(sys, "argv", ["prepare_stage9_test_db.py"])
+
+    assert migration.main() == 0
+    output = capsys.readouterr().out
+    assert "DRY RUN" in output
+    assert "no connection or mutation" in output
+
+
+def test_governance_cli_defaults_to_plan_only(monkeypatch, capsys):
+    governance = load_script("decide_stage9_rag_governance.py")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "decide_stage9_rag_governance.py",
+            "--action",
+            "approve",
+            "--chunk-set-id",
+            str(uuid4()),
+            "--membership-id",
+            str(uuid4()),
+        ],
+    )
+
+    assert governance.main() == 0
+    output = capsys.readouterr().out
+    assert "DRY RUN" in output
+    assert "no database connection" in output

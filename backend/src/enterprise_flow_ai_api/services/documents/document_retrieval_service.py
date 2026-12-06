@@ -39,10 +39,15 @@ class DocumentRetrievalInputError(DocumentRetrievalError):
 
 @dataclass(frozen=True, slots=True)
 class RetrievedDocumentChunk:
-    """A retrieved chunk and its cosine distance from the query vector."""
+    """A retrieved chunk with its immutable source and provenance metadata."""
 
     chunk: DocumentChunk
     cosine_distance: float
+    document_id: UUID
+    document_title: str
+    document_version_number: int
+    chunk_set_id: UUID
+    facility_id: UUID | None
 
 
 def _validate_query(
@@ -104,10 +109,29 @@ def retrieve_approved_document_chunks(
         .scalar_subquery()
     )
 
+    latest_available_version = (
+        select(func.max(DocumentVersion.version_number))
+        .where(
+            DocumentVersion.organization_id == DocumentChunkSet.organization_id,
+            DocumentVersion.document_id == DocumentChunkSet.document_id,
+            DocumentVersion.status == "AVAILABLE",
+        )
+        .correlate(DocumentChunkSet)
+        .scalar_subquery()
+    )
+
     distance = DocumentChunk.embedding.cosine_distance(vector)
 
     statement = (
-        select(DocumentChunk, distance.label("cosine_distance"))
+        select(
+            DocumentChunk,
+            distance.label("cosine_distance"),
+            Document.title,
+            DocumentVersion.version_number,
+            DocumentChunkSet.document_id,
+            DocumentChunkSet.id,
+            DocumentChunkSet.facility_id,
+        )
         .join(
             DocumentChunkSet,
             and_(
@@ -158,6 +182,7 @@ def retrieve_approved_document_chunks(
             DocumentChunkSet.embedding_status == "EMBEDDED",
             Document.status == "ACTIVE",
             DocumentVersion.status == "AVAILABLE",
+            DocumentVersion.version_number == latest_available_version,
             DocumentExtraction.status == "SUCCEEDED",
         )
         .order_by(distance.asc(), DocumentChunk.id.asc())
@@ -177,6 +202,11 @@ def retrieve_approved_document_chunks(
         RetrievedDocumentChunk(
             chunk=row[0],
             cosine_distance=float(row[1]),
+            document_title=row[2],
+            document_version_number=row[3],
+            document_id=row[4],
+            chunk_set_id=row[5],
+            facility_id=row[6],
         )
         for row in rows
     ]

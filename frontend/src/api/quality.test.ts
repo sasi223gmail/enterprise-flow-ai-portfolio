@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   getSampleInvestigation,
   QualityApiError,
+  askQualityAssistant,
 } from './quality'
 
 afterEach(() => {
@@ -101,5 +102,80 @@ describe('getSampleInvestigation', () => {
       expect(error).toBeInstanceOf(QualityApiError)
       expect((error as QualityApiError).status).toBe(403)
     }
+  })
+})
+
+describe('askQualityAssistant', () => {
+  it('posts the trimmed question with session credentials and the CSRF token', async () => {
+    document.cookie = 'ef_csrf=stage9-test-token'
+    const answer = {
+      sample_number: 'SMP-BAT-2026-000125-001',
+      answer: 'Moisture must be at most 2.5 percent [S1].',
+      status: 'ANSWERED',
+      citations: [],
+      provider: 'gemini',
+      model: 'gemini-3.5-flash-lite',
+    }
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => answer,
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await askQualityAssistant(
+      ' SMP-BAT-2026-000125-001 ',
+      '  What is the moisture limit?  ',
+    )
+
+    expect(result).toEqual(answer)
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/quality/samples/SMP-BAT-2026-000125-001/assistant',
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': 'stage9-test-token',
+        },
+        body: JSON.stringify({ question: 'What is the moisture limit?' }),
+      },
+    )
+    document.cookie = 'ef_csrf=; Max-Age=0'
+  })
+
+  it('rejects blank questions without making a request', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(
+      askQualityAssistant('SMP-BAT-2026-000125-001', '   '),
+    ).rejects.toThrow('Enter a question.')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [401, 'Your session has expired'],
+    [403, 'You do not have permission to retrieve approved quality documents'],
+    [404, 'Sample Number not found.'],
+    [422, 'Enter a valid quality question.'],
+    [502, 'The AI provider could not generate a grounded answer.'],
+    [503, 'The Quality Assistant is unavailable or not configured.'],
+    [504, 'The Quality Assistant request timed out.'],
+  ])('translates HTTP %i into a useful assistant error', async (status, message) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status,
+      }),
+    )
+
+    await expect(
+      askQualityAssistant(
+        'SMP-BAT-2026-000125-001',
+        'What is the moisture limit?',
+      ),
+    ).rejects.toThrow(message)
   })
 })

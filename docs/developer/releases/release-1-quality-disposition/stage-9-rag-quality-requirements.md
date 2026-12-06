@@ -485,7 +485,7 @@ The following are remaining verification tasks, not permission to bypass approva
 3. Add a dedicated provisioning test proving the intended role-permission graph and that no governor user assignment is created.
 4. Add PostgreSQL-backed concurrency tests for competing embedding claims and concurrent governance decisions. Existing unit tests and row-locking code are not a substitute for this database-level evidence.
 5. Demonstrate a live Gemini embedding call and a complete controlled MQT document lifecycle after an approved quality document is available.
-6. Complete the retrieval API, query embedding/answer orchestration, citations, abstention, prompt-injection defenses, and end-to-end evaluation.
+6. Retrieval API, query embedding/answer orchestration, citation validation, abstention, prompt-injection defenses, and the sample-scoped Quality Assistant API/UI are implemented on `feature/stage-9-rag-orchestration`. Authored backend/frontend test cases and local execution remain pending operator validation; live Gemini and populated-corpus end-to-end evaluation are still open.
 7. Validate the production-order test-plan and COA requirements against the existing MQT entity inventory before proposing schema changes.
 
 Do not claim the full RAG retrieval path or deployment readiness is complete until the applicable end-to-end gates pass.

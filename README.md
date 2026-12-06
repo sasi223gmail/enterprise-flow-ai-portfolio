@@ -1,112 +1,73 @@
 # EnterpriseFlow AI
 
-**An AI-assisted enterprise application portfolio for manufacturing quality and business operations.**
+**An Agentic AI Enterprise Platform portfolio for manufacturing quality and business operations.**
 
-EnterpriseFlow AI demonstrates how enterprise software engineering, controlled workflows, and AI capabilities can be combined to address operational business problems. The repository contains the application source code and its supporting engineering documentation.
+EnterpriseFlow AI explores how enterprise application engineering, controlled workflows, enterprise integrations, and AI capabilities can be combined to address operational business problems. The public repository contains the application source code and supporting engineering documentation.
 
-The project is developed as a human-led, AI-assisted engineering effort. Business requirements, architecture choices, scope, and acceptance decisions remain human-owned. AI is used as an engineering collaborator for exploration, implementation assistance, test development, debugging, and documentation; its output is reviewed and verified before adoption.
+The project is human-led and AI-assisted. Business requirements, architecture choices, scope, and acceptance decisions remain human-owned. AI supports engineering exploration, implementation assistance, test development, debugging, and documentation; generated output is reviewed and verified before adoption.
+
+## Start here
+
+| I want to... | Start with |
+|---|---|
+| Understand the project | This README and the [architecture overview](docs/developer/architecture/README.md) |
+| Clone and run it locally | [Third-Party Developer Quick Start](docs/developer/development/third-party-developer-quickstart.md) |
+| Configure backend, database, and local environment | [Local Development Environment Setup](docs/developer/development/local-environment-setup.md) |
+| Run the React frontend and understand sign-in | [Frontend and Microsoft Entra Setup](docs/developer/development/frontend-setup.md) |
+| Understand implementation details | [Developer documentation index](docs/developer/README.md) |
+| Contribute code | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 ## Project at a glance
 
-| Area | Current direction |
+| Area | Technology / direction |
 |---|---|
 | Architecture | Modular monolith |
 | Backend | Python 3.12, FastAPI, SQLAlchemy, Alembic |
-| Data | PostgreSQL with pgvector for governed MQT document retrieval |
+| Data | PostgreSQL 18; pgvector for governed MQT document retrieval |
 | Frontend | React, TypeScript, Vite |
 | Identity | Microsoft Entra ID using backend-managed OIDC sessions |
-| AI | Provider-neutral AI gateway with Gemini adapter; governed MQT RAG and standalone Quality Assistant implemented for Stage 9 |
+| AI | Provider-neutral gateway with Gemini adapter; Gemini generation and embeddings |
+| RAG | Approved-evidence retrieval, citation provenance, and governed document lifecycle |
 | Local environment | Docker Compose |
 | Cloud direction | Microsoft Azure |
+
+## What is implemented
+
+The current main branch includes a substantial manufacturing quality application foundation:
+
+- Deterministic quality inspection and measurement processing.
+- Nonconformance and quality-hold workflows.
+- Authenticated, tenant-aware and facility-aware quality APIs.
+- Disposition proposal and assigned human approval/rejection workflows.
+- Approval-controlled release of a quality hold for an approved RELEASE disposition.
+- Sample and production-batch investigation evidence.
+- Customer-specific product specification resolution with controlled fallback and customer isolation.
+- PostgreSQL/pgvector quality-document RAG foundation and governed retrieval.
+- A standalone MQT Quality Assistant workspace with evidence-grounded responses, citation validation, and insufficient-evidence abstention.
+- React frontend, FastAPI backend, automated tests, and CI workflows.
+
+The Quality Assistant supports investigation; it does not independently approve dispositions, release quality holds, or bypass authorized human decisions.
+
+## Agentic AI direction
+
+EnterpriseFlow AI is being developed toward an agentic enterprise platform in which AI agents can understand business context, retrieve authorized evidence, coordinate application capabilities, and support multi-step workflows under explicit permissions and governance.
+
+The implemented Quality Assistant and RAG orchestration provide a foundation for this direction. Broader autonomous and multi-agent workflows remain an evolving roadmap, not a claim that every planned agent capability is already delivered.
 
 ## Release roadmap
 
 | Release | Application | Business team | Status |
 |---|---|---|---|
-| 1 | AI-Assisted Manufacturing Quality Disposition | Quality | In development |
-| 2 | AI-Assisted Corrective Action Management | Quality / Manufacturing | Planned |
+| 1 | Manufacturing Quality Disposition and Quality Assistant | Quality | In development |
+| 2 | Corrective Action Management | Quality / Manufacturing | Planned |
 | 3 | Material and Batch Genealogy Investigation | Quality / Production | Planned |
 | 4 | Customer Payment Reconciliation | Finance | Planned |
 | 5 | Document Processing and Approval | Operations / Finance | Planned |
-| 6 | Internal Quality Document Generation and Governance | Quality | Proposed — parked Release 1/Stage 9 requirements consolidated here; requires further discussion |
+| 6 | Internal Quality Document Generation and Governance | Quality | Proposed; requirements backlog only |
 
-## Release 6 — Internal Quality Document Generation and Governance (Proposed)
+Release 6 consolidates deferred document-related requirements. It is not approved for implementation, schema changes, database mutations, or delivery commitments. See the [Release 6 requirements and deferred backlog](docs/developer/releases/release-6-internal-quality-document-generation-governance/README.md).
 
-Release 6 is the consolidated destination for **all parked document-related requirements** deferred from Release 1 / Stage 9. It remains a requirements backlog only; it is not approved for implementation, schema changes, database mutations, or delivery commitments.
-
-See [Release 6 requirements and deferred backlog](docs/developer/releases/release-6-internal-quality-document-generation-governance/README.md).
-
-**Scope boundary:** Release 1 / Stage 9 retains the implemented customer-specification framework, governed MQT RAG foundation, standalone assistant, and read-only operational sample/batch evidence. Future source-document onboarding, customer specification content validation, COA lifecycle/retrieval, and internal quality-document generation/governance are consolidated under Release 6.
-
-## Release 1 — Manufacturing Quality Disposition
-
-The first application focuses on helping manufacturing quality teams investigate sample and batch evidence and manage controlled disposition decisions.
-
-### Implemented foundation
-
-- Deterministic quality inspection and measurement processing.
-- Nonconformance and quality-hold creation for failed measurements.
-- Authenticated, tenant-aware and facility-aware quality APIs.
-- Disposition proposal and assigned human approval/rejection workflows.
-- Approval-controlled release of a quality hold for an approved RELEASE disposition.
-- Sample Number investigation API with explicit evidence gaps.
-- Read-only React Sample Investigation experience with backend-managed session integration.
-- Provider-neutral AI gateway foundation with a Gemini adapter.
-- Stage 9 MQT quality-document RAG foundation, embedding lifecycle, governed retrieval, sample-scoped Quality Assistant orchestration, grounded-answer validation, and citation provenance are present across the active stacked Stage 9–13 pull requests.
-
-### Remaining Release 1 acceptance and product work
-
-- Complete Release 1 product-level deployment, operational observability, and end-to-end demonstration.
-- Authenticated browser acceptance for the Stage 9 workspace is deferred by project-owner decision until the local Entra/Ubuntu Chromium session issue resolves; this is a non-blocking validation deferral, not an open Stage 9 implementation requirement.
-
-The standalone **MQT Quality Assistant** workspace and customer-specification framework are implemented on the Stage 9 branch. Customer master/fallback records exist only as synthetic test data; no customer-specific limits or source documents have been loaded. The batch-to-document association schema is present. All future customer-source onboarding, specification-content validation, and COA lifecycle/retrieval requirements are now tracked under Release 6.
-
-AI is intended to assist investigation and recommend actions. Deterministic application rules and authorized human approval govern consequential actions; an AI model does not independently approve a disposition or release a quality hold.
-
-[Release 1 implementation details](docs/developer/releases/release-1-quality-disposition/README.md)
-
-## Architecture and developer documentation
-
-- [Developer documentation index](docs/developer/README.md)
-- [Architecture and implementation boundary](docs/developer/architecture/README.md)
-- [Local development environment setup](docs/developer/development/local-environment-setup.md)
-- [Frontend and Microsoft Entra setup](docs/developer/development/frontend-setup.md)
-- [Human–AI collaboration and engineering workflow](docs/developer/collaboration/human-ai-engineering-workflow.md)
-- [Stage 9 implementation and validation guide](docs/developer/releases/release-1-quality-disposition/stage-9-implementation-and-validation.md)
-- [Customer specifications and standalone MQT Quality Assistant requirements](docs/developer/releases/release-1-quality-disposition/stage-9-customer-specs-and-assistant-workspace.md)
-
-The developer documentation is part of this public repository and describes the design, implementation, local setup, and engineering workflow. Examples use synthetic development data. Named chocolate companies in the customer demo are synthetic reference identities only; they do not imply actual commercial relationships or represent real customer specifications. Never place credentials, tokens, private keys, production records, or confidential employer/customer material in the repository.
-
-## Human–AI collaboration
-
-This project is human-led and AI-assisted:
-
-- The human project owner defines business requirements, prioritizes scope, evaluates trade-offs, and approves material design and implementation decisions.
-- AI assists with design exploration, code drafting, test scenarios, debugging hypotheses, and documentation.
-- Changes are reviewed against requirements, existing architecture, security boundaries, and test evidence before they are accepted.
-- Database migrations, authorization behavior, and consequential workflow changes use explicit review and approval gates.
-- Implementation status is documented separately from planned capabilities; AI-generated output is not treated as verified merely because it was generated.
-
-See the [collaboration workflow](docs/developer/collaboration/human-ai-engineering-workflow.md) for the detailed process and responsibilities.
-
-## Local development
-
-Start with the [local environment setup guide](docs/developer/development/local-environment-setup.md). It covers the backend, independent PostgreSQL service, environment configuration, and API startup. The [frontend guide](docs/developer/development/frontend-setup.md) covers React setup and the Microsoft Entra identity flow.
-
-## Automated testing
-
-The Stage 9 branch has recorded these local verification snapshots during development: backend suite **712 passed, 26 skipped**; PostgreSQL integration tests **17 passed**; frontend tests **36 passed**; frontend lint and production build passed. These recorded executions should not be treated as a substitute for checking the exact current PR head.
-
-GitHub Actions run [#153](https://github.com/sasi223gmail/enterprise-flow-ai-portfolio/actions/runs/47691429009) on the current Stage 9 PR head completed successfully: backend, frontend, and Playwright jobs all passed. The Playwright CI job validates discovery of the authenticated suite and runs the three customer-workspace smoke tests; it does **not** run the full authenticated browser suite or validate the operator's live Entra session. The local full authenticated suite is deferred because Ubuntu Playwright Chromium is not completing Entra authentication. When authentication setup failed, the application test cases did not run; they are not recorded as test failures.
-
-The PostgreSQL integration tests are opt-in and require a dedicated test database. Run the regular suite and PostgreSQL integration tests separately:
-
-```bash
-uv run pytest -q
-EF_RUN_POSTGRES_INTEGRATION=1 uv run pytest -q tests/integration/
-```
-
-## Engineering principles
+## Architecture and engineering principles
 
 - Evidence-grounded AI responses with explicit unknowns and source traceability.
 - Tenant-aware and facility-aware authorization at application boundaries.
@@ -116,13 +77,48 @@ EF_RUN_POSTGRES_INTEGRATION=1 uv run pytest -q tests/integration/
 - Auditable workflows, automated tests, and explicit verification evidence.
 - Clear separation between implemented capabilities and roadmap items.
 
-## Project status
+See the [architecture overview](docs/developer/architecture/README.md) and [human–AI engineering workflow](docs/developer/collaboration/human-ai-engineering-workflow.md).
 
-This is an actively developed portfolio project, not a claim of a fully deployed production service. Release 1 remains in development. Stage 9 implementation and its agreed automated validation scope are complete on the open draft pull-request stack; the recorded backend, PostgreSQL integration, frontend, and customer-workspace smoke validations passed. Full authenticated browser acceptance is explicitly deferred by project-owner decision and is non-blocking for progression to Stage 10. All parked document-lifecycle, customer-source onboarding/content validation, COA lifecycle/retrieval, and internal quality-document generation/governance requirements are consolidated under proposed Release 6.
+## Developer onboarding
+
+The repository is public and includes an MIT License. Developers can clone the `main` branch, explore the source, run a local development environment, fork the project, and submit pull requests.
+
+**Quick start:**
+
+```bash
+git clone https://github.com/sasi223gmail/enterprise-flow-ai-portfolio.git
+cd enterprise-flow-ai-portfolio
+git switch main
+```
+
+Then follow the [Third-Party Developer Quick Start](docs/developer/development/third-party-developer-quickstart.md).
+
+A local clone is an independent development environment. It does not provide access to the maintainer's Microsoft Entra tenant, user accounts, database, Gemini credentials, or any hosted deployment. Developers must configure their own local services and credentials to exercise protected and AI-backed features. There is currently no hosted public demo or managed developer environment.
+
+## Security and data boundaries
+
+Use synthetic development data only. Never commit credentials, tokens, private keys, production records, or confidential employer/customer material. Do not connect a local clone to a production or shared database. Preserve tenant/facility authorization, document governance, audit behavior, and human approval controls.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution expectations and security guidance.
+
+## Project status and verification
+
+This is an actively developed portfolio project, not a claim of a fully deployed production service. The Stage 9 implementation stack has been merged into `main`. Automated checks are available through GitHub Actions; consult the [Actions history](https://github.com/sasi223gmail/enterprise-flow-ai-portfolio/actions) for results associated with individual commits.
+
+Historical test counts in engineering notes are snapshots from specific commits and are not guarantees for the current branch head. Re-run the relevant checks against the exact commit being evaluated. Full authenticated browser acceptance and production deployment/operational readiness are separate validation activities and should not be inferred from passing unit tests or CI alone.
+
+## Human–AI collaboration
+
+- The human project owner defines business requirements, prioritizes scope, evaluates trade-offs, and approves material design and implementation decisions.
+- AI assists with design exploration, code drafting, test scenarios, debugging hypotheses, and documentation.
+- Changes are reviewed against requirements, architecture, security boundaries, and test evidence before adoption.
+- Database migrations, authorization behavior, and consequential workflow changes use explicit review and approval gates.
+
+See the [collaboration workflow](docs/developer/collaboration/human-ai-engineering-workflow.md).
 
 ## Contact
 
-I'm interested in connecting with engineering leaders, recruiters, and teams working on enterprise AI, Agentic AI, and software engineering.
+I'm interested in connecting with engineering leaders, developers, and teams working on enterprise AI, Agentic AI, and software engineering.
 
 - **LinkedIn:** [Connect with me](https://www.linkedin.com/in/sasiadusumilli/)
 - **GitHub:** [View my GitHub profile](https://github.com/sasi223gmail)

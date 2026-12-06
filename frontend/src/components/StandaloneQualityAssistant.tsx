@@ -59,16 +59,16 @@ export default function StandaloneQualityAssistant() {
           409: 'The specification is ambiguous. Ask a document governor to review it.',
           422: 'Enter a valid question and complete customer/product context.',
           502: 'The AI provider could not generate a grounded answer.',
-          503: 'The Quality Assistant is unavailable or not configured.',
-          504: 'The Quality Assistant request timed out.',
+          503: 'The Quality Team Agent is unavailable or not configured.',
+          504: 'The Quality Team Agent request timed out.',
         }
-        throw new Error(messages[response.status] ?? `Quality Assistant request failed (HTTP ${response.status}).`)
+        throw new Error(messages[response.status] ?? `Quality Team Agent request failed (HTTP ${response.status}).`)
       }
       const result = await response.json() as Answer
       setHistory(items => [...items, { question: question.trim(), answer: result }])
       setQuestion('')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to ask the Quality Assistant.')
+      setError(err instanceof Error ? err.message : 'Unable to ask the Quality Team Agent.')
     } finally {
       setLoading(false)
     }
@@ -101,12 +101,12 @@ export default function StandaloneQualityAssistant() {
           </div>
           <label htmlFor="standalone-quality-question">Your quality question</label>
           <textarea id="standalone-quality-question" value={question} onChange={event => setQuestion(event.target.value)} maxLength={2000} rows={4} placeholder="What are the approved acceptance criteria for this product?" required />
-          <div className="assistant-form-actions"><span className="input-hint">Operational sample/batch facts come from MQT tables. COAs are included only when linked to the selected batch and currently approved.</span><button type="submit" disabled={loading || !question.trim() || (Boolean(customerCode) && !productCode.trim()) || (Boolean(sampleNumber.trim()) && Boolean(batchNumber.trim()))}>{loading ? 'Searching approved evidence…' : 'Ask Quality Assistant'}</button></div>
+          <div className="assistant-form-actions"><span className="input-hint">Operational sample/batch facts come from MQT tables. COAs are included only when linked to the selected batch and currently approved.</span><button type="submit" disabled={loading || !question.trim() || (Boolean(customerCode) && !productCode.trim()) || (Boolean(sampleNumber.trim()) && Boolean(batchNumber.trim()))}>{loading ? 'Searching approved evidence…' : 'Ask Quality Team Agent'}</button></div>
         </form>
       </section>
       {error && <div className="alert alert-error" role="alert"><strong>Assistant unavailable</strong><p>{error}</p></div>}
       {loading && <div className="loading-panel" role="status"><span className="spinner" />Retrieving approved quality evidence…</div>}
-      {history.length === 0 && !loading && <div className="welcome-panel"><div className="welcome-icon">✦</div><h2>MQT Quality Assistant</h2><p>Ask about a sample, batch, laboratory result, COA, or general MQT quality topic. Operational facts are read from authorized database records; COAs require approved document evidence.</p></div>}
+      {history.length === 0 && !loading && <div className="welcome-panel"><div className="welcome-icon">✦</div><h2>Quality Team Agent</h2><p>Ask about a sample, batch, laboratory result, COA, or general MQT quality topic. Operational facts are read from authorized database records; COAs require approved document evidence.</p></div>}
       <div className="assistant-conversation" aria-live="polite">
         {history.map((entry, index) => <article className="panel assistant-answer-card" key={index}>
           <div className="assistant-question"><strong>You asked</strong><p>{entry.question}</p>{(entry.answer.sample_number || entry.answer.batch_number) && <small>Context: {entry.answer.sample_number ? `Sample ${entry.answer.sample_number}` : `Batch ${entry.answer.batch_number}`}</small>}</div>

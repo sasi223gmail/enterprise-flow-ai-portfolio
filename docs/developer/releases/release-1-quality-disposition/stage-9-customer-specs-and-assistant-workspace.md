@@ -2,7 +2,7 @@
 
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
 **Scope:** MQT quality evidence and the Quality Assistant user experience  
-**Status:** PR #8 implementation and schema migrations applied to application and test databases; test-only customer master seeded and verified; customer limit values remain unseeded; no governed COA is currently registered. Customer specification governance and the standalone MQT Quality Assistant workspace are implemented. The typed batch-to-document association schema is implemented; COA registration, ingestion, governance approval, and positive retrieval are deferred and are not Stage 9 acceptance claims. Full authenticated browser acceptance remains deferred due to the local Entra/Ubuntu Chromium session issue.  
+**Status:** Stage 9 implementation scope complete. Customer specification governance and the standalone MQT Quality Assistant workspace are implemented; schema migrations are applied to application and test databases; synthetic customer master data is seeded in the test database only; customer limit values remain unseeded; no governed COA is registered. The typed batch-to-document association schema is a foundation only; COA registration, ingestion, governance approval, and positive retrieval are deferred to Release 6. Full authenticated browser acceptance is explicitly deferred by project-owner decision and is non-blocking for Stage 9 completion.  
 **Target branch:** `feature/stage-9-customer-specs-workspace`
 
 ## 1. Purpose
@@ -198,3 +198,11 @@ Automated API tests cover sample-context facility authorization, batch-context f
 ### 8.6 Batch-to-document association foundation
 
 The schema supports a typed batch-to-document association. The future operational registration workflow, COA ingestion/governance, and verification of eligible COA retrieval are Release 6 requirements. Do not treat the presence of the association schema or a dry-run registration script as evidence that a governed COA is available to the assistant.
+
+## 9. Stage 9 completion statement
+
+The Stage 9 implementation scope described in this document is complete. The implemented customer-specification framework, governed MQT RAG foundation/retrieval controls, standalone Quality Assistant, and read-only sample/batch evidence are not pending implementation work.
+
+The only Stage 9 validation deferral is the full authenticated browser acceptance run, which the project owner has explicitly chosen to postpone until the local Entra/Ubuntu Chromium session issue resolves. It is non-blocking for progression to the next planned stage. No other implementation item is carried forward from this Stage 9 scope.
+
+All deferred document-lifecycle and governance capabilities are tracked in [Release 6](../release-6-internal-quality-document-generation-governance/README.md), which remains proposed and unapproved for implementation.

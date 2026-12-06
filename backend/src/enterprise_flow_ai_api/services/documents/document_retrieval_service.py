@@ -85,6 +85,7 @@ def retrieve_approved_document_chunks(
     query_embedding: list[float] | tuple[float, ...],
     limit: int = DEFAULT_RETRIEVAL_LIMIT,
     customer_chunk_set_id: UUID | None = None,
+    additional_chunk_set_ids: tuple[UUID, ...] = (),
 ) -> list[RetrievedDocumentChunk]:
     """Return nearest chunks whose exact source version is currently approved.
 
@@ -200,15 +201,23 @@ def retrieve_approved_document_chunks(
         CustomerQualitySpecification.source_chunk_set_id == DocumentChunkSet.id,
         CustomerQualitySpecification.customer_id.is_not(None),
     ).exists()
-    if customer_chunk_set_id is None:
-        statement = statement.where(~customer_spec_chunk_set)
-    else:
+    explicitly_scoped_chunk_sets = set(additional_chunk_set_ids)
+    if customer_chunk_set_id is not None:
+        explicitly_scoped_chunk_sets.add(customer_chunk_set_id)
+
+    if explicitly_scoped_chunk_sets:
         statement = statement.where(or_(
-            DocumentChunkSet.id == customer_chunk_set_id,
+            DocumentChunkSet.id.in_(explicitly_scoped_chunk_sets),
             ~customer_spec_chunk_set,
-        )).order_by(None).order_by(
-            (DocumentChunkSet.id != customer_chunk_set_id).asc(),
-            distance.asc(), DocumentChunk.id.asc(),
+        ))
+    else:
+        statement = statement.where(~customer_spec_chunk_set)
+
+    if customer_chunk_set_id is not None:
+        statement = statement.order_by(None).order_by(
+            (DocumentChunkSet.id == customer_chunk_set_id).desc(),
+            distance.asc(),
+            DocumentChunk.id.asc(),
         ).limit(MAX_RETRIEVAL_LIMIT)
 
     if facility_id is not None:

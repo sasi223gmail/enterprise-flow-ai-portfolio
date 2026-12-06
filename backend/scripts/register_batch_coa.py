@@ -27,6 +27,7 @@ from enterprise_flow_ai_api.models.documents import (
     DocumentVersion,
 )
 from enterprise_flow_ai_api.models.mqt import ProductionBatchReference
+from enterprise_flow_ai_api.models.platform.organization import Organization
 
 
 COA_DOCUMENT_TYPES = frozenset({"COA", "CERTIFICATE_OF_ANALYSIS"})
@@ -75,7 +76,13 @@ def main() -> int:
                 raise RuntimeError("Refusing unexpected database user.")
 
             with Session(bind=connection) as db:
+                organization = db.scalar(
+                    select(Organization).where(Organization.code == "NORTHSTAR")
+                )
+                if organization is None:
+                    raise RuntimeError("NORTHSTAR organization was not found.")
                 batch = db.scalar(select(ProductionBatchReference).where(
+                    ProductionBatchReference.organization_id == organization.id,
                     ProductionBatchReference.batch_number == args.batch_number,
                 ))
                 if batch is None:

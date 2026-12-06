@@ -2,7 +2,7 @@
 
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
 **Scope:** MQT quality evidence and the Quality Assistant user experience  
-**Status:** Requirements recorded; synthetic customer limit values and implementation remain subject to approval and validation  
+**Status:** Customer-specification and batch-COA schema implementation approved; database application and synthetic customer limit values remain subject to separate validation and approval  
 **Target branch:** `feature/stage-9-rag-orchestration`
 
 ## 1. Purpose
@@ -101,7 +101,7 @@ The existing sample-scoped assistant capability may continue to be used from Sam
 
 ## 6. Acceptance criteria
 
-- [ ] Synthetic customer master records use exactly `CUST1001` through `CUST1004` and the names listed above.
+- [ ] Synthetic customer master records use exactly `MARS01`, `THEH01`, `FERR01`, and `MOND01` and the names listed above.
 - [ ] Customer records and all proposed requirements are clearly marked synthetic; no actual customer specifications are implied.
 - [ ] Candidate moisture values are not loaded until explicitly approved by the project owner.
 - [ ] Customer specification versions have effective dates, product/customer scope, requirement units, and page/section provenance.
@@ -117,15 +117,15 @@ The existing sample-scoped assistant capability may continue to be used from Sam
 
 ## 7. Change-control gates
 
-This document records requirements only. Before implementation:
+The project owner has explicitly approved implementation of the customer-specification schema and the batch-to-COA document association schema. This approval authorizes adding migration files and backend/frontend code to the Stage 9 GitHub branch. It does not authorize applying migrations or writing to a local, test, or production database.
 
-1. Obtain explicit confirmation of the candidate synthetic customer moisture values, or define other synthetic values.
-2. Inspect the existing document/customer/product schema and current Stage 9 branch implementation to determine whether the requirements can be met without a migration.
-3. Present any required schema migration and database target for explicit approval before creating or applying it.
-4. Keep all seed scripts dry-run by default and restricted to the isolated test database with the existing opt-in protections.
+1. Candidate synthetic customer moisture values remain unapproved and must not be seeded.
+2. Customer and COA source documents must complete the existing document/version/extraction/chunk/embedding/governance lifecycle.
+3. Seed and registration scripts remain dry-run by default and restricted to the isolated test database.
+4. The user must review the migration and local behavior before authorizing migration application.
 5. Verify exact branch-head tests, live Gemini ingestion/embedding, human governance, authorization, and browser behavior before marking the capability complete.
 
-No database write, migration, seed, approval, or revocation is authorized by this requirements document.
+No database migration has been applied, and no database seed, COA association, customer specification approval, or revocation has been performed.
 
 
 ## Customer specification registration

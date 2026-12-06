@@ -10,7 +10,9 @@ from enterprise_flow_ai_api.api.dependencies import get_current_principal
 from enterprise_flow_ai_api.api.v1 import customer_quality as api
 from enterprise_flow_ai_api.db.session import get_db
 from enterprise_flow_ai_api.main import app
-from enterprise_flow_ai_api.services.documents.quality_rag_service import QualityRAGAnswer
+from enterprise_flow_ai_api.services.documents.quality_rag_service import (
+    QualityRAGAnswer,
+)
 
 
 @pytest.fixture

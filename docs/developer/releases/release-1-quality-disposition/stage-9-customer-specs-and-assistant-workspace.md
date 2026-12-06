@@ -126,3 +126,21 @@ This document records requirements only. Before implementation:
 5. Verify exact branch-head tests, live Gemini ingestion/embedding, human governance, authorization, and browser behavior before marking the capability complete.
 
 No database write, migration, seed, approval, or revocation is authorized by this requirements document.
+
+
+## Customer specification registration
+
+After a customer document has been ingested, extracted, embedded, and explicitly approved for its exact MQT quality chunk set, register its effective applicability with:
+
+```bash
+uv run python scripts/register_customer_quality_specification.py \
+  --customer-code MARS01 \
+  --scope PRODUCT \
+  --product-code NS-CHIPS \
+  --source-reference <approved-document-external-reference> \
+  --specification-number <customer-spec-number> \
+  --revision <revision> \
+  --effective-from 2026-01-01
+```
+
+The command is dry-run by default. Add `--apply` only after reviewing the target, source version, approval, and effective dates. For a customer-wide specification, use `--scope GLOBAL` and omit `--product-code`. The command inserts no requirement limits; it registers the provenance and applicability of an already governed source.

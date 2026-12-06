@@ -241,7 +241,7 @@ def extract_quality_context_identifiers(question: str) -> tuple[str | None, str 
     batch_numbers = {
         value.upper()
         for value in re.findall(
-            r"\bBAT-\d{4}-\d{6}\b",
+            r"(?<!SMP-)\bBAT-\d{4}-\d{6}\b",
             question,
             re.IGNORECASE,
         )

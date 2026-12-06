@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from enterprise_flow_ai_api.models.documents.document import Document
-from enterprise_flow_ai_api.models.documents.document_extraction import DocumentExtraction
+from enterprise_flow_ai_api.models.documents.document_extraction import (\n    DocumentExtraction,\n)
 from enterprise_flow_ai_api.models.documents.document_rag import (
     DocumentChunkSet,
     DocumentRetrievalDecision,

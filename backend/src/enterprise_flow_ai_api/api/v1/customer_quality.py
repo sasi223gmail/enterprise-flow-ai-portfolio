@@ -17,11 +17,14 @@ from enterprise_flow_ai_api.ai.exceptions import (
 from enterprise_flow_ai_api.ai.factory import create_ai_gateway
 from enterprise_flow_ai_api.api.dependencies import (
     AuthenticatedPrincipal,
+    authorize_production_batch,
+    authorize_quality_sample,
     get_current_principal,
     require_permission,
 )
 from enterprise_flow_ai_api.core.permission_catalog import DOCUMENTS_RAG_RETRIEVE
 from enterprise_flow_ai_api.db.session import get_db
+from enterprise_flow_ai_api.models.mqt import ProductionBatchReference
 from enterprise_flow_ai_api.models.mqt.customer_quality_specification import Customer
 from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import (
     DocumentRetrievalGovernanceAuthorizationError,
@@ -29,6 +32,9 @@ from enterprise_flow_ai_api.services.documents.document_retrieval_governance_ser
 )
 from enterprise_flow_ai_api.services.documents.quality_rag_service import (
     answer_quality_question,
+)
+from enterprise_flow_ai_api.services.mqt.quality_assistant_evidence_service import (
+    build_quality_assistant_evidence_context,
 )
 from enterprise_flow_ai_api.services.mqt.customer_specification_service import (
     CustomerSpecificationAmbiguousError,
@@ -123,6 +129,8 @@ class QualityAssistantQuestionRequest(BaseModel):
     customer_code: str | None = Field(default=None, min_length=6, max_length=20)
     product_code: str | None = Field(default=None, min_length=1, max_length=100)
     effective_on: date = Field(default_factory=date.today)
+    sample_number: str | None = Field(default=None, min_length=1, max_length=100)
+    batch_number: str | None = Field(default=None, min_length=1, max_length=100)
 
 class QualityAssistantCitation(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -146,6 +154,8 @@ class QualityAssistantQuestionResponse(BaseModel):
     customer_code: str | None = None
     product_code: str | None = None
     specification_resolution: str | None = None
+    sample_number: str | None = None
+    batch_number: str | None = None
 
 @router.post("/assistant", response_model=QualityAssistantQuestionResponse)
 async def ask_standalone_quality_assistant(
@@ -153,16 +163,44 @@ async def ask_standalone_quality_assistant(
     db: DB,
     principal: PRINCIPAL,
 ) -> QualityAssistantQuestionResponse:
-    """Ask a quality question without a sample number or cross-customer leakage."""
+    """Answer a general, sample-scoped, or batch-scoped MQT quality question."""
     if not request.question.strip():
         raise HTTPException(status_code=422, detail="Question cannot be blank.")
+    if request.sample_number and request.batch_number:
+        raise HTTPException(status_code=422, detail="Supply sample_number or batch_number, not both.")
     if bool(request.customer_code) != bool(request.product_code):
         raise HTTPException(status_code=422, detail="customer_code and product_code must be supplied together.")
     try:
+        facility_id = None
+        authorized_batch = None
+        if request.sample_number:
+            authorized_batch = authorize_quality_sample(db, principal=principal, sample_number=request.sample_number, permission_code="quality.inspections.read")
+            facility_id = authorized_batch.facility_id
+        elif request.batch_number:
+            batch = db.scalar(select(ProductionBatchReference).where(
+                ProductionBatchReference.organization_id == principal.organization.id,
+                ProductionBatchReference.batch_number == request.batch_number,
+            ))
+            if batch is None:
+                raise HTTPException(status_code=404, detail="Production batch was not found.")
+            authorized_batch = authorize_production_batch(db, principal=principal, batch_id=batch.id, permission_code="quality.inspections.read", lock=False)
+            facility_id = authorized_batch.facility_id
+        else:
+            require_permission(db, principal=principal, permission_code="quality.inspections.read", facility_id=None)
+
+        context = None
+        if request.sample_number or request.batch_number:
+            context = build_quality_assistant_evidence_context(
+                db, organization_id=principal.organization.id,
+                sample_number=request.sample_number, batch_number=request.batch_number,
+            )
+            if context.batch_id != authorized_batch.id:
+                raise HTTPException(status_code=409, detail="Sample/batch context changed during resolution.")
+
         _require_authorized_human(
             db, organization_id=principal.organization.id,
             membership_id=principal.membership.id,
-            permission_code=DOCUMENTS_RAG_RETRIEVE.code, facility_id=None,
+            permission_code=DOCUMENTS_RAG_RETRIEVE.code, facility_id=facility_id,
         )
         customer_chunk_set_id = None
         resolution = None
@@ -176,31 +214,36 @@ async def ask_standalone_quality_assistant(
             if resolved.specification is None:
                 db.rollback()
                 return QualityAssistantQuestionResponse(
-                    answer=(f"No approved customer specification is registered for {request.customer_code} / "
-                            f"{request.product_code} on {request.effective_on.isoformat()}. "
-                            "The assistant will not invent or substitute a customer requirement."),
+                    answer=(f"No approved customer specification is registered for {request.customer_code} / {request.product_code} on {request.effective_on.isoformat()}. The assistant will not invent or substitute a customer requirement."),
                     status="INSUFFICIENT_EVIDENCE", citations=[],
                     customer_code=request.customer_code, product_code=request.product_code,
-                    specification_resolution=resolution,
+                    specification_resolution=resolution, sample_number=request.sample_number,
+                    batch_number=request.batch_number,
                 )
             customer_chunk_set_id = resolved.specification.source_chunk_set_id
+
+        db.rollback()
         result = await answer_quality_question(
             db, organization_id=principal.organization.id,
-            membership_id=principal.membership.id, facility_id=None,
+            membership_id=principal.membership.id, facility_id=facility_id,
             question=request.question, embedding_gateway=create_embedding_gateway(),
-            ai_gateway=create_ai_gateway(), before_generation=db.rollback,
-            customer_chunk_set_id=customer_chunk_set_id,
+            ai_gateway=create_ai_gateway(),
+            quality_evidence=context.evidence if context else None,
+            before_generation=db.rollback, customer_chunk_set_id=customer_chunk_set_id,
+            additional_chunk_set_ids=context.coa_chunk_set_ids if context else (),
         )
         return QualityAssistantQuestionResponse(
             answer=result.answer, status=result.status,
             citations=[QualityAssistantCitation(
-                source_id=c.source_id, document_id=c.document_id, document_title=c.document_title,
-                document_version=c.document_version, chunk_id=c.chunk_id, chunk_set_id=c.chunk_set_id,
-                page_start=c.page_start, page_end=c.page_end, section_path=c.section_path,
-            ) for c in result.citations],
+                source_id=item.source_id, document_id=item.document_id,
+                document_title=item.document_title, document_version=item.document_version,
+                chunk_id=item.chunk_id, chunk_set_id=item.chunk_set_id,
+                page_start=item.page_start, page_end=item.page_end, section_path=item.section_path,
+            ) for item in result.citations],
             provider=result.provider, model=result.model,
             customer_code=request.customer_code, product_code=request.product_code,
-            specification_resolution=resolution,
+            specification_resolution=resolution, sample_number=request.sample_number,
+            batch_number=request.batch_number,
         )
     except HTTPException:
         db.rollback()

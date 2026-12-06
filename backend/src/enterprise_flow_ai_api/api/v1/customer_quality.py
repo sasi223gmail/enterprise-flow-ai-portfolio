@@ -1,4 +1,5 @@
 """Read-only customer specification catalogue and deterministic resolver API."""
+
 from datetime import date
 from typing import Annotated
 from uuid import UUID
@@ -33,17 +34,17 @@ from enterprise_flow_ai_api.services.documents.document_retrieval_governance_ser
 from enterprise_flow_ai_api.services.documents.quality_rag_service import (
     answer_quality_question,
 )
-from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
-    QualityInspectionError,
-    QualityInspectionNotFoundError,
-)
-from enterprise_flow_ai_api.services.mqt.quality_assistant_evidence_service import (
-    build_quality_assistant_evidence_context,
-)
 from enterprise_flow_ai_api.services.mqt.customer_specification_service import (
     CustomerSpecificationAmbiguousError,
     CustomerSpecificationNotFoundError,
     resolve_customer_specification,
+)
+from enterprise_flow_ai_api.services.mqt.quality_assistant_evidence_service import (
+    build_quality_assistant_evidence_context,
+)
+from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
+    QualityInspectionError,
+    QualityInspectionNotFoundError,
 )
 
 router = APIRouter(prefix="/quality", tags=["Customer Quality Specifications"])

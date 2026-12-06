@@ -61,12 +61,11 @@ from enterprise_flow_ai_api.services.documents.quality_rag_service import (
     QualityRAGError,
     answer_quality_question,
 )
+from enterprise_flow_ai_api.services.mqt.quality_ai_summary_service import (
+    generate_quality_sample_summary,
+)
 from enterprise_flow_ai_api.services.mqt.quality_assistant_evidence_service import (
     build_quality_assistant_evidence_context,
-)
-from enterprise_flow_ai_api.services.mqt.quality_ai_summary_service import (
-    _build_evidence,
-    generate_quality_sample_summary,
 )
 from enterprise_flow_ai_api.services.mqt.quality_disposition_service import (
     QualityDispositionAuthorizationError,

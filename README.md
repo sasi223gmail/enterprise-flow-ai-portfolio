@@ -15,7 +15,7 @@ The project is developed as a human-led, AI-assisted engineering effort. Busines
 | Data | PostgreSQL with pgvector for governed MQT document retrieval |
 | Frontend | React, TypeScript, Vite |
 | Identity | Microsoft Entra ID using backend-managed OIDC sessions |
-| AI | Provider-neutral AI gateway with Gemini adapter; MQT RAG and Quality Assistant orchestration implemented on the active Stage 9 branch, with live acceptance gates outstanding |
+| AI | Provider-neutral AI gateway with Gemini adapter; governed MQT RAG and standalone Quality Assistant implemented for Stage 9 |
 | Local environment | Docker Compose |
 | Cloud direction | Microsoft Azure |
 
@@ -56,9 +56,8 @@ The first application focuses on helping manufacturing quality teams investigate
 
 ### Remaining Release 1 acceptance and product work
 
-- Complete remaining live operator acceptance for the stacked Stage 9–13 changes, including authenticated browser acceptance. The Stage 9 customer-workspace CI smoke tests pass; the full authenticated browser suite is deferred while the local Entra/Ubuntu Chromium session issue remains unresolved.
-- Demonstrate citations, abstention, customer/internal evidence separation, and explicit conflict reporting when the internal specification and frozen inspection-plan snapshot differ.
-- Complete operational observability, deployment, and a verified end-to-end demonstration.
+- Complete Release 1 product-level deployment, operational observability, and end-to-end demonstration.
+- Authenticated browser acceptance for the Stage 9 workspace is deferred by project-owner decision until the local Entra/Ubuntu Chromium session issue resolves; this is a non-blocking validation deferral, not an open Stage 9 implementation requirement.
 
 The standalone **MQT Quality Assistant** workspace and customer-specification framework are implemented on the Stage 9 branch. Customer master/fallback records exist only as synthetic test data; no customer-specific limits or source documents have been loaded. The batch-to-document association schema is present. All future customer-source onboarding, specification-content validation, and COA lifecycle/retrieval requirements are now tracked under Release 6.
 
@@ -98,7 +97,7 @@ Start with the [local environment setup guide](docs/developer/development/local-
 
 The Stage 9 branch has recorded these local verification snapshots during development: backend suite **712 passed, 26 skipped**; PostgreSQL integration tests **17 passed**; frontend tests **36 passed**; frontend lint and production build passed. These recorded executions should not be treated as a substitute for checking the exact current PR head.
 
-GitHub Actions run [#143](https://github.com/sasi223gmail/enterprise-flow-ai-portfolio/actions/runs/47682805685) on the current Stage 9 PR head completed successfully: backend, frontend, and Playwright jobs all passed. The Playwright CI job validates discovery of the authenticated suite and runs the three customer-workspace smoke tests; it does **not** run the full authenticated browser suite or validate the operator's live Entra session. The local full authenticated suite is deferred because Ubuntu Playwright Chromium is not completing Entra authentication. When authentication setup failed, the application test cases did not run; they are not recorded as test failures.
+GitHub Actions run [#153](https://github.com/sasi223gmail/enterprise-flow-ai-portfolio/actions/runs/47691429009) on the current Stage 9 PR head completed successfully: backend, frontend, and Playwright jobs all passed. The Playwright CI job validates discovery of the authenticated suite and runs the three customer-workspace smoke tests; it does **not** run the full authenticated browser suite or validate the operator's live Entra session. The local full authenticated suite is deferred because Ubuntu Playwright Chromium is not completing Entra authentication. When authentication setup failed, the application test cases did not run; they are not recorded as test failures.
 
 The PostgreSQL integration tests are opt-in and require a dedicated test database. Run the regular suite and PostgreSQL integration tests separately:
 
@@ -119,7 +118,7 @@ EF_RUN_POSTGRES_INTEGRATION=1 uv run pytest -q tests/integration/
 
 ## Project status
 
-This is an actively developed portfolio project, not a claim of a fully deployed production service. Release 1 remains in development. Stage 9 customer-specification governance and the standalone MQT Quality Assistant workspace are implemented on an open draft pull request. Automated backend, PostgreSQL integration, frontend, and customer-workspace smoke validations have passed as recorded above. Full authenticated browser acceptance remains an outstanding Stage 9 operator-acceptance item. Parked document ingestion, customer-source specification validation, COA lifecycle/retrieval, and internal document-generation requirements are consolidated under proposed Release 6.
+This is an actively developed portfolio project, not a claim of a fully deployed production service. Release 1 remains in development. Stage 9 implementation and its agreed automated validation scope are complete on the open draft pull-request stack; the recorded backend, PostgreSQL integration, frontend, and customer-workspace smoke validations passed. Full authenticated browser acceptance is explicitly deferred by project-owner decision and is non-blocking for progression to Stage 10. All parked document-lifecycle, customer-source onboarding/content validation, COA lifecycle/retrieval, and internal quality-document generation/governance requirements are consolidated under proposed Release 6.
 
 ## Contact
 

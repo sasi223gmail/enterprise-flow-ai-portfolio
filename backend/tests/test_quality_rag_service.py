@@ -336,6 +336,7 @@ def test_quality_question_rejects_question_over_maximum_length():
 def test_customer_scoped_question_abstains_when_selected_spec_chunk_set_is_not_retrieved(monkeypatch):
     from types import SimpleNamespace
     from unittest.mock import AsyncMock, Mock
+
     from enterprise_flow_ai_api.services.documents import quality_rag_service as service
 
     selected_chunk_set = uuid4()

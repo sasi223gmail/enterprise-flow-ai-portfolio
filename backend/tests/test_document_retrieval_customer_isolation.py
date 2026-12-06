@@ -4,13 +4,15 @@ from uuid import uuid4
 
 from sqlalchemy.dialects import postgresql
 
-from enterprise_flow_ai_api.services.documents import document_retrieval_service as retrieval
+from enterprise_flow_ai_api.services.documents import (
+    document_retrieval_service as retrieval,
+)
 
 
 class CapturingDB:
     def execute(self, statement):
         self.statement = statement
-        return SimpleNamespace(all=lambda: [])
+        return SimpleNamespace(all=list)
 
 
 def _run(monkeypatch, customer_chunk_set_id=None):

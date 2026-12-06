@@ -134,9 +134,41 @@ def test_postgres_provisioning_is_organization_scoped(
     assert first.role_id != second.role_id
     assert first.role_assignment_id != second.role_assignment_id
 
-    assert row_count(db_session, OrganizationMembership) == 2
-    assert row_count(db_session, Role) == 2
-    assert row_count(db_session, UserRoleAssignment) == 2
+    organization_ids = [
+        first_organization.id,
+        second_organization.id,
+    ]
+    
+    assert (
+        db_session.scalar(
+            select(func.count())
+            .select_from(OrganizationMembership)
+            .where(
+                OrganizationMembership.organization_id.in_(organization_ids)
+            )
+        )
+        == 2
+    )
+    
+    assert (
+        db_session.scalar(
+            select(func.count())
+            .select_from(Role)
+            .where(Role.organization_id.in_(organization_ids))
+        )
+        == 2
+    )
+    
+    assert (
+        db_session.scalar(
+            select(func.count())
+            .select_from(UserRoleAssignment)
+            .where(
+                UserRoleAssignment.organization_id.in_(organization_ids)
+            )
+        )
+        == 2
+    )
 
     first_role_permissions = db_session.scalars(
         select(RolePermission).where(

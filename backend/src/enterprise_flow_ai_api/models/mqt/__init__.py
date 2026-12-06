@@ -1,11 +1,11 @@
 """Manufacturing Quality and Traceability domain models."""
 
+from .corrective_action import CorrectiveAction
 from .customer_quality_specification import (
     Customer,
     CustomerQualitySpecification,
     CustomerQualitySpecificationRequirement,
 )
-from .corrective_action import CorrectiveAction
 from .inspection_measurement import InspectionMeasurement
 from .inspection_plan_reference import InspectionPlanReference
 from .lot_genealogy_link import LotGenealogyLink

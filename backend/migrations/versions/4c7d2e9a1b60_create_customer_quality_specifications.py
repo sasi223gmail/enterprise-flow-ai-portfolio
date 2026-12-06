@@ -3,9 +3,11 @@ Revision ID: 4c7d2e9a1b60
 Revises: f3a91c6d8e20
 """
 from collections.abc import Sequence
+
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
 from alembic import op
+from sqlalchemy.dialects import postgresql
+
 revision: str = "4c7d2e9a1b60"
 down_revision: str | Sequence[str] | None = "f3a91c6d8e20"
 branch_labels = None

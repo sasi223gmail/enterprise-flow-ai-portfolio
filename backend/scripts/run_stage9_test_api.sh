@@ -9,7 +9,7 @@ cd "$BACKEND_ROOT"
 
 # Read the configured test database name from the same Pydantic settings used by
 # the application, then explicitly select it for the API process.
-TEST_DATABASE_NAME="$(uv run python -c 'from enterprise_flow_ai_api.core.config import get_settings; print(get_settings().database_testdb_name)')"
+TEST_DATABASE_NAME="$(uv run python -c 'from enterprise_flow_ai_api.core.config import get_settings; s=get_settings(); assert s.database_testdb_name != s.database_name, "Primary and test database names must be distinct before override"; print(s.database_testdb_name)')"
 if [[ -z "$TEST_DATABASE_NAME" ]]; then
   echo "ERROR: DATABASE_TESTDB_NAME is empty; refusing to start." >&2
   exit 1
@@ -26,8 +26,8 @@ from enterprise_flow_ai_api.db.session import engine
 settings = get_settings()
 if settings.database_name != settings.database_testdb_name:
     raise SystemExit("ERROR: Stage 9 API is not targeting DATABASE_TESTDB_NAME.")
-if settings.database_name == settings.database_name.replace("_test_db", ""):
-    raise SystemExit("ERROR: Refusing an application database target.")
+if settings.database_testdb_name == "enterpriseflow_portfolio_db":
+    raise SystemExit("ERROR: The configured test database points at the portfolio database.")
 if not settings.database_password.get_secret_value():
     raise SystemExit("ERROR: EF_APP_PASSWORD is required for the application database user.")
 

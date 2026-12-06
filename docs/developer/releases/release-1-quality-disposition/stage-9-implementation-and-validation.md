@@ -4,17 +4,17 @@
 **Capability:** Governed quality-document Retrieval-Augmented Generation (RAG)  
 **Approved scope:** MQT quality documents only  
 **Branch:** `feature/stage-9-rag-orchestration`  
-**Status:** The sample-scoped Quality Assistant API, retrieval orchestration, grounded-answer validation, citations, frontend panel, guarded test-database tooling, and synthetic MQT RAG corpus scripts are implemented in the orchestration branch. Database provisioning, live Gemini ingestion, governance lifecycle execution, frontend browser verification, and end-to-end acceptance remain release gates.
+**Status:** The sample-scoped Quality Team Agent API, retrieval orchestration, grounded-answer validation, citations, frontend panel, guarded test-database tooling, and synthetic MQT RAG corpus scripts are implemented in the orchestration branch. Database provisioning, live Gemini ingestion, governance lifecycle execution, frontend browser verification, and end-to-end acceptance remain release gates.
 
 > This document separates approved requirements, code present in the repository, user-reported validation, and remaining implementation gates. A file existing in GitHub is not proof that it was exercised against a live provider or a production database.
 
 ## 1. Executive summary
 
-Stage 9 adds a controlled way for the Quality Team Assistant to find approved quality-document evidence and use it to explain MQT investigations. The capability is designed around traceable source versions, human approval, tenant/facility authorization, and explicit citations.
+Stage 9 adds a controlled way for the Quality Team Agent to find approved quality-document evidence and use it to explain MQT investigations. The capability is designed around traceable source versions, human approval, tenant/facility authorization, and explicit citations.
 
 The initial use case is not a general company chatbot. It is a Quality user asking a question about a product, test method, specification, or quality procedure and receiving an answer grounded in approved MQT documents.
 
-The original foundation snapshot contained the core document/version/extraction/chunk/embedding/governance data model and services, a Gemini embedding adapter, PostgreSQL pgvector persistence, and an authorization-aware retrieval service. The `feature/stage-9-rag-orchestration` branch now adds the public sample-scoped Quality Assistant endpoint, query-to-answer orchestration, citation validation and user-visible source provenance. Live end-to-end evaluation and operator-run local validation remain pending.
+The original foundation snapshot contained the core document/version/extraction/chunk/embedding/governance data model and services, a Gemini embedding adapter, PostgreSQL pgvector persistence, and an authorization-aware retrieval service. The `feature/stage-9-rag-orchestration` branch now adds the public sample-scoped Quality Team Agent endpoint, query-to-answer orchestration, citation validation and user-visible source provenance. Live end-to-end evaluation and operator-run local validation remain pending.
 
 ## 2. Business requirements
 
@@ -138,7 +138,7 @@ The retrieval service must not commit or roll back the caller's transaction. API
 
 ## 6. Current repository implementation inventory
 
-The following files are present on the documented branch snapshot. This is the foundation inventory. The endpoint, answer orchestration, and frontend assistant are now implemented on `feature/stage-9-rag-orchestration`; local test execution and live evaluation remain outstanding.
+The following files are present on the documented branch snapshot. This is the foundation inventory. The endpoint, answer orchestration, and frontend agent are now implemented on `feature/stage-9-rag-orchestration`; local test execution and live evaluation remain outstanding.
 
 ### 6.1 Database migrations
 
@@ -195,7 +195,7 @@ The RAG retrieval permission is registered in the central permission catalogue. 
 | Human approve/revoke governance | Implemented at service level | Close authorization-query and database-concurrency verification gates |
 | Authorized vector retrieval service | Implemented | Re-run authorization and lifecycle regression tests against the dedicated test database |
 | Query embedding | Implemented using `RETRIEVAL_QUERY` and the 768-dimensional contract | Operator-run local tests and live Gemini validation pending |
-| Grounded answer generation | Implemented in the sample-scoped assistant flow | Expand evaluation for conflicting evidence, unsupported answers, citation integrity, and prompt injection |
+| Grounded answer generation | Implemented in the sample-scoped agent flow | Expand evaluation for conflicting evidence, unsupported answers, citation integrity, and prompt injection |
 | MQT investigation integration | Implemented in the sample-scoped API | Validate tenant/facility denial cases and confirm no MQT state mutation |
 | Retrieval/answer evaluation | Partial | Add a repeatable relevance/recall evaluation corpus and adversarial regression set |
 | UI/chat integration | Implemented in the Quality sample investigation screen | Complete browser-level acceptance with an authorized user and approved corpus |
@@ -253,7 +253,7 @@ The following verification remains:
 - PostgreSQL retrieval behavior: exercise actual approved, revoked, superseded, inactive, unavailable, failed, unembedded, wrong-tenant, and wrong-facility records against the real retrieval query.
 - Grounded-answer evaluation: conflicting-source disclosure, unsupported claims, fabricated values/limits, and whether material document-derived claims carry valid source markers.
 - Prompt-injection evaluation: adversarial retrieved passages must not alter instructions, authorization, or permitted actions.
-- MQT safety: verify that assistant requests cannot mutate measurements, sample status, disposition, hold, or batch status.
+- MQT safety: verify that agent requests cannot mutate measurements, sample status, disposition, hold, or batch status.
 - End-to-end acceptance: approved source → query embedding → authorized retrieval → grounded answer → user-visible citations, using a populated corpus and live Gemini credentials.
 - Full backend and frontend regression validation on the exact PR head.
 
@@ -344,7 +344,7 @@ Stage 9 is complete only when all of the following are true:
 - Human approval/revocation is enforced and audited for exact source versions.
 - The public API enforces authenticated tenant/facility access before retrieval.
 - Retrieval returns only currently approved, eligible evidence with page/section provenance.
-- The assistant produces evidence-grounded answers with verifiable citations and abstains when evidence is insufficient.
+- The agent produces evidence-grounded answers with verifiable citations and abstains when evidence is insufficient.
 - Prompt injection and unauthorized retrieval tests pass.
 - MQT decisions remain deterministic and human-controlled.
 - Unit, PostgreSQL integration, API, security, evaluation, and full regression tests pass on the exact release commit.
@@ -365,7 +365,7 @@ Stage 9 demonstrates more than a vector search prototype. It is an enterprise RA
 The important engineering outcome is controlled access to traceable evidence—not an LLM making quality decisions. The remaining API, grounded-answer, evaluation, and end-to-end work must be completed before Stage 9 is presented as a finished RAG capability.
 
 
-## Quality Assistant orchestration and MQT integration
+## Quality Team Agent orchestration and MQT integration
 
 The orchestration branch adds the read-only endpoint:
 
@@ -380,7 +380,7 @@ The orchestration branch adds the read-only endpoint:
 - No approved sources, or an ungrounded response, produces `INSUFFICIENT_EVIDENCE` without a fabricated answer.
 - The system instruction directs the model to identify conflicting approved sources, ignore prompt-like text in documents, preserve recorded PASS/FAIL facts, and never approve dispositions or release holds.
 
-The frontend now presents an MQT Quality Assistant panel on the sample investigation screen. It sends the question with the existing CSRF/session protections and renders the answer, evidence status, provider/model and source provenance.
+The frontend now presents an Quality Team Agent panel on the sample investigation screen. It sends the question with the existing CSRF/session protections and renders the answer, evidence status, provider/model and source provenance.
 
 ### Local validation (operator-run)
 
@@ -428,7 +428,7 @@ test-database writes require both `--apply` and
 The new CLI scripts are a controlled test harness, not a production document
 management interface. The repository currently has the chunking, embedding,
 persistence, retrieval and governance services plus the sample-scoped
-Quality Assistant API. It does not yet expose a general document upload /
+Quality Team Agent API. It does not yet expose a general document upload /
 extraction API or a document-governor web screen. Synthetic corpus creation and
 human approval/revocation for this validation run therefore use the explicit
 test-only CLI commands below. A production document-ingestion and governance
@@ -586,7 +586,7 @@ npm run lint
 npm run build
 ```
 
-The frontend test suite covers the Quality Assistant component, API request
+The frontend test suite covers the Quality Team Agent component, API request
 headers/CSRF handling, error states, citations, abstention, and the integrated
 sample-investigation-to-assistant interaction. These are automated UI tests,
 not a substitute for a real browser session.
@@ -615,13 +615,13 @@ this by running broad grants or switching the application to a superuser.
 Sign in with the test Entra identity and investigate
 `SMP-BAT-2026-000125-001`. Ask for the current moisture maximum and verify
 that the answer cites specification revision 2, page 4, section 4.2, with the
-2.3 percent limit. Verify the assistant displays an insufficient-evidence
+2.3 percent limit. Verify the agent displays an insufficient-evidence
 response for a question unsupported by the approved corpus.
 
 Then revoke the cited chunk set and repeat the question. The revoked source
 must disappear from subsequent answers. Confirm the sample's measurements,
 inspection status, nonconformance, disposition and quality hold are unchanged
-before and after assistant requests.
+before and after agent requests.
 
 A browser run, live Gemini call, and real database mutation are operator
 actions; they must be recorded with the exact tested branch commit and test

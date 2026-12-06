@@ -4,6 +4,7 @@ from .document import Document
 from .document_associations import (
     DocumentApprovalRequest,
     DocumentBusinessException,
+    DocumentProductionBatch,
     DocumentWorkflowInstance,
     DocumentWorkflowTask,
 )
@@ -19,6 +20,7 @@ __all__ = [
     "Document",
     "DocumentApprovalRequest",
     "DocumentBusinessException",
+    "DocumentProductionBatch",
     "DocumentChunk",
     "DocumentChunkSet",
     "DocumentExtraction",

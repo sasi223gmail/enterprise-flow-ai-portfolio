@@ -144,3 +144,63 @@ uv run python scripts/register_customer_quality_specification.py \
 ```
 
 The command is dry-run by default. Add `--apply` only after reviewing the target, source version, approval, and effective dates. For a customer-wide specification, use `--scope GLOBAL` and omit `--product-code`. The command inserts no requirement limits; it registers the provenance and applicability of an already governed source.
+
+
+## 8. Expanded MQT Quality Assistant: sample, batch, laboratory and COA evidence
+
+The standalone MQT Quality Assistant must support questions about any authorized sample, production batch, laboratory test result, or Certificate of Analysis (COA), as well as general MQT quality topics.
+
+### 8.1 Operational database is authoritative
+
+Read operational facts directly from the existing MQT database models. Do not create duplicate documents or RAG chunks for data already represented in operational tables.
+
+For a sample context, include as applicable:
+- Organization and facility identity, sample number, sample sequence, sampled/completed timestamps, and inspection status.
+- Parent batch identity, product, batch production/release status, production dates, formula and packaging snapshots.
+- Inspection plan and frozen plan snapshot, customer requirement snapshot, and all recorded tests/measurements including test method, measured value, unit, PASS/FAIL result and timestamp.
+- Nonconformance number/status/reason/severity/description and failure evidence.
+- Quality hold state, placed/released timestamps and reason.
+- Disposition proposal, approval outcome, rationale and timestamps; approval workflow status.
+- Evidence gaps and unavailable sources.
+
+For a batch context, include the batch/product/facility/production snapshots and every associated sample inspection, test result, nonconformance, hold and disposition. Summaries must distinguish a batch production release from quality disposition/quality release; never conflate those statuses.
+
+### 8.2 COA and related document evidence
+
+COAs are documents, not operational facts. Register each COA as a governed document and associate its exact document/version with a production batch using the typed `documents.document_production_batches` association with purpose `COA`.
+
+A COA is eligible for assistant retrieval only when:
+- Its logical document is active and document version is available.
+- The exact version has successful extraction and a completed MQT_QUALITY chunk set.
+- Embeddings are complete and the latest governance decision for that exact chunk set is APPROVED.
+- The document is associated to the requested batch, organization and authorized facility.
+- The version and association have not been archived/revoked.
+
+Use existing document extraction/chunking/embedding/governance lifecycle. Do not invent or generate a COA to fill an evidence gap. If a batch has no eligible COA, report that no approved COA evidence is available. If the COA content is already represented by authorized structured database fields in a future integration, those verified fields may be read directly; otherwise cite the governed COA document chunks.
+
+### 8.3 Request context and authorization
+
+The assistant request may include one optional `sample_number` or one optional `batch_number`; it may not accept both unless the service verifies that the sample belongs to the supplied batch. The identifier is resolved inside the authenticated organization. The resulting batch facility is used for every operational read and document retrieval authorization. A request without a sample or batch context remains an organization-scoped general MQT question.
+
+The assistant must not use customer COA/specification documents in a general question. Customer-scoped specification retrieval remains separately controlled by explicit customer and product context. COA evidence is restricted to the selected batch.
+
+### 8.4 Answer and safety behavior
+
+- Cite operational facts with their record identifiers (sample number, batch number, test code/result and timestamps); cite document-derived COA claims with document title, revision/version, page/section and chunk source markers.
+- Separate database-record facts from extracted COA statements.
+- If operational DB and COA content conflict, present both with provenance and flag the discrepancy; do not silently decide which is correct.
+- State missing test results, incomplete inspections, missing COAs, unapproved/revoked COAs, and missing source fields explicitly.
+- A batch status of production-released does not itself mean all quality inspections passed or that a quality hold is released.
+- The assistant is read-only and cannot change measurements, inspection status, nonconformance, dispositions, approval workflows or holds.
+
+### 8.5 Expanded acceptance criteria
+
+- [ ] Ask about any known sample number and receive all authorized DB-backed sample, batch, facility, inspection and lab-test evidence.
+- [ ] Ask about any known batch number and receive all associated sample/test/nonconformance/hold/disposition evidence.
+- [ ] Sample context and batch context enforce organization and facility authorization before retrieval.
+- [ ] A sample can only be combined with a batch identifier if the relationship is verified in the database.
+- [ ] Batch COAs are linked to exact document versions using a typed association.
+- [ ] Only currently approved, extracted, embedded and authorized COA chunk sets are retrieved.
+- [ ] COA absence or governance ineligibility is explicitly reported; no synthetic COA is fabricated.
+- [ ] Answers distinguish production release, sample PASS/FAIL, quality hold, disposition approval and final quality release.
+- [ ] Tests cover tenant/facility isolation, batch-to-sample relationships, all-test evidence, COA approval/revocation, citation provenance, abstention and read-only behavior.

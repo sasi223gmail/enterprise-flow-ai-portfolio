@@ -62,6 +62,10 @@ def validate_pdf_upload(
             raise DocumentUploadValidationError(
                 "The uploaded document stream must contain binary data."
             )
+        if len(chunk) > remaining:
+            raise DocumentUploadValidationError(
+                "The uploaded document stream exceeded the requested read limit."
+            )
 
         chunks.append(chunk)
         total_bytes += len(chunk)

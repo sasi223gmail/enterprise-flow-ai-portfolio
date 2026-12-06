@@ -541,9 +541,10 @@ function App() {
             )}
           </section>
         )}
-        {investigation && (
+        {activeWorkspace === "investigation" && investigation && (
           <QualityAssistant sampleNumber={investigation.sample.sample_number} />
         )}
+        {activeWorkspace === "assistant" && <StandaloneQualityAssistant />}
         {activeWorkspace === "investigation" && investigation && <InvestigationView data={investigation} />}
       </main>
 

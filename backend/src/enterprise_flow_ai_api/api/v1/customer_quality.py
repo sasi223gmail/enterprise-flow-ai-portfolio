@@ -270,6 +270,7 @@ async def ask_standalone_quality_assistant(
             quality_evidence=context.evidence if context else None,
             before_generation=db.rollback, customer_chunk_set_id=customer_chunk_set_id,
             additional_chunk_set_ids=context.coa_chunk_set_ids if context else (),
+            authorized_batch_id=context.batch_id if context else None,
         )
         return QualityAssistantQuestionResponse(
             answer=result.answer, status=result.status,

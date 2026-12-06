@@ -41,6 +41,7 @@ from enterprise_flow_ai_api.services.mqt.customer_specification_service import (
 )
 from enterprise_flow_ai_api.services.mqt.quality_assistant_evidence_service import (
     build_quality_assistant_evidence_context,
+    extract_quality_context_identifiers,
 )
 from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     QualityInspectionError,
@@ -171,8 +172,6 @@ async def ask_standalone_quality_assistant(
     """Answer a general, sample-scoped, or batch-scoped MQT quality question."""
     if not request.question.strip():
         raise HTTPException(status_code=422, detail="Question cannot be blank.")
-    if request.sample_number and request.batch_number:
-        raise HTTPException(status_code=422, detail="Supply sample_number or batch_number, not both.")
     if bool(request.customer_code) != bool(request.product_code):
         raise HTTPException(status_code=422, detail="customer_code and product_code must be supplied together.")
     try:
@@ -184,7 +183,7 @@ async def ask_standalone_quality_assistant(
         elif request.batch_number:
             batch = db.scalar(select(ProductionBatchReference).where(
                 ProductionBatchReference.organization_id == principal.organization.id,
-                ProductionBatchReference.batch_number == request.batch_number,
+                ProductionBatchReference.batch_number == batch_number,
             ))
             if batch is None:
                 raise HTTPException(status_code=404, detail="Production batch was not found.")
@@ -194,10 +193,10 @@ async def ask_standalone_quality_assistant(
             require_permission(db, principal=principal, permission_code="quality.inspections.read", facility_id=None)
 
         context = None
-        if request.sample_number or request.batch_number:
+        if sample_number or batch_number:
             context = build_quality_assistant_evidence_context(
                 db, organization_id=principal.organization.id,
-                sample_number=request.sample_number, batch_number=request.batch_number,
+                sample_number=sample_number, batch_number=batch_number,
             )
             if context.batch_id != authorized_batch.id:
                 raise HTTPException(status_code=409, detail="Sample/batch context changed during resolution.")
@@ -222,8 +221,8 @@ async def ask_standalone_quality_assistant(
                     answer=(f"No approved customer specification is registered for {request.customer_code} / {request.product_code} on {request.effective_on.isoformat()}. The assistant will not invent or substitute a customer requirement."),
                     status="INSUFFICIENT_EVIDENCE", citations=[],
                     customer_code=request.customer_code, product_code=request.product_code,
-                    specification_resolution=resolution, sample_number=request.sample_number,
-                    batch_number=request.batch_number,
+                    specification_resolution=resolution, sample_number=sample_number,
+                    batch_number=batch_number or (context.batch_number if context else None),
                 )
             customer_chunk_set_id = resolved.specification.source_chunk_set_id
 
@@ -247,8 +246,8 @@ async def ask_standalone_quality_assistant(
             ) for item in result.citations],
             provider=result.provider, model=result.model,
             customer_code=request.customer_code, product_code=request.product_code,
-            specification_resolution=resolution, sample_number=request.sample_number,
-            batch_number=request.batch_number,
+            specification_resolution=resolution, sample_number=sample_number,
+            batch_number=batch_number or (context.batch_number if context else None),
         )
     except HTTPException:
         db.rollback()

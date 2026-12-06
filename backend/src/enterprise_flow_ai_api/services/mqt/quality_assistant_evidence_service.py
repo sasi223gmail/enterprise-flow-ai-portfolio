@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import Any
 from uuid import UUID
 
@@ -30,6 +31,7 @@ from enterprise_flow_ai_api.services.mqt.quality_ai_summary_service import (
     _build_evidence,
 )
 from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
+    QualityInspectionConflictError,
     QualityInspectionNotFoundError,
     get_quality_sample_investigation,
 )
@@ -224,6 +226,17 @@ def _batch_operational_evidence(
             "business states. Do not infer one from another."
         ),
     }
+
+
+def extract_quality_context_identifiers(question: str) -> tuple[str | None, str | None]:
+    """Extract unambiguous sample and batch identifiers from a natural-language question."""
+    sample_numbers = set(re.findall(r"\\bSMP-BAT-\\d{4}-\\d{6}-\\d{3}\\b", question, re.IGNORECASE))
+    batch_numbers = set(re.findall(r"\\bBAT-\\d{4}-\\d{6}\\b", question, re.IGNORECASE))
+    if len(sample_numbers) > 1 or len(batch_numbers) > 1:
+        raise ValueError("Ask about one sample and one batch at a time.")
+    sample_number = next(iter(sample_numbers), None)
+    batch_number = next(iter(batch_numbers), None)
+    return sample_number, batch_number
 
 
 def build_quality_assistant_evidence_context(

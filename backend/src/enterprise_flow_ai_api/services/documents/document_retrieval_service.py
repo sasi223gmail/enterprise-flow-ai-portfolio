@@ -202,7 +202,10 @@ def retrieve_approved_document_chunks(
         statement = statement.where(or_(
             DocumentChunkSet.id == customer_chunk_set_id,
             ~other_customer_spec,
-        ))
+        )).order_by(None).order_by(
+            (DocumentChunkSet.id != customer_chunk_set_id).asc(),
+            distance.asc(), DocumentChunk.id.asc(),
+        ).limit(MAX_RETRIEVAL_LIMIT)
 
     if facility_id is not None:
         statement = statement.where(

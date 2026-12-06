@@ -26,6 +26,7 @@ from enterprise_flow_ai_api.ai.models import (
 from enterprise_flow_ai_api.services.documents.document_retrieval_service import (
     DEFAULT_RETRIEVAL_LIMIT,
     EMBEDDING_DIMENSIONS,
+    MAX_RETRIEVAL_LIMIT,
     RetrievedDocumentChunk,
     retrieve_approved_document_chunks,
 )
@@ -192,9 +193,15 @@ async def answer_quality_question(
         membership_id=membership_id,
         facility_id=facility_id,
         query_embedding=embedding_response.values,
-        limit=retrieval_limit,
+        limit=MAX_RETRIEVAL_LIMIT if customer_chunk_set_id is not None else retrieval_limit,
         customer_chunk_set_id=customer_chunk_set_id,
     )
+    if customer_chunk_set_id is not None and not any(item.chunk_set_id == customer_chunk_set_id for item in retrieved):
+        return QualityRAGAnswer(
+            answer="The selected customer specification is not currently available as an approved, embedded source. I cannot substitute another customer specification or infer the customer requirement.",
+            status="INSUFFICIENT_EVIDENCE", citations=(), provider=None, model=None,
+        )
+
     if not retrieved:
         return QualityRAGAnswer(
             answer=(

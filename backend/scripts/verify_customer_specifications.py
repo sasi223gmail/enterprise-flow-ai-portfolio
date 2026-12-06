@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from sqlalchemy import URL, create_engine, select, text
+from sqlalchemy import URL, create_engine, func, select, text
 from sqlalchemy.orm import Session
 from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.models.mqt.customer_quality_specification import Customer, CustomerQualitySpecification
@@ -57,7 +57,7 @@ def main() -> int:
                     ).order_by(DocumentRetrievalDecision.decision_sequence.desc()).limit(1))
                     chunkset = db.scalar(select(DocumentChunkSet).where(DocumentChunkSet.organization_id == org.id, DocumentChunkSet.id == spec.source_chunk_set_id))
                     checks["Northstar source remains approved and embedded"] = bool(latest and latest.decision_type == "APPROVED" and chunkset and chunkset.embedding_status == "EMBEDDED")
-                checks["no customer specification limits were seeded"] = db.scalar(select(text("count(*)")).select_from(text("mqt.customer_quality_specifications")).where(text("customer_id IS NOT NULL"))) == 0
+                checks["no customer specification limits were seeded"] = db.scalar(select(func.count()).select_from(CustomerQualitySpecification).where(CustomerQualitySpecification.organization_id == org.id, CustomerQualitySpecification.customer_id.is_not(None))) == 0
                 for label, passed in checks.items():
                     print(f"{'PASS' if passed else 'FAIL'} {label}")
                 return 0 if all(checks.values()) else 1

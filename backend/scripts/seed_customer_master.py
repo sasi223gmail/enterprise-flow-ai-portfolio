@@ -91,14 +91,14 @@ def main() -> int:
     engine = create_engine(url, pool_pre_ping=True)
     try:
         with engine.begin() as connection:
+            if not args.apply:
+                connection.exec_driver_sql("SET TRANSACTION READ ONLY")
             current = connection.execute(text("SELECT current_database()")).scalar_one()
             user = connection.execute(text("SELECT current_user")).scalar_one()
             if current != settings.database_testdb_name or current == settings.database_name:
                 raise RuntimeError("Refusing to seed a non-test database.")
             if user != settings.migration_user:
                 raise RuntimeError("Refusing unexpected database user.")
-            if not args.apply:
-                connection.exec_driver_sql("SET TRANSACTION READ ONLY")
             with Session(bind=connection) as db:
                 organization = db.scalar(select(Organization).where(Organization.code == "NORTHSTAR"))
                 if organization is None:

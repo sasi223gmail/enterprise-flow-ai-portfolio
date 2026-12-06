@@ -105,7 +105,7 @@ def read_resolved_customer_specification(customer_code: str, product_code: str, 
     require_permission(db, principal=principal, permission_code="quality.inspections.read", facility_id=None)
     resolved_date = effective_on or date.today()
     try:
-        result = resolve_customer_specification(db, organization_id=principal.organization.id, customer_code=customer_code, product_code=product_code, effective_on=effective_on)
+        result = resolve_customer_specification(db, organization_id=principal.organization.id, customer_code=customer_code, product_code=product_code, effective_on=resolved_date)
     except CustomerSpecificationNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except CustomerSpecificationAmbiguousError as exc:

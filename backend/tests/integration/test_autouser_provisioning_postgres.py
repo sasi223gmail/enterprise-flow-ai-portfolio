@@ -138,7 +138,6 @@ def test_postgres_provisioning_is_organization_scoped(
         first_organization.id,
         second_organization.id,
     ]
-    
     assert (
         db_session.scalar(
             select(func.count())
@@ -149,7 +148,6 @@ def test_postgres_provisioning_is_organization_scoped(
         )
         == 2
     )
-    
     assert (
         db_session.scalar(
             select(func.count())
@@ -158,7 +156,6 @@ def test_postgres_provisioning_is_organization_scoped(
         )
         == 2
     )
-    
     assert (
         db_session.scalar(
             select(func.count())
@@ -169,24 +166,20 @@ def test_postgres_provisioning_is_organization_scoped(
         )
         == 2
     )
-
     first_role_permissions = db_session.scalars(
         select(RolePermission).where(
             RolePermission.organization_id == first_organization.id,
             RolePermission.role_id == first.role_id,
         )
     ).all()
-
     second_role_permissions = db_session.scalars(
         select(RolePermission).where(
             RolePermission.organization_id == second_organization.id,
             RolePermission.role_id == second.role_id,
         )
     ).all()
-
     assert len(first_role_permissions) == 2
     assert len(second_role_permissions) == 2
-
 
 def test_postgres_provisioning_rolls_back_with_caller_transaction(
     db_session: Session,

@@ -890,3 +890,14 @@ def test_postgres_retrieval_requires_batch_context_for_additional_sources(
             additional_chunk_set_ids=(chunk_set.id,),
         )
 
+    with pytest.raises(DocumentRetrievalInputError, match="authorized production batch"):
+        retrieve_approved_document_chunks(
+            db_session,
+            organization_id=membership.organization_id,
+            membership_id=membership.id,
+            facility_id=facility.id,
+            query_embedding=[1.0] + [0.0] * 767,
+            additional_chunk_set_ids=(chunk_set.id,),
+            authorized_batch_id=uuid4(),
+        )
+

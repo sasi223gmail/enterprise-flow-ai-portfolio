@@ -631,3 +631,151 @@ def test_postgres_retrieval_excludes_approved_superseded_version(
     assert retrieved[0].chunk.chunk_set_id == revision_two.id
     assert retrieved[0].document_version_number == 2
     assert "revision 2" in retrieved[0].chunk.content
+
+
+@pytest.mark.parametrize(
+    ("ineligible_state", "expected"),
+    [
+        ("extraction_failed", "extraction"),
+        ("chunk_set_pending", "chunk_set"),
+        ("chunk_set_failed", "chunk_set"),
+        ("embedding_pending", "embedding"),
+        ("embedding_failed", "embedding"),
+        ("chunk_embedding_missing", "chunk_embedding"),
+    ],
+)
+def test_postgres_retrieval_excludes_incomplete_or_failed_sources(
+    db_session: Session,
+    ineligible_state: str,
+    expected: str,
+) -> None:
+    """Never retrieve a source unless extraction, chunking, and embeddings completed."""
+    membership, facility, _other_facility = create_authorization_graph(
+        db_session,
+    )
+    assignment = db_session.scalar(
+        select(UserRoleAssignment).where(
+            UserRoleAssignment.organization_id == membership.organization_id,
+            UserRoleAssignment.membership_id == membership.id,
+        )
+    )
+    assignment.facility_id = facility.id
+
+    chunk_set, chunk = create_embedded_document_graph(
+        db_session,
+        organization_id=membership.organization_id,
+        facility_id=facility.id,
+        membership_id=membership.id,
+    )
+
+    if expected == "extraction":
+        extraction = db_session.get(DocumentExtraction, chunk_set.extraction_id)
+        extraction.status = "FAILED"
+    elif expected == "chunk_set":
+        chunk_set.status = "PENDING" if ineligible_state.endswith("pending") else "FAILED"
+    elif expected == "embedding":
+        chunk_set.embedding_status = (
+            "PENDING" if ineligible_state.endswith("pending") else "FAILED"
+        )
+        if chunk_set.embedding_status == "FAILED":
+            chunk_set.embedding_error_code = "SYNTHETIC_EMBEDDING_FAILURE"
+    elif expected == "chunk_embedding":
+        chunk.embedding = None
+
+    # Seed the governance decision directly so this test isolates retrieval
+    # eligibility rather than approval-service validation.
+    db_session.add(
+        DocumentRetrievalDecision(
+            organization_id=membership.organization_id,
+            document_id=chunk_set.document_id,
+            document_version_id=chunk_set.document_version_id,
+            chunk_set_id=chunk_set.id,
+            decision_sequence=1,
+            decision_type="APPROVED",
+            decided_by_membership_id=membership.id,
+            reason="Synthetic integration-test approval.",
+        )
+    )
+    db_session.flush()
+
+    retrieved = retrieve_approved_document_chunks(
+        db_session,
+        organization_id=membership.organization_id,
+        membership_id=membership.id,
+        facility_id=facility.id,
+        query_embedding=[1.0] + [0.0] * 767,
+    )
+
+    assert retrieved == [], (
+        f"Retrieval returned an ineligible source for state {ineligible_state}."
+    )
+
+
+def test_postgres_governance_history_preserves_prior_approval_after_revocation(
+    db_session: Session,
+) -> None:
+    """Revocation appends a new event and preserves the original approval event."""
+    membership, facility, _other_facility = create_authorization_graph(
+        db_session,
+    )
+    assignment = db_session.scalar(
+        select(UserRoleAssignment).where(
+            UserRoleAssignment.organization_id == membership.organization_id,
+            UserRoleAssignment.membership_id == membership.id,
+        )
+    )
+    assignment.facility_id = facility.id
+
+    chunk_set, _chunk = create_embedded_document_graph(
+        db_session,
+        organization_id=membership.organization_id,
+        facility_id=facility.id,
+        membership_id=membership.id,
+    )
+    approval = approve_document_retrieval(
+        db_session,
+        organization_id=membership.organization_id,
+        chunk_set_id=chunk_set.id,
+        membership_id=membership.id,
+        reason="Original approval retained for audit.",
+    )
+    approval_snapshot = (
+        approval.id,
+        approval.decision_sequence,
+        approval.decision_type,
+        approval.reason,
+        approval.decided_by_membership_id,
+        approval.decided_at,
+    )
+
+    revocation = revoke_document_retrieval(
+        db_session,
+        organization_id=membership.organization_id,
+        chunk_set_id=chunk_set.id,
+        membership_id=membership.id,
+        reason="Superseded by a newer controlled document.",
+    )
+    db_session.flush()
+    db_session.refresh(approval)
+
+    assert (
+        approval.id,
+        approval.decision_sequence,
+        approval.decision_type,
+        approval.reason,
+        approval.decided_by_membership_id,
+        approval.decided_at,
+    ) == approval_snapshot
+    assert revocation.decision_sequence == approval.decision_sequence + 1
+    assert revocation.decision_type == "REVOKED"
+
+    history = db_session.scalars(
+        select(DocumentRetrievalDecision)
+        .where(
+            DocumentRetrievalDecision.organization_id == membership.organization_id,
+            DocumentRetrievalDecision.chunk_set_id == chunk_set.id,
+        )
+        .order_by(DocumentRetrievalDecision.decision_sequence)
+    ).all()
+    assert [event.decision_type for event in history] == ["APPROVED", "REVOKED"]
+    assert [event.decision_sequence for event in history] == [1, 2]

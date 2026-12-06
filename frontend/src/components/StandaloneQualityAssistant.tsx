@@ -77,7 +77,7 @@ export default function StandaloneQualityAssistant() {
   return (
     <div className="standalone-assistant">
       <section className="panel assistant-context-panel">
-        <div className="section-heading"><div><h2>Quality question</h2><p>Ask general MQT questions or include a Sample Number or Batch Number to load its operational evidence.</p></div><span className="read-only-label">READ ONLY</span></div>
+        <div className="section-heading"><div><h2>Quality Team Agent</h2><p>Ask questions about batches, samples, and Manufacturing Quality processes using authorized quality evidence and approved MQT quality documents.</p></div><span className="read-only-label">READ ONLY</span></div>
         <form onSubmit={submit}>
           <div className="assistant-context-grid">
             <label>Sample Number (optional)
@@ -100,8 +100,8 @@ export default function StandaloneQualityAssistant() {
             </label>
           </div>
           <label htmlFor="standalone-quality-question">Your quality question</label>
-          <textarea id="standalone-quality-question" value={question} onChange={event => setQuestion(event.target.value)} maxLength={2000} rows={4} placeholder="What are the approved acceptance criteria for this product?" required />
-          <div className="assistant-form-actions"><span className="input-hint">Operational sample/batch facts come from MQT tables. COAs are included only when linked to the selected batch and currently approved.</span><button type="submit" disabled={loading || !question.trim() || (Boolean(customerCode) && !productCode.trim()) || (Boolean(sampleNumber.trim()) && Boolean(batchNumber.trim()))}>{loading ? 'Searching approved evidence…' : 'Ask Quality Team Agent'}</button></div>
+          <textarea id="standalone-quality-question" value={question} onChange={event => setQuestion(event.target.value)} maxLength={2000} rows={4} placeholder="e.g. What is the current status of batch BAT-2026-000125?" required />
+          <div className="assistant-form-actions"><span className="input-hint">Ask about batch status, sample results, inspection measurements, nonconformances, quality holds, dispositions, or approved quality procedures. Answers are advisory and read-only.</span><button type="submit" disabled={loading || !question.trim() || (Boolean(customerCode) && !productCode.trim()) || (Boolean(sampleNumber.trim()) && Boolean(batchNumber.trim()))}>{loading ? 'Searching approved evidence…' : 'Ask Quality Team Agent'}</button></div>
         </form>
       </section>
       {error && <div className="alert alert-error" role="alert"><strong>Quality Team Agent unavailable</strong><p>{error}</p></div>}

@@ -28,23 +28,15 @@ The project is developed as a human-led, AI-assisted engineering effort. Busines
 | 3 | Material and Batch Genealogy Investigation | Quality / Production | Planned |
 | 4 | Customer Payment Reconciliation | Finance | Planned |
 | 5 | Document Processing and Approval | Operations / Finance | Planned |
-| 6 | Internal Quality Document Generation and Governance | Quality | Requires further discussion |
+| 6 | Internal Quality Document Generation and Governance | Quality | Proposed — parked Release 1/Stage 9 requirements consolidated here; requires further discussion |
 
 ## Release 6 — Internal Quality Document Generation and Governance (Proposed)
 
-Release 6 is a proposed future application focused on generating Northstar manufacturing quality documents directly from EnterpriseFlow's existing MQT operational data, similar to a LIMS-generated quality report. Its scope requires further business and technical discussion and is not part of the current Release 1 / Stage 9 implementation commitment.
+Release 6 is the consolidated destination for **all parked document-related requirements** deferred from Release 1 / Stage 9. It remains a requirements backlog only; it is not approved for implementation, schema changes, database mutations, or delivery commitments.
 
-Potential capabilities for discussion include:
+See [Release 6 requirements and deferred backlog](docs/developer/releases/release-6-internal-quality-document-generation-governance/README.md).
 
-- Generate Certificates of Analysis (COAs) from batch, sample, inspection-plan, specification, and laboratory measurement data.
-- Generate laboratory test reports, quality investigation reports, and batch quality release reports.
-- Maintain controlled document templates and explicit mappings to authoritative MQT data.
-- Register generated documents and preserve immutable versions, source references, generation context, and content integrity.
-- Provide document review, human approval, revocation, and audit history.
-- Store generated artifacts in controlled internal storage.
-- Integrate approved document versions with governed RAG retrieval and the MQT Quality Assistant.
-
-**Scope boundaries:** Release 6 is intended for internally generated Northstar quality documents. External PDF upload and COA upload/registration are not assumed requirements. Generated documents must use MQT as the operational source of truth; document approval must remain separate from quality disposition approval and batch release. No Release 6 implementation, schema changes, or delivery dates are committed until the requirements are discussed and explicitly approved.
+**Scope boundary:** Release 1 / Stage 9 retains the implemented customer-specification framework, governed MQT RAG foundation, standalone assistant, and read-only operational sample/batch evidence. Future source-document onboarding, customer specification content validation, COA lifecycle/retrieval, and internal quality-document generation/governance are consolidated under Release 6.
 
 ## Release 1 — Manufacturing Quality Disposition
 
@@ -65,12 +57,10 @@ The first application focuses on helping manufacturing quality teams investigate
 ### Remaining Release 1 acceptance and product work
 
 - Complete remaining live operator acceptance for the stacked Stage 9–13 changes, including authenticated browser acceptance. The Stage 9 customer-workspace CI smoke tests pass; the full authenticated browser suite is deferred while the local Entra/Ubuntu Chromium session issue remains unresolved.
-- Exercise live Gemini document ingestion/embedding and the complete human approval/revocation lifecycle against the isolated test database.
-- When customer source documents and approved synthetic requirement values are explicitly provided, verify customer/product/effective-date filtering. Candidate moisture limits remain provisional and must not be loaded until explicitly approved.
 - Demonstrate citations, abstention, customer/internal evidence separation, and explicit conflict reporting when the internal specification and frozen inspection-plan snapshot differ.
 - Complete operational observability, deployment, and a verified end-to-end demonstration.
 
-The standalone **MQT Quality Assistant** workspace and customer-specification framework are implemented on the Stage 9 branch. Customer master/fallback records exist only as synthetic test data; no customer-specific limits or source documents have been loaded. The batch-to-document association schema is present, but COA registration, ingestion, approval, and positive retrieval are deferred.
+The standalone **MQT Quality Assistant** workspace and customer-specification framework are implemented on the Stage 9 branch. Customer master/fallback records exist only as synthetic test data; no customer-specific limits or source documents have been loaded. The batch-to-document association schema is present. All future customer-source onboarding, specification-content validation, and COA lifecycle/retrieval requirements are now tracked under Release 6.
 
 AI is intended to assist investigation and recommend actions. Deterministic application rules and authorized human approval govern consequential actions; an AI model does not independently approve a disposition or release a quality hold.
 
@@ -129,7 +119,7 @@ EF_RUN_POSTGRES_INTEGRATION=1 uv run pytest -q tests/integration/
 
 ## Project status
 
-This is an actively developed portfolio project, not a claim of a fully deployed production service. Release 1 remains in development. Stage 9 customer-specification governance and the standalone MQT Quality Assistant workspace are implemented on an open draft pull request. Automated backend, PostgreSQL integration, frontend, and customer-workspace smoke validations have passed as recorded above. Full authenticated browser acceptance and remaining live-provider/operator lifecycle checks are still outstanding. Customer-specific synthetic limit values remain unapproved and are not loaded; COA registration and positive COA retrieval are deferred.
+This is an actively developed portfolio project, not a claim of a fully deployed production service. Release 1 remains in development. Stage 9 customer-specification governance and the standalone MQT Quality Assistant workspace are implemented on an open draft pull request. Automated backend, PostgreSQL integration, frontend, and customer-workspace smoke validations have passed as recorded above. Full authenticated browser acceptance remains an outstanding Stage 9 operator-acceptance item. Parked document ingestion, customer-source specification validation, COA lifecycle/retrieval, and internal document-generation requirements are consolidated under proposed Release 6.
 
 ## Contact
 

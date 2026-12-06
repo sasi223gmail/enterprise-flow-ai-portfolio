@@ -80,7 +80,6 @@ def _validate_query(
     return vector
 
 
-
 def _validate_additional_coa_chunk_sets(
     db: Session,
     *,
@@ -220,6 +219,7 @@ def _validate_additional_coa_chunk_sets(
             "Every additional retrieval source must be a current, approved, "
             "embedded COA linked to the authorized production batch."
         )
+
 
 def retrieve_approved_document_chunks(
     db: Session,

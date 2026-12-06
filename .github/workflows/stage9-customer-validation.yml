@@ -27,7 +27,7 @@ jobs:
       - run: uv python install 3.12
       - run: uv sync --locked --group dev
       - run: uv run ruff check src/enterprise_flow_ai_api/models/mqt/customer_quality_specification.py src/enterprise_flow_ai_api/services/mqt/customer_specification_service.py src/enterprise_flow_ai_api/services/documents/document_retrieval_service.py src/enterprise_flow_ai_api/services/documents/quality_rag_service.py src/enterprise_flow_ai_api/api/v1/customer_quality.py scripts/seed_customer_master.py scripts/verify_customer_specifications.py
-      - run: uv run pytest tests/test_customer_specification_service.py tests/test_customer_master_seed.py tests/test_customer_quality_api.py tests/test_quality_rag_service.py -q
+      - run: uv run pytest tests/test_customer_specification_service.py tests/test_customer_master_seed.py tests/test_customer_quality_api.py tests/test_quality_rag_service.py tests/test_document_retrieval_customer_isolation.py -q
 
   frontend:
     runs-on: ubuntu-latest

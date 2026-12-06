@@ -588,7 +588,7 @@ npm run build
 
 The frontend test suite covers the Quality Team Agent component, API request
 headers/CSRF handling, error states, citations, abstention, and the integrated
-sample-investigation-to-assistant interaction. These are automated UI tests,
+sample-investigation-to-agent interaction. These are automated UI tests,
 not a substitute for a real browser session.
 
 ### 12.7 Live browser acceptance

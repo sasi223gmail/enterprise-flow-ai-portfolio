@@ -2,11 +2,11 @@
 
 **Document type:** Public developer engineering record
 **Status:** Stages 7.1–7.2 and Stage 7.3.2 authenticated React Sample Investigation experience are implemented and pushed. The backend Sample Investigation API, authenticated session endpoint, Entra sign-in integration, and read-only React screen are implemented. LLM tools, RAG, and end-to-end AI demonstration remain future work. No database migration was required for Stages 7.1–7.3.  
-**Scope:** MQT Sample identity, investigation retrieval, and API contract for the Quality Team Assistant
+**Scope:** MQT Sample identity, investigation retrieval, and API contract for the Quality Team Agent
 
 ## 1. Objective
 
-Provide a secure, deterministic way for a Quality user to find a physical manufacturing sample by a human-readable Sample Number and retrieve the evidence needed for investigation. The same application service will support the Quality UI and the AI assistant. The LLM must not query PostgreSQL directly.
+Provide a secure, deterministic way for a Quality user to find a physical manufacturing sample by a human-readable Sample Number and retrieve the evidence needed for investigation. The same application service will support the Quality UI and the AI agent. The LLM must not query PostgreSQL directly.
 
 The first demonstrable question is:
 

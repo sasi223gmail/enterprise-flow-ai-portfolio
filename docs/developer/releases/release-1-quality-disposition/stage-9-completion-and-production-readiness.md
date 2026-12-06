@@ -1,13 +1,13 @@
 # Stage 9 — Completion and Production Readiness Gates
 
 **Audience:** Developers, technical reviewers, and release owners  
-**Scope:** MQT Quality Team Assistant — governed quality-document RAG and AI orchestration  
+**Scope:** MQT Quality Team Agent — governed quality-document RAG and AI orchestration  
 **Branch at documentation update:** `feature/stage-9-rag-orchestration`  
 **Decision:** Continue validation in the testing environment. Production deployment and production database migration are not approved by this document.
 
 ## 1. Purpose and current decision
 
-Stage 9 adds retrieval-augmented generation (RAG) to the MQT Quality Team Assistant. The intended capability is to retrieve approved quality evidence and produce traceable, source-grounded answers while enforcing organization, facility, document-status, and version boundaries.
+Stage 9 adds retrieval-augmented generation (RAG) to the MQT Quality Team Agent. The intended capability is to retrieve approved quality evidence and produce traceable, source-grounded answers while enforcing organization, facility, document-status, and version boundaries.
 
 The approved design direction is:
 
@@ -113,13 +113,13 @@ Verify:
 - Conflicting evidence is surfaced without silently selecting a winner.
 - Retrieval and generation failures fail safely.
 
-**Critical MQT conflict scenario:** The operational inspection plan has a 2.5% maximum moisture limit, while the approved quality specification has a 2.3% maximum. The assistant must identify and cite both values, explain the discrepancy, and refer precedence to an authorized human. The model must not decide which requirement controls.
+**Critical MQT conflict scenario:** The operational inspection plan has a 2.5% maximum moisture limit, while the approved quality specification has a 2.3% maximum. The agent must identify and cite both values, explain the discrepancy, and refer precedence to an authorized human. The model must not decide which requirement controls.
 
 **Status:** Browser acceptance was reported passing. A focused, independently reviewable governance and citation verification record remains required.
 
 ### Gate 5 — Authorization, security, and database non-mutation
 
-**Objective:** Demonstrate that assistant use cannot bypass business controls or change quality data.
+**Objective:** Demonstrate that agent use cannot bypass business controls or change quality data.
 
 Verify:
 
@@ -127,9 +127,9 @@ Verify:
 - Facility-level access enforcement.
 - Document-level authorization.
 - No cross-tenant or unauthorized source disclosure.
-- Assistant queries do not change production batches, samples, measurements, dispositions, holds, or other protected quality state.
-- Assistant queries do not create unintended audit or workflow mutations.
-- The assistant cannot approve dispositions, release holds, or alter inspection results.
+- agent queries do not change production batches, samples, measurements, dispositions, holds, or other protected quality state.
+- agent queries do not create unintended audit or workflow mutations.
+- The agent cannot approve dispositions, release holds, or alter inspection results.
 
 Database non-mutation must be tested using read-only before-and-after snapshots against **`enterpriseflow_portfolio_test_db`**, covering at least:
 
@@ -139,7 +139,7 @@ Database non-mutation must be tested using read-only before-and-after snapshots 
 - Quality dispositions and hold state.
 - Relevant audit/workflow records.
 
-Capture snapshots, execute representative assistant queries, then compare the protected records. Document the comparison method and results. Do not use the application or production database for this acceptance test.
+Capture snapshots, execute representative agent queries, then compare the protected records. Document the comparison method and results. Do not use the application or production database for this acceptance test.
 
 **Status:** Final database-level evidence pending. Passing API/browser tests alone is not proof of database non-mutation.
 
@@ -174,7 +174,7 @@ RAG quality depends on document eligibility. Approval, supersession, extraction 
 
 ### 4.3 AI output must remain decision support
 
-A fluent answer is not itself authoritative quality evidence. The assistant must distinguish sourced facts, missing evidence, and conflicting requirements. Human ownership of quality decisions must remain explicit.
+A fluent answer is not itself authoritative quality evidence. The agent must distinguish sourced facts, missing evidence, and conflicting requirements. Human ownership of quality decisions must remain explicit.
 
 ### 4.4 Non-mutation requires direct evidence
 

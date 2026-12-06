@@ -175,19 +175,30 @@ async def ask_standalone_quality_assistant(
     if bool(request.customer_code) != bool(request.product_code):
         raise HTTPException(status_code=422, detail="customer_code and product_code must be supplied together.")
     try:
+        detected_sample, detected_batch = extract_quality_context_identifiers(request.question)
+        sample_number = request.sample_number or detected_sample
+        batch_number = request.batch_number or detected_batch
         facility_id = None
         authorized_batch = None
-        if request.sample_number:
-            authorized_batch = authorize_quality_sample(db, principal=principal, sample_number=request.sample_number, permission_code="quality.inspections.read")
+        if sample_number:
+            authorized_batch = authorize_quality_sample(
+                db, principal=principal, sample_number=sample_number,
+                permission_code="quality.inspections.read",
+            )
             facility_id = authorized_batch.facility_id
-        elif request.batch_number:
+            if batch_number and authorized_batch.batch_number != batch_number:
+                raise HTTPException(status_code=409, detail="The supplied sample does not belong to the supplied batch.")
+        elif batch_number:
             batch = db.scalar(select(ProductionBatchReference).where(
                 ProductionBatchReference.organization_id == principal.organization.id,
                 ProductionBatchReference.batch_number == batch_number,
             ))
             if batch is None:
                 raise HTTPException(status_code=404, detail="Production batch was not found.")
-            authorized_batch = authorize_production_batch(db, principal=principal, batch_id=batch.id, permission_code="quality.inspections.read", lock=False)
+            authorized_batch = authorize_production_batch(
+                db, principal=principal, batch_id=batch.id,
+                permission_code="quality.inspections.read", lock=False,
+            )
             facility_id = authorized_batch.facility_id
         else:
             require_permission(db, principal=principal, permission_code="quality.inspections.read", facility_id=None)
@@ -256,6 +267,9 @@ async def ask_standalone_quality_assistant(
         db.rollback()
         code = 404 if isinstance(exc, QualityInspectionNotFoundError) else 409
         raise HTTPException(status_code=code, detail=str(exc)) from exc
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except DocumentRetrievalGovernanceAuthorizationError as exc:
         db.rollback()
         raise HTTPException(status_code=403, detail=str(exc)) from exc

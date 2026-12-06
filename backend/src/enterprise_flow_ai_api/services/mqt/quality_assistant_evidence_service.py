@@ -247,8 +247,8 @@ def build_quality_assistant_evidence_context(
     batch_number: str | None = None,
 ) -> QualityAssistantEvidenceContext:
     """Build operational evidence from MQT tables; never synthesize records."""
-    if bool(sample_number) == bool(batch_number):
-        raise ValueError("Supply exactly one of sample_number or batch_number.")
+    if not sample_number and not batch_number:
+        raise ValueError("Supply a sample number or batch number.")
 
     if sample_number:
         investigation = get_quality_sample_investigation(
@@ -257,13 +257,25 @@ def build_quality_assistant_evidence_context(
             sample_number=sample_number,
         )
         batch = investigation.batch
-        evidence = _build_evidence(investigation)
-        evidence["evidence_scope"] = "SAMPLE_OPERATIONAL_DATABASE"
-        evidence["status_interpretation"] = (
-            "Batch production status, sample inspection PASS/FAIL, quality hold "
-            "status, disposition approval, and final quality release are distinct "
-            "business states. Do not infer one from another."
-        )
+        if batch_number and batch.batch_number != batch_number:
+            raise QualityInspectionConflictError(
+                "The supplied sample does not belong to the supplied batch."
+            )
+        if batch_number:
+            evidence = _batch_operational_evidence(
+                db,
+                organization_id=organization_id,
+                batch=batch,
+            )
+            evidence["focused_sample_number"] = sample_number
+        else:
+            evidence = _build_evidence(investigation)
+            evidence["evidence_scope"] = "SAMPLE_OPERATIONAL_DATABASE"
+            evidence["status_interpretation"] = (
+                "Production batch status, sample inspection PASS/FAIL, quality hold "
+                "status, disposition approval, and final quality release are distinct "
+                "business states. Do not infer one from another."
+            )
     else:
         batch = db.scalar(
             select(ProductionBatchReference).where(

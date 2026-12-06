@@ -180,7 +180,7 @@ Use existing document extraction/chunking/embedding/governance lifecycle. Do not
 
 ### 8.3 Request context and authorization
 
-The assistant request may include one optional `sample_number` or one optional `batch_number`; it may not accept both unless the service verifies that the sample belongs to the supplied batch. The identifier is resolved inside the authenticated organization. The resulting batch facility is used for every operational read and document retrieval authorization. A request without a sample or batch context remains an organization-scoped general MQT question.
+The assistant request may include a sample number, a batch number, or both when the sample belongs to the supplied batch. If the identifiers appear in the natural-language question, the API also extracts the known sample/batch identifier formats and resolves them inside the authenticated organization. The resulting batch facility is used for every operational read and document retrieval authorization. Multiple different sample or batch identifiers in one question are rejected as ambiguous. A request without a sample or batch context remains an organization-scoped general MQT question.
 
 The assistant must not use customer COA/specification documents in a general question. Customer-scoped specification retrieval remains separately controlled by explicit customer and product context. COA evidence is restricted to the selected batch.
 

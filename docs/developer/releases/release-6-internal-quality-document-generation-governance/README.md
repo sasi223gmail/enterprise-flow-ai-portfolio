@@ -9,7 +9,7 @@
 
 ## 1. Purpose
 
-Release 6 is the single destination for document-related requirements deliberately parked from Release 1 / Stage 9. It is intended to provide governed internal quality-document generation and the source-document lifecycle needed to make those documents and approved customer quality sources available to the MQT Quality Assistant.
+Release 6 is the single destination for document-related requirements deliberately parked from Release 1 / Stage 9. It covers the internal quality-document lifecycle end to end: internal source registration, source-system integration and document generation, version/revision control, extraction and processing, versioned chunks and embeddings, human approval/revocation, approved-content retrieval, audit history, and a governance workspace. It also covers the deferred onboarding and lifecycle of approved customer quality sources needed by the MQT Quality Assistant.
 
 Release 6 is a planning record only. Nothing in this document authorizes implementation, migrations, database mutations, production/customer document ingestion, synthetic requirement seeding, or deployment.
 
@@ -60,7 +60,17 @@ The typed `documents.document_production_batches` association schema with purpos
 - Explicitly report missing, unapproved, revoked, incomplete, or otherwise ineligible COA evidence; never fabricate or generate a COA as a substitute for a missing source.
 - Test approval, revocation, supersession, extraction/embedding failures, batch mismatch, tenant/facility isolation, citations, and abstention.
 
-### 3.3 Internal quality-document generation
+### 3.3 Internal quality-document source registration and generation
+
+Register approved internal quality-document sources and source systems with explicit ownership, business purpose, source type, authoritative system/reference, organization/facility scope, classification, retention rules, and permitted downstream use. The source registry must distinguish source-system records, controlled templates, generated artifacts, and externally supplied documents if a future scope decision permits them.
+
+Source-system integration and generation requirements:
+
+- Integrate with authoritative MQT services/data for approved generation triggers and source facts; do not introduce a second system of record for operational quality data.
+- Register source-system identity, source record references, generation trigger/context, template version, and the exact source-data snapshot used for each generated artifact.
+- Support controlled, repeatable document generation from approved templates and versioned mappings; record failures and retries without silently creating duplicate or conflicting active documents.
+- Register each generated document as a governed document with stable identity, version/revision, provenance, processing state, and lifecycle status.
+- Provide a governance workspace for authorized users to inspect source registrations, document versions, extraction/processing status, chunk sets, embedding status, approval/revocation history, retrieval eligibility, and audit events.
 
 Proposed generated document types:
 
@@ -73,6 +83,7 @@ Proposed controls and capabilities:
 
 - Controlled templates with explicit, versioned mappings to authoritative MQT fields and calculations.
 - Generation from verified MQT operational facts, inspection-plan snapshots, approved specifications, and laboratory measurements.
+- Source registration, source-system integration, generation triggers, source snapshots, and end-to-end lineage from authoritative record to generated document version.
 - Clear distinction between source facts, derived calculations, generated narrative, and missing data.
 - Stable document identity, immutable versions, source references, generation context, timestamps, and content-integrity metadata.
 - Human review and approval, rejection, supersession, and revocation workflows.

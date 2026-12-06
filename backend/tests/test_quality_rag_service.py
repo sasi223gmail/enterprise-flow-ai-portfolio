@@ -352,3 +352,67 @@ def test_customer_scoped_question_abstains_when_selected_spec_chunk_set_is_not_r
     assert result.status == "INSUFFICIENT_EVIDENCE"
     assert result.citations == ()
     ai.generate.assert_not_awaited()
+
+
+
+def test_operational_database_evidence_can_answer_without_document_chunks(monkeypatch):
+    monkeypatch.setattr(
+        rag,
+        "retrieve_approved_document_chunks",
+        MagicMock(return_value=[]),
+    )
+    embedding_gateway = _embedding_gateway()
+    ai_gateway = MagicMock()
+    ai_gateway.generate = AsyncMock(
+        return_value=AIResponse(
+            text="Sample SMP-BAT-2026-000125-001 failed the moisture test.",
+            provider="gemini",
+            model="gemini-3.5-flash-lite",
+        )
+    )
+
+    result = asyncio.run(
+        rag.answer_quality_question(
+            MagicMock(),
+            organization_id=uuid4(),
+            membership_id=uuid4(),
+            facility_id=uuid4(),
+            question="Which test failed for this sample?",
+            embedding_gateway=embedding_gateway,
+            ai_gateway=ai_gateway,
+            quality_evidence={
+                "sample": {
+                    "sample_number": "SMP-BAT-2026-000125-001",
+                    "measurements": [{"code": "MOISTURE", "result": "FAIL"}],
+                }
+            },
+        )
+    )
+
+    assert result.status == "ANSWERED"
+    assert result.citations == ()
+    ai_gateway.generate.assert_awaited_once()
+    prompt = ai_gateway.generate.await_args.args[0].prompt
+    assert "SMP-BAT-2026-000125-001" in prompt
+    assert "MOISTURE" in prompt
+
+
+def test_quality_question_passes_batch_coa_chunk_sets_to_retrieval(monkeypatch):
+    selected_coa = uuid4()
+    retrieve = MagicMock(return_value=[])
+    monkeypatch.setattr(rag, "retrieve_approved_document_chunks", retrieve)
+    result = asyncio.run(
+        rag.answer_quality_question(
+            MagicMock(),
+            organization_id=uuid4(),
+            membership_id=uuid4(),
+            facility_id=uuid4(),
+            question="Show the COA for this batch.",
+            embedding_gateway=_embedding_gateway(),
+            ai_gateway=MagicMock(),
+            quality_evidence={"batch": {"batch_number": "BAT-2026-000125"}},
+            additional_chunk_set_ids=(selected_coa,),
+        )
+    )
+    assert result.status == "ANSWERED"
+    assert retrieve.call_args.kwargs["additional_chunk_set_ids"] == (selected_coa,)

@@ -98,3 +98,49 @@ def test_customer_and_product_context_must_be_supplied_together(client, monkeypa
         "question": "What does this customer require?", "customer_code": "MARS01",
     })
     assert response.status_code == 422
+
+
+
+def test_assistant_rejects_sample_and_batch_context_together(client):
+    response = client.post("/api/v1/quality/assistant", json={
+        "question": "What happened?",
+        "sample_number": "SMP-BAT-2026-000125-001",
+        "batch_number": "BAT-2026-000125",
+    })
+    assert response.status_code == 422
+
+
+def test_batch_context_is_facility_authorized_and_loads_coa_evidence(
+    client, db, principal, monkeypatch
+):
+    facility_id = uuid4()
+    batch = SimpleNamespace(id=uuid4(), facility_id=facility_id)
+    context = SimpleNamespace(
+        batch_id=batch.id,
+        facility_id=facility_id,
+        coa_chunk_set_ids=(uuid4(),),
+        evidence={"batch": {"batch_number": "BAT-2026-000125"}},
+    )
+    db.scalar.return_value = batch
+    monkeypatch.setattr(api, "authorize_production_batch", Mock(return_value=batch))
+    monkeypatch.setattr(api, "build_quality_assistant_evidence_context", Mock(return_value=context))
+    monkeypatch.setattr(api, "_require_authorized_human", Mock())
+    monkeypatch.setattr(api, "create_embedding_gateway", Mock(return_value=Mock()))
+    monkeypatch.setattr(api, "create_ai_gateway", Mock(return_value=Mock()))
+    generated = QualityRAGAnswer("The batch has approved COA evidence [S1].", "ANSWERED", (), "gemini", "test")
+    answer = AsyncMock(return_value=generated)
+    monkeypatch.setattr(api, "answer_quality_question", answer)
+
+    response = client.post("/api/v1/quality/assistant", json={
+        "question": "What does the COA say?",
+        "batch_number": "BAT-2026-000125",
+    })
+
+    assert response.status_code == 200
+    api.authorize_production_batch.assert_called_once()
+    assert api._require_authorized_human.call_args.kwargs["facility_id"] == facility_id
+    assert answer.await_args.kwargs["facility_id"] == facility_id
+    assert answer.await_args.kwargs["quality_evidence"] == context.evidence
+    assert answer.await_args.kwargs["additional_chunk_set_ids"] == context.coa_chunk_set_ids
+    assert response.json()["batch_number"] == "BAT-2026-000125"
+    db.commit.assert_not_called()

@@ -356,3 +356,74 @@ test.describe('Stage 9 Quality Assistant browser acceptance — 50 cases', () =>
     await expect(page.getByRole('heading', { name: 'Sources' })).toHaveCount(0)
   })
 })
+
+
+test.describe('Standalone MQT Quality Assistant workspace', () => {
+  test('opens independently of Sample Investigation and answers a general question', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('.user-session')).toBeVisible()
+    await page.route('**/api/v1/quality/customers', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify([{ customer_code: 'MARS01', display_name: 'Mars', is_synthetic: true }]),
+    }))
+    await page.getByRole('button', { name: 'MQT Quality Assistant' }).click()
+    await expect(page.getByRole('heading', { name: 'MQT Quality Assistant' })).toBeVisible()
+    await expect(page.getByLabel('Your quality question')).toBeVisible()
+    await expect(page.getByLabel('Sample Number')).toHaveCount(0)
+    await page.context().addCookies([{ name: 'ef_csrf', value: 'browser-test-csrf', url: baseURL }])
+    await page.route('**/api/v1/quality/assistant', async route => {
+      expect(route.request().method()).toBe('POST')
+      expect(route.request().headers()['x-csrf-token']).toBe('browser-test-csrf')
+      expect(JSON.parse(route.request().postData() ?? '{}').question).toBe('What is the approved moisture limit?')
+      await route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({
+          answer: 'The approved limit is documented in [S1].',
+          status: 'ANSWERED',
+          citations: [{
+            source_id: 'S1', document_id: 'doc-1', document_title: 'Northstar Quality Specification',
+            document_version: 2, chunk_id: 'chunk-1', chunk_set_id: 'set-1',
+            page_start: 4, page_end: 4, section_path: '4.2 Moisture',
+          }],
+          provider: 'gemini', model: 'gemini-test', customer_code: null,
+          product_code: null, specification_resolution: null,
+        }),
+      })
+    })
+    await page.getByLabel('Your quality question').fill('What is the approved moisture limit?')
+    await page.getByRole('button', { name: 'Ask Quality Assistant' }).click()
+    await expect(page.getByText('The approved limit is documented in [S1].')).toBeVisible()
+    await expect(page.getByText('Northstar Quality Specification')).toBeVisible()
+  })
+
+  test('customer context sends customer ID, product and effective date', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('.user-session')).toBeVisible()
+    await page.route('**/api/v1/quality/customers', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify([{ customer_code: 'THEH01', display_name: 'The Hershey Company', is_synthetic: true }]),
+    }))
+    await page.getByRole('button', { name: 'MQT Quality Assistant' }).click()
+    await page.context().addCookies([{ name: 'ef_csrf', value: 'browser-test-csrf', url: baseURL }])
+    await page.route('**/api/v1/quality/assistant', async route => {
+      const payload = JSON.parse(route.request().postData() ?? '{}')
+      expect(payload.customer_code).toBe('THEH01')
+      expect(payload.product_code).toBe('NS-CHIPS')
+      expect(payload.effective_on).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/)
+      await route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({
+          answer: 'No approved customer-specific requirement was found.',
+          status: 'INSUFFICIENT_EVIDENCE', citations: [], provider: null, model: null,
+          customer_code: 'THEH01', product_code: 'NS-CHIPS',
+          specification_resolution: 'NORTHSTAR_SOURCE_REQUIRED',
+        }),
+      })
+    })
+    await page.getByLabel('Customer context (optional)').selectOption('THEH01')
+    await page.getByLabel('Product code').fill('NS-CHIPS')
+    await page.getByLabel('Your quality question').fill('What does this customer require?')
+    await page.getByRole('button', { name: 'Ask Quality Assistant' }).click()
+    await expect(page.getByText('INSUFFICIENT EVIDENCE')).toBeVisible()
+  })
+})

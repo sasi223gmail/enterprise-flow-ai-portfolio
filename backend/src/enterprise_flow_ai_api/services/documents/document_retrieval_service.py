@@ -20,6 +20,9 @@ from enterprise_flow_ai_api.models.documents.document_rag import (
     DocumentRetrievalDecision,
 )
 from enterprise_flow_ai_api.models.documents.document_version import DocumentVersion
+from enterprise_flow_ai_api.models.mqt.customer_quality_specification import (
+    CustomerQualitySpecification,
+)
 from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import (
     _require_authorized_human,
 )
@@ -81,6 +84,8 @@ def retrieve_approved_document_chunks(
     facility_id: UUID | None,
     query_embedding: list[float] | tuple[float, ...],
     limit: int = DEFAULT_RETRIEVAL_LIMIT,
+    customer_chunk_set_id: UUID | None = None,
+    additional_chunk_set_ids: tuple[UUID, ...] = (),
 ) -> list[RetrievedDocumentChunk]:
     """Return nearest chunks whose exact source version is currently approved.
 
@@ -188,6 +193,32 @@ def retrieve_approved_document_chunks(
         .order_by(distance.asc(), DocumentChunk.id.asc())
         .limit(limit)
     )
+
+    # Customer-specific chunk sets are never visible to an unscoped query.
+    # A customer-scoped query may see only its selected set plus internal sources.
+    customer_spec_chunk_set = select(CustomerQualitySpecification.id).where(
+        CustomerQualitySpecification.organization_id == organization_id,
+        CustomerQualitySpecification.source_chunk_set_id == DocumentChunkSet.id,
+        CustomerQualitySpecification.customer_id.is_not(None),
+    ).exists()
+    explicitly_scoped_chunk_sets = set(additional_chunk_set_ids)
+    if customer_chunk_set_id is not None:
+        explicitly_scoped_chunk_sets.add(customer_chunk_set_id)
+
+    if explicitly_scoped_chunk_sets:
+        statement = statement.where(or_(
+            DocumentChunkSet.id.in_(explicitly_scoped_chunk_sets),
+            ~customer_spec_chunk_set,
+        ))
+    else:
+        statement = statement.where(~customer_spec_chunk_set)
+
+    if customer_chunk_set_id is not None:
+        statement = statement.order_by(None).order_by(
+            (DocumentChunkSet.id == customer_chunk_set_id).desc(),
+            distance.asc(),
+            DocumentChunk.id.asc(),
+        ).limit(MAX_RETRIEVAL_LIMIT)
 
     if facility_id is not None:
         statement = statement.where(

@@ -11,6 +11,9 @@ from sqlalchemy.orm import Session
 
 from enterprise_flow_ai_api.core.permission_catalog import DOCUMENTS_RAG_RETRIEVE
 from enterprise_flow_ai_api.models.documents.document import Document
+from enterprise_flow_ai_api.models.documents.document_associations import (
+    DocumentProductionBatch,
+)
 from enterprise_flow_ai_api.models.documents.document_extraction import (
     DocumentExtraction,
 )
@@ -20,6 +23,7 @@ from enterprise_flow_ai_api.models.documents.document_rag import (
     DocumentRetrievalDecision,
 )
 from enterprise_flow_ai_api.models.documents.document_version import DocumentVersion
+from enterprise_flow_ai_api.models.mqt import ProductionBatchReference
 from enterprise_flow_ai_api.models.mqt.customer_quality_specification import (
     CustomerQualitySpecification,
 )
@@ -76,6 +80,147 @@ def _validate_query(
     return vector
 
 
+
+def _validate_additional_coa_chunk_sets(
+    db: Session,
+    *,
+    organization_id: UUID,
+    facility_id: UUID | None,
+    batch_id: UUID,
+    chunk_set_ids: tuple[UUID, ...],
+) -> None:
+    """Fail closed unless every exception source is an approved COA for this batch."""
+    batch_facility_id = db.scalar(
+        select(ProductionBatchReference.facility_id).where(
+            ProductionBatchReference.organization_id == organization_id,
+            ProductionBatchReference.id == batch_id,
+        )
+    )
+    if batch_facility_id is None:
+        raise DocumentRetrievalInputError(
+            "The authorized production batch is unavailable."
+        )
+    if facility_id is not None and facility_id != batch_facility_id:
+        raise DocumentRetrievalInputError(
+            "The authorized production batch is outside the retrieval facility scope."
+        )
+
+    latest_sequence = (
+        select(func.max(DocumentRetrievalDecision.decision_sequence))
+        .where(
+            DocumentRetrievalDecision.organization_id
+            == DocumentChunkSet.organization_id,
+            DocumentRetrievalDecision.chunk_set_id == DocumentChunkSet.id,
+        )
+        .correlate(DocumentChunkSet)
+        .scalar_subquery()
+    )
+    latest_available_version = (
+        select(func.max(DocumentVersion.version_number))
+        .where(
+            DocumentVersion.organization_id == DocumentChunkSet.organization_id,
+            DocumentVersion.document_id == DocumentChunkSet.document_id,
+            DocumentVersion.status == "AVAILABLE",
+        )
+        .correlate(DocumentChunkSet)
+        .scalar_subquery()
+    )
+    has_embedded_chunk = (
+        select(DocumentChunk.id)
+        .where(
+            DocumentChunk.organization_id == DocumentChunkSet.organization_id,
+            DocumentChunk.chunk_set_id == DocumentChunkSet.id,
+            DocumentChunk.embedding.is_not(None),
+        )
+        .exists()
+    )
+    eligible_ids = set(
+        db.scalars(
+            select(DocumentChunkSet.id)
+            .join(
+                DocumentProductionBatch,
+                and_(
+                    DocumentProductionBatch.organization_id
+                    == DocumentChunkSet.organization_id,
+                    DocumentProductionBatch.document_id
+                    == DocumentChunkSet.document_id,
+                    or_(
+                        DocumentProductionBatch.document_version_id.is_(None),
+                        DocumentProductionBatch.document_version_id
+                        == DocumentChunkSet.document_version_id,
+                    ),
+                ),
+            )
+            .join(
+                Document,
+                and_(
+                    Document.organization_id == DocumentChunkSet.organization_id,
+                    Document.id == DocumentChunkSet.document_id,
+                ),
+            )
+            .join(
+                DocumentVersion,
+                and_(
+                    DocumentVersion.organization_id
+                    == DocumentChunkSet.organization_id,
+                    DocumentVersion.document_id == DocumentChunkSet.document_id,
+                    DocumentVersion.id == DocumentChunkSet.document_version_id,
+                ),
+            )
+            .join(
+                DocumentExtraction,
+                and_(
+                    DocumentExtraction.organization_id
+                    == DocumentChunkSet.organization_id,
+                    DocumentExtraction.document_id == DocumentChunkSet.document_id,
+                    DocumentExtraction.document_version_id
+                    == DocumentChunkSet.document_version_id,
+                    DocumentExtraction.id == DocumentChunkSet.extraction_id,
+                ),
+            )
+            .join(
+                DocumentRetrievalDecision,
+                and_(
+                    DocumentRetrievalDecision.organization_id
+                    == DocumentChunkSet.organization_id,
+                    DocumentRetrievalDecision.chunk_set_id == DocumentChunkSet.id,
+                    DocumentRetrievalDecision.decision_sequence == latest_sequence,
+                    DocumentRetrievalDecision.decision_type == "APPROVED",
+                ),
+            )
+            .where(
+                DocumentChunkSet.organization_id == organization_id,
+                DocumentChunkSet.id.in_(chunk_set_ids),
+                DocumentProductionBatch.organization_id == organization_id,
+                DocumentProductionBatch.production_batch_reference_id == batch_id,
+                DocumentProductionBatch.purpose == "COA",
+                DocumentProductionBatch.status == "ACTIVE",
+                Document.document_type.in_(("COA", "CERTIFICATE_OF_ANALYSIS")),
+                Document.status == "ACTIVE",
+                or_(
+                    Document.facility_id.is_(None),
+                    Document.facility_id == batch_facility_id,
+                ),
+                DocumentVersion.status == "AVAILABLE",
+                DocumentVersion.version_number == latest_available_version,
+                DocumentExtraction.status == "SUCCEEDED",
+                DocumentChunkSet.scope_code == "MQT_QUALITY",
+                DocumentChunkSet.status == "CHUNKED",
+                DocumentChunkSet.embedding_status == "EMBEDDED",
+                or_(
+                    DocumentChunkSet.facility_id.is_(None),
+                    DocumentChunkSet.facility_id == batch_facility_id,
+                ),
+                has_embedded_chunk,
+            )
+        ).all()
+    )
+    if eligible_ids != set(chunk_set_ids):
+        raise DocumentRetrievalInputError(
+            "Every additional retrieval source must be a current, approved, "
+            "embedded COA linked to the authorized production batch."
+        )
+
 def retrieve_approved_document_chunks(
     db: Session,
     *,
@@ -86,6 +231,7 @@ def retrieve_approved_document_chunks(
     limit: int = DEFAULT_RETRIEVAL_LIMIT,
     customer_chunk_set_id: UUID | None = None,
     additional_chunk_set_ids: tuple[UUID, ...] = (),
+    authorized_batch_id: UUID | None = None,
 ) -> list[RetrievedDocumentChunk]:
     """Return nearest chunks whose exact source version is currently approved.
 
@@ -94,6 +240,19 @@ def retrieve_approved_document_chunks(
     approval decision. The caller owns the transaction; this function never commits.
     """
     vector = _validate_query(query_embedding, limit)
+
+    if additional_chunk_set_ids:
+        if authorized_batch_id is None:
+            raise DocumentRetrievalInputError(
+                "An authorized production batch is required for additional COA sources."
+            )
+        _validate_additional_coa_chunk_sets(
+            db,
+            organization_id=organization_id,
+            facility_id=facility_id,
+            batch_id=authorized_batch_id,
+            chunk_set_ids=additional_chunk_set_ids,
+        )
 
     _require_authorized_human(
         db,

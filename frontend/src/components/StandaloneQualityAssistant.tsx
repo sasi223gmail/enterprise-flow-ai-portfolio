@@ -79,7 +79,13 @@ export default function StandaloneQualityAssistant() {
       <section className="panel assistant-context-panel">
         <div className="section-heading"><div><h2>Quality question</h2><p>Ask general MQT questions or include a Sample Number or Batch Number to load its operational evidence.</p></div><span className="read-only-label">READ ONLY</span></div>
         <form onSubmit={submit}>
-          <div className="assistant-context-grid">\n            <label>Sample Number (optional)\n              <input value={sampleNumber} onChange={event => setSampleNumber(event.target.value)} placeholder="SMP-BAT-2026-000125-001" disabled={Boolean(batchNumber.trim())} />\n            </label>\n            <label>Batch Number (optional)\n              <input value={batchNumber} onChange={event => setBatchNumber(event.target.value)} placeholder="BAT-2026-000125" disabled={Boolean(sampleNumber.trim())} />\n            </label>
+          <div className="assistant-context-grid">
+            <label>Sample Number (optional)
+              <input value={sampleNumber} onChange={event => setSampleNumber(event.target.value)} placeholder="SMP-BAT-2026-000125-001" disabled={Boolean(batchNumber.trim())} />
+            </label>
+            <label>Batch Number (optional)
+              <input value={batchNumber} onChange={event => setBatchNumber(event.target.value)} placeholder="BAT-2026-000125" disabled={Boolean(sampleNumber.trim())} />
+            </label>
             <label>Customer context (optional)
               <select value={customerCode} onChange={event => setCustomerCode(event.target.value)}>
                 <option value="">General MQT question</option>

@@ -230,8 +230,8 @@ def _batch_operational_evidence(
 
 def extract_quality_context_identifiers(question: str) -> tuple[str | None, str | None]:
     """Extract unambiguous sample and batch identifiers from a natural-language question."""
-    sample_numbers = set(re.findall(r"\\bSMP-BAT-\\d{4}-\\d{6}-\\d{3}\\b", question, re.IGNORECASE))
-    batch_numbers = set(re.findall(r"\\bBAT-\\d{4}-\\d{6}\\b", question, re.IGNORECASE))
+        sample_numbers = set(re.findall(r"\bSMP-BAT-\d{4}-\d{6}-\d{3}\b", question, re.IGNORECASE))
+        batch_numbers = set(re.findall(r"\bBAT-\d{4}-\d{6}\b", question, re.IGNORECASE))
     if len(sample_numbers) > 1 or len(batch_numbers) > 1:
         raise ValueError("Ask about one sample and one batch at a time.")
     sample_number = next(iter(sample_numbers), None)

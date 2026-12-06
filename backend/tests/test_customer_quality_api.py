@@ -101,13 +101,18 @@ def test_customer_and_product_context_must_be_supplied_together(client, monkeypa
 
 
 
-def test_assistant_rejects_sample_and_batch_context_together(client):
+def test_assistant_rejects_mismatched_sample_and_batch_context(client, monkeypatch):
+    monkeypatch.setattr(
+        api,
+        "authorize_quality_sample",
+        Mock(return_value=SimpleNamespace(id=uuid4(), facility_id=uuid4(), batch_number="BAT-2026-000126")),
+    )
     response = client.post("/api/v1/quality/assistant", json={
         "question": "What happened?",
         "sample_number": "SMP-BAT-2026-000125-001",
         "batch_number": "BAT-2026-000125",
     })
-    assert response.status_code == 422
+    assert response.status_code == 409
 
 
 def test_batch_context_is_facility_authorized_and_loads_coa_evidence(

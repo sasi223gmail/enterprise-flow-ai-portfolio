@@ -36,3 +36,21 @@ def test_coa_lookup_is_batch_scoped_and_requires_latest_approval():
         dialect=postgresql.dialect(),
         compile_kwargs={"literal_binds": True},
     ))
+
+
+
+def test_extracts_sample_and_batch_numbers_from_question():
+    sample, batch = evidence.extract_quality_context_identifiers(
+        "Explain SMP-BAT-2026-000125-001 in batch BAT-2026-000125."
+    )
+    assert sample == "SMP-BAT-2026-000125-001"
+    assert batch == "BAT-2026-000125"
+
+
+def test_rejects_multiple_sample_or_batch_identifiers():
+    import pytest
+
+    with pytest.raises(ValueError, match="one sample and one batch"):
+        evidence.extract_quality_context_identifiers(
+            "Compare SMP-BAT-2026-000125-001 and SMP-BAT-2026-000126-001."
+        )

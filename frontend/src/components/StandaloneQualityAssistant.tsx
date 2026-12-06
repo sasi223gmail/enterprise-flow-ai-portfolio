@@ -104,7 +104,7 @@ export default function StandaloneQualityAssistant() {
           <div className="assistant-form-actions"><span className="input-hint">Operational sample/batch facts come from MQT tables. COAs are included only when linked to the selected batch and currently approved.</span><button type="submit" disabled={loading || !question.trim() || (Boolean(customerCode) && !productCode.trim()) || (Boolean(sampleNumber.trim()) && Boolean(batchNumber.trim()))}>{loading ? 'Searching approved evidence…' : 'Ask Quality Team Agent'}</button></div>
         </form>
       </section>
-      {error && <div className="alert alert-error" role="alert"><strong>Assistant unavailable</strong><p>{error}</p></div>}
+      {error && <div className="alert alert-error" role="alert"><strong>Quality Team Agent unavailable</strong><p>{error}</p></div>}
       {loading && <div className="loading-panel" role="status"><span className="spinner" />Retrieving approved quality evidence…</div>}
       {history.length === 0 && !loading && <div className="welcome-panel"><div className="welcome-icon">✦</div><h2>Quality Team Agent</h2><p>Ask about a sample, batch, laboratory result, COA, or general MQT quality topic. Operational facts are read from authorized database records; COAs require approved document evidence.</p></div>}
       <div className="assistant-conversation" aria-live="polite">

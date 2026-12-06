@@ -14,7 +14,7 @@ test('sign in with the designated test Entra identity', async ({ browser }) => {
   // First, check whether an existing saved session is usable.
   if (fs.existsSync(statePath)) {
     const existingContext = await browser.newContext({
-      baseURL,	    
+      baseURL,
       storageState: statePath,
     })
     const existingPage = await existingContext.newPage()

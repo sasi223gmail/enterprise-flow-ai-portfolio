@@ -174,6 +174,10 @@ async def ask_standalone_quality_assistant(
         raise HTTPException(status_code=422, detail="Question cannot be blank.")
     if bool(request.customer_code) != bool(request.product_code):
         raise HTTPException(status_code=422, detail="customer_code and product_code must be supplied together.")
+    if request.sample_number is not None and not request.sample_number.strip():
+        raise HTTPException(status_code=422, detail="sample_number cannot be blank.")
+    if request.batch_number is not None and not request.batch_number.strip():
+        raise HTTPException(status_code=422, detail="batch_number cannot be blank.")
     try:
         detected_sample, detected_batch = extract_quality_context_identifiers(request.question)
         if (

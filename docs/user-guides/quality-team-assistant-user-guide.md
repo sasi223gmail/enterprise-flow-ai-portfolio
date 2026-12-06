@@ -7,7 +7,7 @@
 
 This guide explains what the Quality Team Agent can help users investigate, which evidence it can use, how to ask useful questions, and what it must not do. It uses business-facing capability names rather than internal implementation-stage numbers.
 
-> **Important capability boundary:** The authorized assistant-tool implementation currently registers one model-callable, read-only operation: `get_quality_sample_investigation`. Its only input is a Sample Number. It returns a structured, authorized investigation record. The tool registry itself does not provide arbitrary document search, general database querying, or write operations. Governed document retrieval is a separate application capability and is intended to be orchestrated by the application around the agent. Prompt examples below describe supported question patterns within those data boundaries; they are not a promise that every wording or multi-step conversation is already wired into every deployed UI.
+> **Important capability boundary:** The authorized agent-tool implementation currently registers one model-callable, read-only operation: `get_quality_sample_investigation`. Its only input is a Sample Number. It returns a structured, authorized investigation record. The tool registry itself does not provide arbitrary document search, general database querying, or write operations. Governed document retrieval is a separate application capability and is intended to be orchestrated by the application around the agent. Prompt examples below describe supported question patterns within those data boundaries; they are not a promise that every wording or multi-step conversation is already wired into every deployed UI.
 
 ## 1. What the Quality Team Agent is for
 
@@ -402,7 +402,7 @@ A high-quality response should:
 | Governance | Exact source version/chunk-set approval and revocation | Authenticated principal and `quality.inspections.read` authorization |
 | Retrieval | pgvector similarity over eligible 768-dimensional embeddings | Existing tenant/facility-authorized MQT investigation service |
 | Output | Relevant document evidence with provenance | Structured investigation evidence |
-| Writes | No assistant-driven business-state writes | Read-only |
+| Writes | No agent-driven business-state writes | Read-only |
 | Arbitrary SQL or broad search | Not exposed | Not exposed |
 | Human quality decision | Remains with authorized human workflow | Remains with authorized human workflow |
 

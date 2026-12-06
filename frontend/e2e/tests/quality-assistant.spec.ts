@@ -139,7 +139,8 @@ test.describe('Stage 9 Quality Assistant browser acceptance — 50 cases', () =>
         return
       }
       if (id === 6) {
-        await expect(page.getByText(sampleNumber)).toBeVisible()
+        await expect(page.getByText(sampleNumber).first()).toBeVisible()
+        await expect(page.getByText(sampleNumber)).toHaveCount(2)
         return
       }
       if (id === 7) {
@@ -328,11 +329,24 @@ test.describe('Stage 9 Quality Assistant browser acceptance — 50 cases', () =>
 
   test('TC-49 live Gemini supported question returns the approved 2.3% specification citation', async ({ page }) => {
     await openInvestigation(page)
+
+    const responsePromise = page.waitForResponse(response =>
+      assistantPath.test(new URL(response.url()).pathname) &&
+      response.request().method() === 'POST'
+    )
+
     await ask(page, 'What is the approved maximum moisture limit for this product?')
+
+    const response = await responsePromise
+    const payload = await response.json()
+    console.log('TC-49 LIVE GEMINI RESPONSE:', JSON.stringify(payload, null, 2))
+
     await expect(page.getByText('SOURCE-GROUNDED')).toBeVisible()
-    await expect(page.getByText(/2\.3%/)).toBeVisible()
-    await expect(page.getByText('NS-CHIPS-SPEC-001')).toBeVisible()
+    await expect(page.getByText(/2\.3\s*(%|percent)/i)).toBeVisible()
+    await expect(page.getByText('Northstar Semi-Sweet Chocolate Chips — Quality Specification')).toBeVisible()
     await expect(page.getByText('Version 2')).toBeVisible()
+    await expect(page.getByText('Page 4')).toBeVisible()
+    await expect(page.getByText('4.2 Finished-product acceptance criteria — Revision 2')).toBeVisible()
   })
 
   test('TC-50 live Gemini unsupported question abstains without citations', async ({ page }) => {

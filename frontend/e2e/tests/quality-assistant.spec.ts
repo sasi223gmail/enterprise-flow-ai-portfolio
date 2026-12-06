@@ -432,6 +432,7 @@ test.describe('Standalone MQT Quality Assistant workspace', () => {
     await page.getByRole('button', { name: 'Ask Quality Assistant' }).click()
     await expect(page.getByText('The approved limit is documented in [S1].')).toBeVisible()
     await expect(page.getByText('Northstar Quality Specification')).toBeVisible()
+  })
 
   test('customer context sends customer ID, product and effective date', async ({ page }) => {
     await page.goto('/')

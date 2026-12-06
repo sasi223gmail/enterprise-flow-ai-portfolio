@@ -176,8 +176,28 @@ async def ask_standalone_quality_assistant(
         raise HTTPException(status_code=422, detail="customer_code and product_code must be supplied together.")
     try:
         detected_sample, detected_batch = extract_quality_context_identifiers(request.question)
+        if (
+            request.sample_number
+            and detected_sample
+            and request.sample_number.strip().upper() != detected_sample
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail="The sample number in the question conflicts with the selected sample context.",
+            )
+        if (
+            request.batch_number
+            and detected_batch
+            and request.batch_number.strip().upper() != detected_batch
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail="The batch number in the question conflicts with the selected batch context.",
+            )
         sample_number = request.sample_number or detected_sample
         batch_number = request.batch_number or detected_batch
+        sample_number = sample_number.strip().upper() if sample_number else None
+        batch_number = batch_number.strip().upper() if batch_number else None
         facility_id = None
         authorized_batch = None
         if sample_number:

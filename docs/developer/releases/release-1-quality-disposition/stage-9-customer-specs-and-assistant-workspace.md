@@ -2,7 +2,7 @@
 
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
 **Scope:** MQT quality evidence and the Quality Assistant user experience  
-**Status:** PR #8 implementation and schema migrations applied to application and test databases; test-only customer master seeded and verified; customer limit values remain unseeded; no governed COA is currently registered  
+**Status:** PR #8 implementation and schema migrations applied to application and test databases; test-only customer master seeded and verified; customer limit values remain unseeded; no governed COA is currently registered. Customer specification governance and the standalone MQT Quality Assistant workspace are implemented. The typed batch-to-document association schema is implemented; COA registration, ingestion, governance approval, and positive retrieval are deferred and are not Stage 9 acceptance claims. Full authenticated browser acceptance remains deferred due to the local Entra/Ubuntu Chromium session issue.  
 **Target branch:** `feature/stage-9-customer-specs-workspace`
 
 ## 1. Purpose
@@ -148,7 +148,9 @@ The command is dry-run by default. Add `--apply` only after reviewing the target
 
 ## 8. Expanded MQT Quality Assistant: sample, batch, laboratory and COA evidence
 
-The standalone MQT Quality Assistant must support questions about any authorized sample, production batch, laboratory test result, or Certificate of Analysis (COA), as well as general MQT quality topics.
+**Stage 9 implementation boundary:** Sample and batch operational evidence is implemented as read-only, authorization-checked MQT database evidence. The typed batch-to-document association schema is also implemented. COA registration, ingestion, extraction, embedding, governance approval/revocation, and positive COA retrieval are deferred; they are future requirements, not completed Stage 9 capabilities or acceptance claims. Do not claim that the assistant currently retrieves approved COAs.
+
+The standalone MQT Quality Assistant supports general quality questions and authorized sample/batch operational evidence.
 
 ### 8.1 Operational database is authoritative
 
@@ -165,11 +167,11 @@ For a sample context, include as applicable:
 
 For a batch context, include the batch/product/facility/production snapshots and every associated sample inspection, test result, nonconformance, hold and disposition. Summaries must distinguish a batch production release from quality disposition/quality release; never conflate those statuses.
 
-### 8.2 COA and related document evidence
+### 8.2 Future COA document evidence requirements — deferred
 
-COAs are documents, not operational facts. Register each COA as a governed document and associate its exact document/version with a production batch using the typed `documents.document_production_batches` association with purpose `COA`.
+COAs are documents, not operational facts. The typed `documents.document_production_batches` association schema with purpose `COA` is available as a foundation. However, the Stage 9 PR does not implement or claim an end-to-end COA registration, ingestion, approval, revocation, or positive retrieval workflow. No governed COA is currently registered.
 
-A COA is eligible for assistant retrieval only when:
+If a future approved scope implements COA retrieval, each COA must be registered as a governed document and associated to the exact production batch/document version. A COA may be eligible for assistant retrieval only when:
 - Its logical document is active and document version is available.
 - The exact version has successful extraction and a completed MQT_QUALITY chunk set.
 - Embeddings are complete and the latest governance decision for that exact chunk set is APPROVED.
@@ -193,17 +195,24 @@ The assistant must not use customer COA/specification documents in a general que
 - A batch status of production-released does not itself mean all quality inspections passed or that a quality hold is released.
 - The assistant is read-only and cannot change measurements, inspection status, nonconformance, dispositions, approval workflows or holds.
 
-### 8.5 Expanded acceptance criteria
+### 8.5 Acceptance status and future COA criteria
 
-- [ ] Ask about any known sample number and receive all authorized DB-backed sample, batch, facility, inspection and lab-test evidence.
-- [ ] Ask about any known batch number and receive all associated sample/test/nonconformance/hold/disposition evidence.
-- [ ] Sample context and batch context enforce organization and facility authorization before retrieval.
-- [ ] A sample can only be combined with a batch identifier if the relationship is verified in the database.
-- [ ] Batch COAs are linked to exact document versions using a typed association.
-- [ ] Only currently approved, extracted, embedded and authorized COA chunk sets are retrieved.
-- [ ] COA absence or governance ineligibility is explicitly reported; no synthetic COA is fabricated.
-- [ ] Answers distinguish production release, sample PASS/FAIL, quality hold, disposition approval and final quality release.
-- [ ] Tests cover tenant/facility isolation, batch-to-sample relationships, all-test evidence, COA approval/revocation, citation provenance, abstention and read-only behavior.
+**Implemented in Stage 9:**
+- [x] Ask about an authorized sample and receive database-backed sample, batch, facility, inspection and laboratory-test evidence.
+- [x] Ask about an authorized batch and receive associated sample/test/nonconformance/hold/disposition evidence.
+- [x] Sample and batch context enforce organization and facility authorization before evidence retrieval.
+- [x] A sample can only be combined with a batch identifier when the relationship is verified in the database.
+- [x] Answers distinguish production release, sample PASS/FAIL, quality hold, disposition approval and final quality release.
+- [x] Automated tests cover tenant/facility isolation, batch-to-sample relationships, evidence assembly, citation provenance, abstention and read-only behavior.
+- [x] Typed batch-to-document association schema exists as a foundation.
+
+**Deferred — not implemented or accepted as Stage 9 completion:**
+- [ ] End-to-end batch COA registration and document ingestion.
+- [ ] COA extraction, chunking, embedding, human approval and revocation lifecycle.
+- [ ] Positive retrieval of currently approved, extracted, embedded and authorized COA chunk sets.
+- [ ] COA-specific absence/ineligibility responses and end-to-end COA approval/revocation tests.
+
+These deferred COA capabilities require an explicitly approved future scope. Internal quality document generation and governance are tracked separately under proposed Release 6 and require further discussion.
 
 
 ### 8.6 Assistant request-context integrity

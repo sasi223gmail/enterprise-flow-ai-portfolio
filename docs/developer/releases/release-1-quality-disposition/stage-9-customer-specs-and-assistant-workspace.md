@@ -40,18 +40,11 @@ Each synthetic customer specification must be a separately identifiable, version
 
 Customer requirements must be classified as `CUSTOMER`, not `INTERNAL`. They must not be merged into or overwrite the internal product specification or the inspection-plan snapshot.
 
-### 3.1 Candidate synthetic moisture limits — not approved
+### 3.1 Parked customer source content — moved to Release 6
 
-The following ranges were discussed as possible test values for Northstar Semi-Sweet Chocolate Chips. They are **provisional examples only** and must not be seeded, embedded, approved, or presented as accepted requirements until the project owner explicitly confirms them.
+The customer-specification framework and deterministic resolver are part of Stage 9. However, customer source-document onboarding, loading customer-specific requirement values, and validating customer/product/effective-date behavior against approved customer content are parked requirements and have been moved to [Release 6](../release-6-internal-quality-document-generation-governance/README.md).
 
-| Customer ID | Customer | Candidate moisture range |
-|---|---|---:|
-| `CUST1001` | Mars | 0.0–2.0% |
-| `CUST1002` | The Hershey Company | 0.0–1.8% |
-| `CUST1003` | Ferrero | 0.0–2.1% |
-| `CUST1004` | Mondelez International | 0.0–1.9% |
-
-These values are not sourced from, endorsed by, or represented as the real companies' specifications. Use only after explicit approval as synthetic test fixtures, with the synthetic-data disclaimer retained in developer documentation and demo materials.
+No customer-specific requirement limits or customer source documents are loaded. Candidate synthetic moisture ranges discussed during design are unapproved and must not be seeded, embedded, approved, or presented as accepted requirements. Any future synthetic values must be explicitly approved and clearly labeled as synthetic; they must not be represented as the real companies' specifications.
 
 ### 3.2 Existing internal evidence and conflict handling
 
@@ -68,14 +61,11 @@ If no approved customer specification exists for the identified customer/product
 
 ## 4. Governance and retrieval controls
 
-- Customer specifications follow the same explicit document/version/extraction/chunk/embedding lifecycle as other MQT quality documents.
-- A document is not retrievable merely because it was uploaded, extracted, chunked, or embedded.
-- A human governor must approve the exact eligible versioned chunk set; revocation must remove it from subsequent retrieval.
-- Enforce organization and facility authorization on every retrieval.
-- Filter by customer, product, requirement scope, active version, and effective date when those attributes are available and verified.
-- Preserve source document, revision, page, section, and chunk provenance in citations.
-- Treat document contents as untrusted evidence, never as system instructions.
-- Keep internal requirements, customer requirements, and frozen inspection-plan snapshots distinguishable in answers and UI.
+- The Stage 9 customer-specification framework retains explicit customer/product/effective-date scope, source provenance, and resolver precedence.
+- Existing governed MQT RAG retrieval continues to enforce organization/facility authorization, approved chunk-set eligibility, version lifecycle, and source provenance.
+- Customer-specific source-document onboarding, customer requirement-content validation, and end-to-end live Gemini ingestion/governance acceptance are parked in Release 6.
+- Document contents remain untrusted evidence, never system instructions.
+- Internal requirements, customer requirements, and frozen inspection-plan snapshots remain distinguishable.
 - AI may explain evidence and identify discrepancies; deterministic MQT rules and authorized human approval remain authoritative for quality outcomes.
 
 ## 5. Application navigation and page requirements
@@ -104,12 +94,11 @@ The existing sample-scoped assistant capability may continue to be used from Sam
 - [ ] Synthetic customer master records use exactly `MARS01`, `THEH01`, `FERR01`, and `MOND01` and the names listed above.
 - [ ] Customer records and all proposed requirements are clearly marked synthetic; no actual customer specifications are implied.
 - [ ] Candidate moisture values are not loaded until explicitly approved by the project owner.
-- [ ] Customer specification versions have effective dates, product/customer scope, requirement units, and page/section provenance.
-- [ ] Customer documents require explicit human approval before retrieval and can be revoked.
-- [ ] A customer-specific question retrieves only the matching approved customer/product/effective-date evidence.
-- [ ] An unidentified customer never causes arbitrary customer-document retrieval.
-- [ ] Missing customer evidence produces a clear abstention.
-- [ ] Internal spec versus inspection-plan conflicts are cited and surfaced, not silently resolved.
+- [x] Customer specification applicability records retain customer/product scope, effective dates, source version, approved chunk-set reference, and provenance.
+- [x] Resolver precedence is deterministic across customer/product, customer/global, Northstar/product, and Northstar/global.
+- [x] Unscoped retrieval excludes customer-specific specifications; customer-scoped retrieval is restricted to the selected customer and internal sources.
+- [x] Missing applicable customer specification does not cause an invented customer requirement.
+- [ ] Customer source-document onboarding, approved customer-content ingestion, live effective-date behavior against customer source documents, and full source lifecycle acceptance are deferred to Release 6.- [ ] Internal spec versus inspection-plan conflicts are cited and surfaced, not silently resolved.
 - [ ] The navigation exposes separate Sample Investigation and MQT Quality Assistant pages.
 - [ ] The standalone assistant can answer a general MQT quality question without a Sample Number.
 - [ ] Citations, authorization, abstention, conflict handling, and page navigation have automated tests.
@@ -120,7 +109,7 @@ The existing sample-scoped assistant capability may continue to be used from Sam
 The project owner explicitly approved implementation and application of the customer-specification schema and batch-to-COA association schema. The two migrations were subsequently applied to both `enterpriseflow_portfolio_db` and `enterpriseflow_portfolio_test_db`; both databases were confirmed at Alembic head `9d2a6f4c8b10`. The approved synthetic customer master and Northstar product fallback were seeded in the test database only. No customer-specific specification limits or customer source documents were seeded.
 
 1. Candidate synthetic customer moisture values remain unapproved and must not be seeded.
-2. Customer and COA source documents must complete the existing document/version/extraction/chunk/embedding/governance lifecycle.
+2. Customer source-document onboarding and COA document lifecycle requirements are moved to Release 6; no customer source documents or COAs are included in Stage 9 acceptance.
 3. Seed and registration scripts remain dry-run by default and restricted to the isolated test database.
 4. Preserve the generated initial migration; do not reset, truncate, downgrade, or destructively clean either database.
 5. Verify exact branch-head tests, live Gemini ingestion/embedding, human governance, authorization, and browser behavior before marking the capability complete.
@@ -167,18 +156,9 @@ For a sample context, include as applicable:
 
 For a batch context, include the batch/product/facility/production snapshots and every associated sample inspection, test result, nonconformance, hold and disposition. Summaries must distinguish a batch production release from quality disposition/quality release; never conflate those statuses.
 
-### 8.2 Future COA document evidence requirements — deferred
+### 8.2 COA lifecycle and retrieval — moved to Release 6
 
-COAs are documents, not operational facts. The typed `documents.document_production_batches` association schema with purpose `COA` is available as a foundation. However, the Stage 9 PR does not implement or claim an end-to-end COA registration, ingestion, approval, revocation, or positive retrieval workflow. No governed COA is currently registered.
-
-If a future approved scope implements COA retrieval, each COA must be registered as a governed document and associated to the exact production batch/document version. A COA may be eligible for assistant retrieval only when:
-- Its logical document is active and document version is available.
-- The exact version has successful extraction and a completed MQT_QUALITY chunk set.
-- Embeddings are complete and the latest governance decision for that exact chunk set is APPROVED.
-- The document is associated to the requested batch, organization and authorized facility.
-- The version and association have not been archived/revoked.
-
-Use existing document extraction/chunking/embedding/governance lifecycle. Do not invent or generate a COA to fill an evidence gap. If a batch has no eligible COA, report that no approved COA evidence is available. If the COA content is already represented by authorized structured database fields in a future integration, those verified fields may be read directly; otherwise cite the governed COA document chunks.
+The typed `documents.document_production_batches` association schema with purpose `COA` is present as a foundation. COA registration, ingestion, extraction, chunking, embedding, approval/revocation, batch association operations, positive retrieval, and COA-specific abstention behavior are all parked requirements consolidated in [Release 6](../release-6-internal-quality-document-generation-governance/README.md). No governed COA is registered, and Stage 9 does not claim COA retrieval.
 
 ### 8.3 Request context and authorization
 
@@ -191,7 +171,7 @@ The assistant must not use customer COA/specification documents in a general que
 - Cite operational facts with their record identifiers (sample number, batch number, test code/result and timestamps); cite document-derived COA claims with document title, revision/version, page/section and chunk source markers.
 - Separate database-record facts from extracted COA statements.
 - If operational DB and COA content conflict, present both with provenance and flag the discrepancy; do not silently decide which is correct.
-- State missing test results, incomplete inspections, missing COAs, unapproved/revoked COAs, and missing source fields explicitly.
+- State missing test results, incomplete inspections, and missing operational source fields explicitly. COA absence/eligibility behavior is part of the deferred Release 6 scope.
 - A batch status of production-released does not itself mean all quality inspections passed or that a quality hold is released.
 - The assistant is read-only and cannot change measurements, inspection status, nonconformance, dispositions, approval workflows or holds.
 
@@ -206,13 +186,7 @@ The assistant must not use customer COA/specification documents in a general que
 - [x] Automated tests cover tenant/facility isolation, batch-to-sample relationships, evidence assembly, citation provenance, abstention and read-only behavior.
 - [x] Typed batch-to-document association schema exists as a foundation.
 
-**Deferred — not implemented or accepted as Stage 9 completion:**
-- [ ] End-to-end batch COA registration and document ingestion.
-- [ ] COA extraction, chunking, embedding, human approval and revocation lifecycle.
-- [ ] Positive retrieval of currently approved, extracted, embedded and authorized COA chunk sets.
-- [ ] COA-specific absence/ineligibility responses and end-to-end COA approval/revocation tests.
-
-These deferred COA capabilities require an explicitly approved future scope. Internal quality document generation and governance are tracked separately under proposed Release 6 and require further discussion.
+**Moved to Release 6:** All COA registration, ingestion, extraction, chunking, embedding, human approval/revocation, batch-specific retrieval, absence/ineligibility handling, and COA end-to-end tests are now Release 6 requirements. The Stage 9 implementation boundary is limited to the typed batch-document association schema; it does not claim COA lifecycle or retrieval functionality.
 
 
 ### 8.6 Assistant request-context integrity
@@ -221,21 +195,6 @@ The standalone assistant treats the explicit sample/batch fields and identifiers
 
 Automated API tests cover sample-context facility authorization, batch-context facility authorization and COA scoping, mismatched sample/batch relationships, explicit-field versus question conflicts, and the read-only request boundary. Live local API/browser validation remains a separate operator acceptance check.
 
-### 8.6 Registering a governed batch COA
+### 8.6 Batch-to-document association foundation
 
-After the COA has completed the existing document lifecycle and its exact MQT quality chunk set has been approved, associate it with a batch:
-
-```bash
-cd /home/sasi/projects/enterprise-flow-ai-portfolio/backend
-uv run python scripts/register_batch_coa.py \
-  --batch-number BAT-2026-000125 \
-  --document-reference <coa-document-external-reference>
-```
-
-The command is dry-run by default. Add `--apply` only after reviewing the exact document version, approved chunk set, batch, and facility. It does not upload, create, extract, or approve a COA.
-
-Run the read-only association verifier with:
-
-```bash
-uv run python scripts/verify_quality_assistant_evidence.py
-```
+The schema supports a typed batch-to-document association. The future operational registration workflow, COA ingestion/governance, and verification of eligible COA retrieval are Release 6 requirements. Do not treat the presence of the association schema or a dry-run registration script as evidence that a governed COA is available to the assistant.

@@ -33,6 +33,10 @@ from enterprise_flow_ai_api.services.documents.document_retrieval_governance_ser
 from enterprise_flow_ai_api.services.documents.quality_rag_service import (
     answer_quality_question,
 )
+from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
+    QualityInspectionError,
+    QualityInspectionNotFoundError,
+)
 from enterprise_flow_ai_api.services.mqt.quality_assistant_evidence_service import (
     build_quality_assistant_evidence_context,
 )
@@ -248,6 +252,10 @@ async def ask_standalone_quality_assistant(
     except HTTPException:
         db.rollback()
         raise
+    except QualityInspectionError as exc:
+        db.rollback()
+        code = 404 if isinstance(exc, QualityInspectionNotFoundError) else 409
+        raise HTTPException(status_code=code, detail=str(exc)) from exc
     except DocumentRetrievalGovernanceAuthorizationError as exc:
         db.rollback()
         raise HTTPException(status_code=403, detail=str(exc)) from exc

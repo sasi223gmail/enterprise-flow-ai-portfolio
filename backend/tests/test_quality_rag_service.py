@@ -401,6 +401,14 @@ def test_quality_question_passes_batch_coa_chunk_sets_to_retrieval(monkeypatch):
     selected_coa = uuid4()
     retrieve = MagicMock(return_value=[])
     monkeypatch.setattr(rag, "retrieve_approved_document_chunks", retrieve)
+    ai_gateway = MagicMock()
+    ai_gateway.generate = AsyncMock(
+        return_value=AIResponse(
+            text="No batch COA text was retrieved.",
+            provider="gemini",
+            model="gemini-3.5-flash-lite",
+        )
+    )
     result = asyncio.run(
         rag.answer_quality_question(
             MagicMock(),
@@ -409,7 +417,7 @@ def test_quality_question_passes_batch_coa_chunk_sets_to_retrieval(monkeypatch):
             facility_id=uuid4(),
             question="Show the COA for this batch.",
             embedding_gateway=_embedding_gateway(),
-            ai_gateway=MagicMock(),
+            ai_gateway=ai_gateway,
             quality_evidence={"batch": {"batch_number": "BAT-2026-000125"}},
             additional_chunk_set_ids=(selected_coa,),
         )

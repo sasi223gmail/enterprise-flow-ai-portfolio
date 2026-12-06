@@ -15,7 +15,7 @@ from enterprise_flow_ai_api.services.documents.quality_rag_service import Qualit
 
 @pytest.fixture
 def db():
-    return SimpleNamespace(commit=Mock(), rollback=Mock(), scalars=Mock())
+    return SimpleNamespace(commit=Mock(), rollback=Mock(), scalars=Mock(), scalar=Mock())
 
 
 @pytest.fixture

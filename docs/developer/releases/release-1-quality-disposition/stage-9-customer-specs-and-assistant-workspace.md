@@ -204,3 +204,23 @@ The assistant must not use customer COA/specification documents in a general que
 - [ ] COA absence or governance ineligibility is explicitly reported; no synthetic COA is fabricated.
 - [ ] Answers distinguish production release, sample PASS/FAIL, quality hold, disposition approval and final quality release.
 - [ ] Tests cover tenant/facility isolation, batch-to-sample relationships, all-test evidence, COA approval/revocation, citation provenance, abstention and read-only behavior.
+
+
+### 8.6 Registering a governed batch COA
+
+After the COA has completed the existing document lifecycle and its exact MQT quality chunk set has been approved, associate it with a batch:
+
+```bash
+cd /home/sasi/projects/enterprise-flow-ai-portfolio/backend
+uv run python scripts/register_batch_coa.py \
+  --batch-number BAT-2026-000125 \
+  --document-reference <coa-document-external-reference>
+```
+
+The command is dry-run by default. Add `--apply` only after reviewing the exact document version, approved chunk set, batch, and facility. It does not upload, create, extract, or approve a COA.
+
+Run the read-only association verifier with:
+
+```bash
+uv run python scripts/verify_quality_assistant_evidence.py
+```

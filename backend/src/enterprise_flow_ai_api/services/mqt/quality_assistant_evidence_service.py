@@ -236,8 +236,9 @@ def extract_quality_context_identifiers(question: str) -> tuple[str | None, str 
         raise ValueError("Ask about one sample and one batch at a time.")
     sample_number = next(iter(sample_numbers), None)
     batch_number = next(iter(batch_numbers), None)
+    sample_number = sample_number.upper() if sample_number else None
+    batch_number = batch_number.upper() if batch_number else None
     return sample_number, batch_number
-
 
 def build_quality_assistant_evidence_context(
     db: Session,

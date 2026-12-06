@@ -64,12 +64,13 @@ The first application focuses on helping manufacturing quality teams investigate
 
 ### Remaining Release 1 acceptance and product work
 
-- Complete exact-head backend/frontend validation and live browser acceptance for the stacked Stage 9–13 changes.
+- Complete remaining live operator acceptance for the stacked Stage 9–13 changes, including authenticated browser acceptance. The Stage 9 customer-workspace CI smoke tests pass; the full authenticated browser suite is deferred while the local Entra/Ubuntu Chromium session issue remains unresolved.
 - Exercise live Gemini document ingestion/embedding and the complete human approval/revocation lifecycle against the isolated test database.
-- Add approved synthetic customer-specific quality specifications and verify customer/product/effective-date filtering. Candidate moisture limits remain provisional and must not be loaded until explicitly approved.
-- Provide a dedicated standalone **MQT Quality Assistant** page alongside **Sample Investigation**, supporting general MQT questions without requiring a Sample Number.
+- When customer source documents and approved synthetic requirement values are explicitly provided, verify customer/product/effective-date filtering. Candidate moisture limits remain provisional and must not be loaded until explicitly approved.
 - Demonstrate citations, abstention, customer/internal evidence separation, and explicit conflict reporting when the internal specification and frozen inspection-plan snapshot differ.
 - Complete operational observability, deployment, and a verified end-to-end demonstration.
+
+The standalone **MQT Quality Assistant** workspace and customer-specification framework are implemented on the Stage 9 branch. Customer master/fallback records exist only as synthetic test data; no customer-specific limits or source documents have been loaded. The batch-to-document association schema is present, but COA registration, ingestion, approval, and positive retrieval are deferred.
 
 AI is intended to assist investigation and recommend actions. Deterministic application rules and authorized human approval govern consequential actions; an AI model does not independently approve a disposition or release a quality hold.
 
@@ -105,13 +106,15 @@ Start with the [local environment setup guide](docs/developer/development/local-
 
 ## Automated testing
 
-The backend test suite includes unit and PostgreSQL integration tests. The **531-test result** below is a historical verification snapshot (522 regular tests and 9 PostgreSQL integration tests), not a claim about the current Stage 9–13 pull-request heads. Re-run all checks against the exact branch head before reporting current results. The integration tests are opt-in and require a dedicated test database.
+The Stage 9 branch has recorded these local verification snapshots during development: backend suite **712 passed, 26 skipped**; PostgreSQL integration tests **17 passed**; frontend tests **36 passed**; frontend lint and production build passed. These recorded executions should not be treated as a substitute for checking the exact current PR head.
 
-Run the regular suite and the PostgreSQL integration tests separately:
+GitHub Actions run [#143](https://github.com/sasi223gmail/enterprise-flow-ai-portfolio/actions/runs/47682805685) on the current Stage 9 PR head completed successfully: backend, frontend, and Playwright jobs all passed. The Playwright CI job validates discovery of the authenticated suite and runs the three customer-workspace smoke tests; it does **not** run the full authenticated browser suite or validate the operator's live Entra session. The local full authenticated suite is deferred because Ubuntu Playwright Chromium is not completing Entra authentication. When authentication setup failed, the application test cases did not run; they are not recorded as test failures.
+
+The PostgreSQL integration tests are opt-in and require a dedicated test database. Run the regular suite and PostgreSQL integration tests separately:
 
 ```bash
-pytest -q
-EF_RUN_POSTGRES_INTEGRATION=1 pytest -q backend/tests/integration/
+uv run pytest -q
+EF_RUN_POSTGRES_INTEGRATION=1 uv run pytest -q tests/integration/
 ```
 
 ## Engineering principles
@@ -126,7 +129,7 @@ EF_RUN_POSTGRES_INTEGRATION=1 pytest -q backend/tests/integration/
 
 ## Project status
 
-This is an actively developed portfolio project, not a claim of a fully deployed production service. Release 1 is in development. The Stage 9–13 implementation is under review in stacked pull requests and is not complete until the exact heads pass automated validation, isolated-database lifecycle checks, live-provider tests, and browser end-to-end acceptance. The customer-specific synthetic limit values are not yet approved for loading.
+This is an actively developed portfolio project, not a claim of a fully deployed production service. Release 1 remains in development. Stage 9 customer-specification governance and the standalone MQT Quality Assistant workspace are implemented on an open draft pull request. Automated backend, PostgreSQL integration, frontend, and customer-workspace smoke validations have passed as recorded above. Full authenticated browser acceptance and remaining live-provider/operator lifecycle checks are still outstanding. Customer-specific synthetic limit values remain unapproved and are not loaded; COA registration and positive COA retrieval are deferred.
 
 ## Contact
 

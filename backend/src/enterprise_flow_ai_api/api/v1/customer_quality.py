@@ -11,7 +11,7 @@ from enterprise_flow_ai_api.ai.embedding_factory import create_embedding_gateway
 from enterprise_flow_ai_api.ai.factory import create_ai_gateway
 from enterprise_flow_ai_api.ai.exceptions import AIConfigurationError, AIError, AITimeoutError
 from enterprise_flow_ai_api.core.permission_catalog import DOCUMENTS_RAG_RETRIEVE
-from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import _require_authorized_human
+from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import DocumentRetrievalGovernanceAuthorizationError, _require_authorized_human
 from enterprise_flow_ai_api.services.documents.quality_rag_service import answer_quality_question
 from enterprise_flow_ai_api.db.session import get_db
 from enterprise_flow_ai_api.models.mqt.customer_quality_specification import Customer
@@ -185,7 +185,13 @@ async def ask_standalone_quality_assistant(
     except HTTPException:
         db.rollback()
         raise
-    except (CustomerSpecificationAmbiguousError, CustomerSpecificationNotFoundError) as exc:
+    except DocumentRetrievalGovernanceAuthorizationError as exc:
+        db.rollback()
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except CustomerSpecificationNotFoundError as exc:
+        db.rollback()
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except CustomerSpecificationAmbiguousError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except AIError as exc:

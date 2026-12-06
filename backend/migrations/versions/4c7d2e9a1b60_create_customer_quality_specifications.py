@@ -48,7 +48,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["organization_id","product_reference_id"],["mqt.product_references.organization_id","mqt.product_references.id"],ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["organization_id","source_document_id"],["documents.documents.organization_id","documents.documents.id"],ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["organization_id","source_chunk_set_id"],["documents.document_chunk_sets.organization_id","documents.document_chunk_sets.id"],ondelete="RESTRICT"),
-        sa.UniqueConstraint("organization_id","id"),sa.UniqueConstraint("organization_id","specification_number","revision"),schema="mqt")
+        sa.UniqueConstraint("organization_id","id"),sa.UniqueConstraint("organization_id","specification_number","revision"),sa.UniqueConstraint("organization_id","source_chunk_set_id"),schema="mqt")
     op.create_index("ix_customer_quality_specs_lookup","customer_quality_specifications",["organization_id","customer_id","scope_code","status","effective_from","effective_to"],schema="mqt")
     op.create_table("customer_quality_specification_requirements",
         sa.Column("id",sa.Uuid(),primary_key=True),sa.Column("organization_id",sa.Uuid(),nullable=False),

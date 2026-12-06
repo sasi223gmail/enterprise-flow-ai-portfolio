@@ -331,3 +331,26 @@ def test_quality_question_rejects_question_over_maximum_length():
 
     embedding_gateway.embed.assert_not_awaited()
     ai_gateway.generate.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_customer_scoped_question_abstains_when_selected_spec_chunk_set_is_not_retrieved(monkeypatch):
+    from uuid import uuid4
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, Mock
+    from enterprise_flow_ai_api.services.documents import quality_rag_service as service
+
+    selected_chunk_set = uuid4()
+    embedding = Mock()
+    embedding.embed = AsyncMock(return_value=SimpleNamespace(dimensions=768, values=[0.0] * 768))
+    ai = Mock()
+    ai.generate = AsyncMock()
+    monkeypatch.setattr(service, "retrieve_approved_document_chunks", Mock(return_value=[]))
+    result = await service.answer_quality_question(
+        Mock(), organization_id=uuid4(), membership_id=uuid4(), facility_id=None,
+        question="What does this customer require?", embedding_gateway=embedding,
+        ai_gateway=ai, customer_chunk_set_id=selected_chunk_set,
+    )
+    assert result.status == "INSUFFICIENT_EVIDENCE"
+    assert result.citations == ()
+    ai.generate.assert_not_awaited()

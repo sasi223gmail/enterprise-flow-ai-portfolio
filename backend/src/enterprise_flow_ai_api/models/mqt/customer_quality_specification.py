@@ -51,6 +51,7 @@ class CustomerQualitySpecification(Base):
         ForeignKeyConstraint(["organization_id", "source_chunk_set_id"], ["documents.document_chunk_sets.organization_id", "documents.document_chunk_sets.id"], name="fk_customer_quality_specs_chunk_set", ondelete="RESTRICT"),
         UniqueConstraint("organization_id", "id"),
         UniqueConstraint("organization_id", "specification_number", "revision"),
+        UniqueConstraint("organization_id", "source_chunk_set_id"),
         CheckConstraint("scope_code IN ('GLOBAL', 'PRODUCT')", name="scope_valid"),
         CheckConstraint("status IN ('DRAFT', 'APPROVED', 'REVOKED', 'EXPIRED')", name="status_valid"),
         CheckConstraint("(scope_code = 'GLOBAL' AND product_reference_id IS NULL) OR (scope_code = 'PRODUCT' AND product_reference_id IS NOT NULL)", name="scope_product_consistent"),

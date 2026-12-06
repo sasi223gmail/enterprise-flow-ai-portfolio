@@ -18,22 +18,40 @@ fi
 export DATABASE_NAME="$TEST_DATABASE_NAME"
 
 uv run python - <<'PY'
+from sqlalchemy import text
+
 from enterprise_flow_ai_api.core.config import get_settings
+from enterprise_flow_ai_api.db.session import engine
 
 settings = get_settings()
 if settings.database_name != settings.database_testdb_name:
     raise SystemExit("ERROR: Stage 9 API is not targeting DATABASE_TESTDB_NAME.")
-if settings.database_name == "enterpriseflow_portfolio_db":
-    raise SystemExit("ERROR: Refusing to start Stage 9 E2E API against the portfolio database.")
+if settings.database_name == settings.database_name.replace("_test_db", ""):
+    raise SystemExit("ERROR: Refusing an application database target.")
 if not settings.database_password.get_secret_value():
     raise SystemExit("ERROR: EF_APP_PASSWORD is required for the application database user.")
 
+# Verify the live connection, not just the environment variable.
+with engine.connect() as connection:
+    actual_database, actual_user = connection.execute(
+        text("SELECT current_database(), current_user")
+    ).one()
+    if actual_database != settings.database_testdb_name:
+        raise SystemExit(
+            f"ERROR: Connected to {actual_database!r}, not the configured test database."
+        )
+    if actual_user != settings.database_user:
+        raise SystemExit(
+            f"ERROR: Connected as {actual_user!r}, expected application user "
+            f"{settings.database_user!r}."
+        )
+
 print(
-    "Starting Stage 9 E2E API with "
-    f"database={settings.database_name}, "
-    f"host={settings.database_host}, port={settings.database_port}, "
-    f"user={settings.database_user}"
+    "Verified Stage 9 E2E API database connection: "
+    f"database={actual_database}, user={actual_user}, "
+    f"host={settings.database_host}, port={settings.database_port}"
 )
+engine.dispose()
 PY
 
 exec uv run uvicorn enterprise_flow_ai_api.main:app --host 127.0.0.1 --port 8000

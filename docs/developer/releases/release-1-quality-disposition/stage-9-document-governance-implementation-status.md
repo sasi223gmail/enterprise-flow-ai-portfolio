@@ -27,6 +27,7 @@ These are foundational components only. They do not yet expose an upload API or 
 | `backend/tests/test_document_scanning.py` | Scanner fail-closed test |
 | `backend/tests/test_document_upload_validation.py` | PDF validation, size, signature, and bounded-stream tests |
 | `backend/scripts/test_stage9_document_intake.sh` | Focused test runner |
+| `backend/scripts/verify_stage9_document_governance_schema.py` | Read-only test-database schema and pgvector verifier |
 
 ## Local validation
 
@@ -35,6 +36,13 @@ Run from the repository root:
 ```bash
 bash backend/scripts/test_stage9_document_intake.sh
 ```
+
+Read-only database preflight (always targets `DATABASE_TESTDB_NAME`, not the portfolio database):
+
+\`\`\`bash
+cd backend
+uv run python scripts/verify_stage9_document_governance_schema.py
+\`\`\`
 
 Equivalent direct command:
 

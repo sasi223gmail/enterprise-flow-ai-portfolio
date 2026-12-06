@@ -54,3 +54,12 @@ def test_rejects_multiple_sample_or_batch_identifiers():
         evidence.extract_quality_context_identifiers(
             "Compare SMP-BAT-2026-000125-001 and SMP-BAT-2026-000126-001."
         )
+
+
+def test_identifier_extraction_normalizes_case_before_ambiguity_check():
+    sample, batch = evidence.extract_quality_context_identifiers(
+        "Review smp-bat-2026-000125-001 and SMP-BAT-2026-000125-001 "
+        "for batch bat-2026-000125 and BAT-2026-000125."
+    )
+    assert sample == "SMP-BAT-2026-000125-001"
+    assert batch == "BAT-2026-000125"

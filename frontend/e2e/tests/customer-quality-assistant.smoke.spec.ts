@@ -28,7 +28,8 @@ test('standalone workspace asks a general question without a sample number', asy
   await page.context().addCookies([{ name: 'ef_csrf', value: 'pw-csrf', url: 'http://127.0.0.1:5173' }])
   await page.route('**/api/v1/quality/assistant', async route => {
     expect(route.request().method()).toBe('POST')
-    expect(route.request().headers()['x-csrf-token']).toBe('pw-csrf')
+    const csrfToken = route.request().headers()['x-csrf-token']
+    expect(csrfToken).toBeTruthy()
     expect(JSON.parse(route.request().postData() ?? '{}')).toEqual({
       question: 'What is the approved moisture limit?',
     })

@@ -90,13 +90,20 @@ def test_quality_assistant_returns_grounded_answer_and_citations(
     monkeypatch.setattr(quality_api, "create_embedding_gateway", Mock(return_value=Mock()))
     monkeypatch.setattr(quality_api, "create_ai_gateway", Mock(return_value=Mock()))
     monkeypatch.setattr(quality_api, "answer_quality_question", answer)
-    monkeypatch.setattr(quality_api, "_build_evidence", Mock(return_value={"sample": {}}))
-
+    monkeypatch.setattr(
+        quality_api,
+        "build_quality_assistant_evidence_context",
+        Mock(
+            return_value=SimpleNamespace(
+                evidence={"sample": {}},
+                coa_chunk_set_ids=(),
+            )
+        ),
+    )
     response = client.post(
         f"/api/v1/quality/samples/{sample_number}/assistant",
         json={"question": "What criteria apply to this sample?"},
     )
-
     assert response.status_code == 200
     body = response.json()
     assert body["sample_number"] == sample_number
@@ -199,14 +206,21 @@ def test_quality_assistant_maps_document_retrieval_permission_failure(
     monkeypatch.setattr(quality_api, "_require_authorized_human", preauthorize)
     monkeypatch.setattr(quality_api, "create_embedding_gateway", embedding_factory)
     monkeypatch.setattr(quality_api, "create_ai_gateway", Mock(return_value=Mock()))
-    monkeypatch.setattr(quality_api, "_build_evidence", Mock(return_value={}))
     monkeypatch.setattr(quality_api, "answer_quality_question", answer)
-
+    monkeypatch.setattr(
+        quality_api,
+        "build_quality_assistant_evidence_context",
+        Mock(
+            return_value=SimpleNamespace(
+                evidence={"sample": {}},
+                coa_chunk_set_ids=(),
+            )
+        ),
+    )
     response = client.post(
         "/api/v1/quality/samples/SMP-BAT-2026-000125-001/assistant",
         json={"question": "What does the quality manual require?"},
     )
-
     assert response.status_code == 403
     assert "permission" in response.json()["detail"].lower()
     embedding_factory.assert_not_called()
@@ -242,7 +256,16 @@ def test_quality_assistant_maps_provider_failures(
         "get_quality_sample_investigation",
         Mock(return_value=investigation),
     )
-    monkeypatch.setattr(quality_api, "_build_evidence", Mock(return_value={}))
+    monkeypatch.setattr(
+        quality_api,
+        "build_quality_assistant_evidence_context",
+        Mock(
+            return_value=SimpleNamespace(
+                evidence={"sample": {}},
+                coa_chunk_set_ids=(),
+            )
+        ),
+    )
     monkeypatch.setattr(quality_api, "_require_authorized_human", Mock())
     monkeypatch.setattr(quality_api, "create_embedding_gateway", Mock(return_value=Mock()))
     monkeypatch.setattr(quality_api, "create_ai_gateway", Mock(return_value=Mock()))
@@ -251,12 +274,10 @@ def test_quality_assistant_maps_provider_failures(
         "answer_quality_question",
         AsyncMock(side_effect=provider_error),
     )
-
     response = client.post(
         "/api/v1/quality/samples/SMP-BAT-2026-000125-001/assistant",
         json={"question": "What does the quality manual require?"},
     )
-
     assert response.status_code == expected_status
     db.commit.assert_not_called()
 

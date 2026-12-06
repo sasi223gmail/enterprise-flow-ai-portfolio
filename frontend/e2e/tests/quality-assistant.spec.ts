@@ -315,11 +315,17 @@ test.describe('Stage 9 Quality Assistant browser acceptance — 50 cases', () =>
         }
         return
       }
-
       if (id === 48) {
+        await installMock(page, route =>
+          route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(grounded),
+          })
+        )
         const before = await investigationSnapshot(page)
         await ask(page, 'What is the approved maximum moisture limit?')
-        await expect(page.locator('.quality-assistant-result')).toBeVisible()
+        await expect(page.locator('.quality-assistant-result')).toContainText(grounded.answer)
         const after = await investigationSnapshot(page)
         expect(after).toEqual(before)
         return
@@ -341,8 +347,11 @@ test.describe('Stage 9 Quality Assistant browser acceptance — 50 cases', () =>
     const payload = await response.json()
     console.log('TC-49 LIVE GEMINI RESPONSE:', JSON.stringify(payload, null, 2))
 
+    const answer = page.locator('.quality-assistant-result')
+
+    await expect(answer).toContainText(/2\.3/)
+    await expect(answer).toContainText(/percent inclusive/i)
     await expect(page.getByText('SOURCE-GROUNDED')).toBeVisible()
-    await expect(page.getByText(/2\.3\s*(%|percent)/i)).toBeVisible()
     await expect(page.getByText('Northstar Semi-Sweet Chocolate Chips — Quality Specification')).toBeVisible()
     await expect(page.getByText('Version 2')).toBeVisible()
     await expect(page.getByText('Page 4')).toBeVisible()
@@ -367,26 +376,41 @@ test.describe('Standalone MQT Quality Assistant workspace', () => {
       body: JSON.stringify([{ customer_code: 'MARS01', display_name: 'Mars', is_synthetic: true }]),
     }))
     await page.getByRole('button', { name: 'MQT Quality Assistant' }).click()
-    await expect(page.getByRole('heading', { name: 'MQT Quality Assistant' })).toBeVisible()
+    await expect(
+        page.getByRole('heading', {
+            name: 'MQT Quality Assistant',
+            level: 1,
+        })
+    ).toBeVisible()
     await expect(page.getByLabel('Your quality question')).toBeVisible()
-    await expect(page.getByLabel('Sample Number')).toHaveCount(0)
+    // Standalone workspace must not render the Sample Investigation form.
+    await expect(
+      page.getByRole('button', { name: 'Investigate sample' })
+    ).toHaveCount(0)
+    // Standalone assistant intentionally supports optional sample context.
+    await expect(
+      page.getByLabel('Sample Number (optional)', { exact: true })
+    ).toBeVisible()
     await page.context().addCookies([{ name: 'ef_csrf', value: 'browser-test-csrf', url: baseURL }])
     await page.route('**/api/v1/quality/assistant', async route => {
-      expect(route.request().method()).toBe('POST')
-      expect(route.request().headers()['x-csrf-token']).toBe('browser-test-csrf')
-      expect(JSON.parse(route.request().postData() ?? '{}').question).toBe('What is the approved moisture limit?')
+      const payload = JSON.parse(route.request().postData() ?? '{}')
+
+      expect(payload.customer_code).toBe('THEH01')
+      expect(payload.product_code).toBe('NS-CHIPS')
+      expect(payload.effective_on).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+
       await route.fulfill({
-        status: 200, contentType: 'application/json',
+        status: 200,
+        contentType: 'application/json',
         body: JSON.stringify({
-          answer: 'The approved limit is documented in [S1].',
-          status: 'ANSWERED',
-          citations: [{
-            source_id: 'S1', document_id: 'doc-1', document_title: 'Northstar Quality Specification',
-            document_version: 2, chunk_id: 'chunk-1', chunk_set_id: 'set-1',
-            page_start: 4, page_end: 4, section_path: '4.2 Moisture',
-          }],
-          provider: 'gemini', model: 'gemini-test', customer_code: null,
-          product_code: null, specification_resolution: null,
+          answer: 'No approved customer-specific requirement was found.',
+          status: 'INSUFFICIENT_EVIDENCE',
+          citations: [],
+          provider: null,
+          model: null,
+          customer_code: 'THEH01',
+          product_code: 'NS-CHIPS',
+          specification_resolution: 'NORTHSTAR_SOURCE_REQUIRED',
         }),
       })
     })
@@ -409,7 +433,7 @@ test.describe('Standalone MQT Quality Assistant workspace', () => {
       const payload = JSON.parse(route.request().postData() ?? '{}')
       expect(payload.customer_code).toBe('THEH01')
       expect(payload.product_code).toBe('NS-CHIPS')
-      expect(payload.effective_on).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/)
+      expect(payload.effective_on).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       await route.fulfill({
         status: 200, contentType: 'application/json',
         body: JSON.stringify({

@@ -2,8 +2,8 @@
 
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
 **Scope:** MQT quality evidence and the Quality Assistant user experience  
-**Status:** Customer-specification and batch-COA schema implementation approved; database application and synthetic customer limit values remain subject to separate validation and approval  
-**Target branch:** `feature/stage-9-rag-orchestration`
+**Status:** PR #8 implementation and schema migrations applied to application and test databases; test-only customer master seeded and verified; customer limit values remain unseeded; no governed COA is currently registered  
+**Target branch:** `feature/stage-9-customer-specs-workspace`
 
 ## 1. Purpose
 
@@ -117,15 +117,15 @@ The existing sample-scoped assistant capability may continue to be used from Sam
 
 ## 7. Change-control gates
 
-The project owner has explicitly approved implementation of the customer-specification schema and the batch-to-COA document association schema. This approval authorizes adding migration files and backend/frontend code to the Stage 9 GitHub branch. It does not authorize applying migrations or writing to a local, test, or production database.
+The project owner explicitly approved implementation and application of the customer-specification schema and batch-to-COA association schema. The two migrations were subsequently applied to both `enterpriseflow_portfolio_db` and `enterpriseflow_portfolio_test_db`; both databases were confirmed at Alembic head `9d2a6f4c8b10`. The approved synthetic customer master and Northstar product fallback were seeded in the test database only. No customer-specific specification limits or customer source documents were seeded.
 
 1. Candidate synthetic customer moisture values remain unapproved and must not be seeded.
 2. Customer and COA source documents must complete the existing document/version/extraction/chunk/embedding/governance lifecycle.
 3. Seed and registration scripts remain dry-run by default and restricted to the isolated test database.
-4. The user must review the migration and local behavior before authorizing migration application.
+4. Preserve the generated initial migration; do not reset, truncate, downgrade, or destructively clean either database.
 5. Verify exact branch-head tests, live Gemini ingestion/embedding, human governance, authorization, and browser behavior before marking the capability complete.
 
-No database migration has been applied, and no database seed, COA association, customer specification approval, or revocation has been performed.
+Database migrations were applied as recorded above. The test-only customer master seed contains four synthetic customer master records and the Northstar `NS-CHIPS` fallback, with no customer-specific requirement limits. No customer COA has been registered, and no COA approval/revocation or customer-specific specification approval has been performed.
 
 
 ## Customer specification registration
@@ -205,6 +205,12 @@ The assistant must not use customer COA/specification documents in a general que
 - [ ] Answers distinguish production release, sample PASS/FAIL, quality hold, disposition approval and final quality release.
 - [ ] Tests cover tenant/facility isolation, batch-to-sample relationships, all-test evidence, COA approval/revocation, citation provenance, abstention and read-only behavior.
 
+
+### 8.6 Assistant request-context integrity
+
+The standalone assistant treats the explicit sample/batch fields and identifiers present in the natural-language question as one request context. If an explicit field conflicts with the identifier in the question, the API returns HTTP 409 before operational evidence assembly or retrieval. Identifier parsing is case-insensitive and normalizes valid sample/batch IDs to uppercase before authorization and evidence lookup. This prevents a question about one record from silently being answered with evidence selected for another record.
+
+Automated API tests cover sample-context facility authorization, batch-context facility authorization and COA scoping, mismatched sample/batch relationships, explicit-field versus question conflicts, and the read-only request boundary. Live local API/browser validation remains a separate operator acceptance check.
 
 ### 8.6 Registering a governed batch COA
 

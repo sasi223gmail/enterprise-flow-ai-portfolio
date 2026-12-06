@@ -1,9 +1,21 @@
-"""Provision the local Northstar development identity and read-only role."""
+"""Provision the initial local Northstar QUALITY_VIEWER identity.
 
+Do not use this script for additional Entra identities: it assigns QUALITY_VIEWER.
+Use link_stage9_test_governor_identity.py for the separate Stage 9 governor identity.
+"""
+
+import argparse
+import os
 from getpass import getpass
+
+from sqlalchemy import URL, create_engine, select, text
+from sqlalchemy.orm import Session
 
 from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.core.permission_catalog import (
+    DOCUMENTS_RAG_APPROVE,
+    DOCUMENTS_RAG_RETRIEVE,
+    DOCUMENTS_RAG_REVOKE,
     QUALITY_INSPECTIONS_READ,
 )
 from enterprise_flow_ai_api.db.session import SessionLocal, engine
@@ -17,7 +29,6 @@ from enterprise_flow_ai_api.models.identity import (
     UserRoleAssignment,
 )
 from enterprise_flow_ai_api.models.platform import Facility, Organization
-from sqlalchemy import select
 
 ORG_CODE = "NORTHSTAR"
 ORG_NAME = "Northstar Chocolate Manufacturing Group"
@@ -25,6 +36,8 @@ FACILITY_CODE = "MIAMI"
 FACILITY_NAME = "Northstar Chocolate Manufacturing Plant — Miami"
 ROLE_CODE = "QUALITY_VIEWER"
 ROLE_NAME = "Quality Viewer"
+GOVERNOR_ROLE_CODE = "QUALITY_DOCUMENT_GOVERNOR"
+GOVERNOR_ROLE_NAME = "Quality Document Governor"
 PROVIDER = "MICROSOFT_ENTRA"
 
 
@@ -49,6 +62,14 @@ def get_or_create(db, model, *, lookup, values):
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--database",
+        choices=("application", "test"),
+        default="application",
+        help="Target database. Test requires explicit Stage 9 mutation opt-in.",
+    )
+    args = parser.parse_args()
     settings = get_settings()
 
     if settings.environment != "development":
@@ -88,6 +109,14 @@ def main() -> None:
     print(f"  Facility:     {FACILITY_NAME} ({FACILITY_CODE})")
     print(f"  Role:         {ROLE_NAME} ({ROLE_CODE})")
     print(f"  Permission:   {QUALITY_INSPECTIONS_READ.code}")
+    print(f"  Permission:   {DOCUMENTS_RAG_RETRIEVE.code}")
+    print(
+        f"  Governance role: {GOVERNOR_ROLE_NAME} "
+        f"({GOVERNOR_ROLE_CODE})"
+    )
+    print(f"  Permission:   {DOCUMENTS_RAG_APPROVE.code}")
+    print(f"  Permission:   {DOCUMENTS_RAG_REVOKE.code}")
+    print("  Governance role is provisioned but not assigned to any user.")
     print("  Scope:        Miami facility only")
     print("  Entra link:   validated issuer and subject")
     print()
@@ -97,10 +126,49 @@ def main() -> None:
         print("Cancelled. No database changes were made.")
         return
 
-    # Prevent SQLAlchemy development echo from printing bound identity values.
-    engine.echo = False
+    db_engine = engine
+    owns_engine = False
+    if args.database == "test":
+        if os.getenv("EF_ALLOW_STAGE9_TEST_DB_MUTATIONS") != "1":
+            raise RuntimeError(
+                "Test identity provisioning requires EF_ALLOW_STAGE9_TEST_DB_MUTATIONS=1."
+            )
+        password = settings.migration_password.get_secret_value()
+        if not password:
+            raise RuntimeError("EF_MIGRATION_PASSWORD is required for the test database.")
+        test_url = URL.create(
+            "postgresql+psycopg",
+            username=settings.migration_user,
+            password=password,
+            host=settings.database_host,
+            port=settings.database_port,
+            database=settings.database_testdb_name,
+        )
+        db_engine = create_engine(test_url, pool_pre_ping=True)
+        owns_engine = True
+        with db_engine.connect() as connection:
+            database = connection.execute(
+                text("SELECT current_database()")
+            ).scalar_one()
+            database_user = connection.execute(
+                text("SELECT current_user")
+            ).scalar_one()
+        if (
+            database != settings.database_testdb_name
+            or database == settings.database_name
+            or database_user != settings.migration_user
+        ):
+            db_engine.dispose()
+            raise RuntimeError("Refusing an unexpected test database or database user.")
+    print(
+        "Identity bootstrap target: "
+        f"{settings.database_testdb_name if args.database == 'test' else settings.database_name}"
+    )
 
-    db = SessionLocal()
+    # Prevent SQLAlchemy development echo from printing bound identity values.
+    db_engine.echo = False
+
+    db = SessionLocal() if args.database == "application" else Session(db_engine, autoflush=False, expire_on_commit=False)
 
     try:
         with db.begin():
@@ -130,19 +198,25 @@ def main() -> None:
                 },
             )
 
-            permission = get_or_create(
-                db,
-                Permission,
-                lookup=[
-                    Permission.code == QUALITY_INSPECTIONS_READ.code,
-                ],
-                values={
-                    "code": QUALITY_INSPECTIONS_READ.code,
-                    "name": QUALITY_INSPECTIONS_READ.name,
-                    "description": QUALITY_INSPECTIONS_READ.description,
-                    "status": "ACTIVE",
-                },
-            )
+            permissions = [
+                get_or_create(
+                    db,
+                    Permission,
+                    lookup=[Permission.code == definition.code],
+                    values={
+                        "code": definition.code,
+                        "name": definition.name,
+                        "description": definition.description,
+                        "status": "ACTIVE",
+                    },
+                )
+                for definition in (
+                    QUALITY_INSPECTIONS_READ,
+                    DOCUMENTS_RAG_RETRIEVE,
+                    DOCUMENTS_RAG_APPROVE,
+                    DOCUMENTS_RAG_REVOKE,
+                )
+            ]
 
             role = get_or_create(
                 db,
@@ -161,6 +235,68 @@ def main() -> None:
                     ),
                     "status": "ACTIVE",
                 },
+            )
+
+            governor_role = get_or_create(
+                db,
+                Role,
+                lookup=[
+                    Role.organization_id == organization.id,
+                    Role.code == GOVERNOR_ROLE_CODE,
+                ],
+                values={
+                    "organization_id": organization.id,
+                    "code": GOVERNOR_ROLE_CODE,
+                    "name": GOVERNOR_ROLE_NAME,
+                    "description": (
+                        "May approve and revoke MQT quality-document "
+                        "versions for RAG retrieval at an assigned facility."
+                    ),
+                    "status": "ACTIVE",
+                },
+            )
+
+            permission_by_code = {
+                permission.code: permission for permission in permissions
+            }
+            existing_viewer_governance_grant = db.scalar(
+                select(RolePermission.role_id).where(
+                    RolePermission.organization_id == organization.id,
+                    RolePermission.role_id == role.id,
+                    RolePermission.permission_id.in_(
+                        (
+                            permission_by_code[DOCUMENTS_RAG_APPROVE.code].id,
+                            permission_by_code[DOCUMENTS_RAG_REVOKE.code].id,
+                        )
+                    ),
+                )
+            )
+            if existing_viewer_governance_grant is not None:
+                raise RuntimeError(
+                    "QUALITY_VIEWER already has a governance permission. "
+                    "Refusing to silently retain or alter that grant."
+                )
+
+            existing_governor_assignment = db.scalar(
+                select(UserRoleAssignment.id).where(
+                    UserRoleAssignment.organization_id == organization.id,
+                    UserRoleAssignment.role_id == governor_role.id,
+                    UserRoleAssignment.status == "ACTIVE",
+                )
+            )
+            if existing_governor_assignment is not None:
+                raise RuntimeError(
+                    "QUALITY_DOCUMENT_GOVERNOR already has an active user "
+                    "assignment. Refusing to modify or silently preserve it."
+                )
+
+            viewer_permissions = (
+                permission_by_code[QUALITY_INSPECTIONS_READ.code],
+                permission_by_code[DOCUMENTS_RAG_RETRIEVE.code],
+            )
+            governor_permissions = (
+                permission_by_code[DOCUMENTS_RAG_APPROVE.code],
+                permission_by_code[DOCUMENTS_RAG_REVOKE.code],
             )
 
             identity_link = db.scalar(
@@ -237,19 +373,24 @@ def main() -> None:
                     "An inactive membership already exists. No changes were committed."
                 )
 
-            role_permission = db.get(
-                RolePermission,
-                (role.id, permission.id),
-            )
-
-            if role_permission is None:
-                db.add(
-                    RolePermission(
-                        organization_id=organization.id,
-                        role_id=role.id,
-                        permission_id=permission.id,
+            for target_role, role_permissions in (
+                (role, viewer_permissions),
+                (governor_role, governor_permissions),
+            ):
+                for permission in role_permissions:
+                    role_permission = db.get(
+                        RolePermission,
+                        (target_role.id, permission.id),
                     )
-                )
+
+                    if role_permission is None:
+                        db.add(
+                            RolePermission(
+                                organization_id=organization.id,
+                                role_id=target_role.id,
+                                permission_id=permission.id,
+                            )
+                        )
 
             assignment = db.scalar(
                 select(UserRoleAssignment).where(
@@ -294,11 +435,17 @@ def main() -> None:
         print("Facility:     MIAMI")
         print("Role:         QUALITY_VIEWER")
         print("Permission:   quality.inspections.read")
+        print("Permission:   documents.rag.retrieve")
+        print("Governance role: QUALITY_DOCUMENT_GOVERNOR (not assigned)")
+        print("Permission:   documents.rag.approve")
+        print("Permission:   documents.rag.revoke")
         print("Scope:        MIAMI facility only")
         print("No sample or production data was created.")
 
     finally:
         db.close()
+        if owns_engine:
+            db_engine.dispose()
 
 
 if __name__ == "__main__":

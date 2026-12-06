@@ -12,10 +12,10 @@ The project is developed as a human-led, AI-assisted engineering effort. Busines
 |---|---|
 | Architecture | Modular monolith |
 | Backend | Python 3.12, FastAPI, SQLAlchemy, Alembic |
-| Data | PostgreSQL |
+| Data | PostgreSQL with pgvector for governed MQT document retrieval |
 | Frontend | React, TypeScript, Vite |
 | Identity | Microsoft Entra ID using backend-managed OIDC sessions |
-| AI | Provider-neutral AI gateway with Gemini adapter; RAG and agent workflows are being developed |
+| AI | Provider-neutral AI gateway with Gemini adapter; governed MQT RAG and standalone Quality Assistant implemented for Stage 9 |
 | Local environment | Docker Compose |
 | Cloud direction | Microsoft Azure |
 
@@ -28,6 +28,15 @@ The project is developed as a human-led, AI-assisted engineering effort. Busines
 | 3 | Material and Batch Genealogy Investigation | Quality / Production | Planned |
 | 4 | Customer Payment Reconciliation | Finance | Planned |
 | 5 | Document Processing and Approval | Operations / Finance | Planned |
+| 6 | Internal Quality Document Generation and Governance | Quality | Proposed — parked Release 1/Stage 9 requirements consolidated here; requires further discussion |
+
+## Release 6 — Internal Quality Document Generation and Governance (Proposed)
+
+Release 6 is the consolidated destination for **all parked document-related requirements** deferred from Release 1 / Stage 9. It remains a requirements backlog only; it is not approved for implementation, schema changes, database mutations, or delivery commitments.
+
+See [Release 6 requirements and deferred backlog](docs/developer/releases/release-6-internal-quality-document-generation-governance/README.md).
+
+**Scope boundary:** Release 1 / Stage 9 retains the implemented customer-specification framework, governed MQT RAG foundation, standalone assistant, and read-only operational sample/batch evidence. Future source-document onboarding, customer specification content validation, COA lifecycle/retrieval, and internal quality-document generation/governance are consolidated under Release 6.
 
 ## Release 1 — Manufacturing Quality Disposition
 
@@ -43,13 +52,14 @@ The first application focuses on helping manufacturing quality teams investigate
 - Sample Number investigation API with explicit evidence gaps.
 - Read-only React Sample Investigation experience with backend-managed session integration.
 - Provider-neutral AI gateway foundation with a Gemini adapter.
+- Stage 9 MQT quality-document RAG foundation, embedding lifecycle, governed retrieval, sample-scoped Quality Assistant orchestration, grounded-answer validation, and citation provenance are present across the active stacked Stage 9–13 pull requests.
 
-### Remaining Release 1 work
+### Remaining Release 1 acceptance and product work
 
-- Connect the Quality Team Assistant to authorized investigation tools.
-- Implement document ingestion and quality-document RAG.
-- Complete evidence-grounded AI investigation and evaluation.
-- Complete operational observability, deployment, and an end-to-end demonstration.
+- Complete Release 1 product-level deployment, operational observability, and end-to-end demonstration.
+- Authenticated browser acceptance for the Stage 9 workspace is deferred by project-owner decision until the local Entra/Ubuntu Chromium session issue resolves; this is a non-blocking validation deferral, not an open Stage 9 implementation requirement.
+
+The standalone **MQT Quality Assistant** workspace and customer-specification framework are implemented on the Stage 9 branch. Customer master/fallback records exist only as synthetic test data; no customer-specific limits or source documents have been loaded. The batch-to-document association schema is present. All future customer-source onboarding, specification-content validation, and COA lifecycle/retrieval requirements are now tracked under Release 6.
 
 AI is intended to assist investigation and recommend actions. Deterministic application rules and authorized human approval govern consequential actions; an AI model does not independently approve a disposition or release a quality hold.
 
@@ -62,8 +72,10 @@ AI is intended to assist investigation and recommend actions. Deterministic appl
 - [Local development environment setup](docs/developer/development/local-environment-setup.md)
 - [Frontend and Microsoft Entra setup](docs/developer/development/frontend-setup.md)
 - [Human–AI collaboration and engineering workflow](docs/developer/collaboration/human-ai-engineering-workflow.md)
+- [Stage 9 implementation and validation guide](docs/developer/releases/release-1-quality-disposition/stage-9-implementation-and-validation.md)
+- [Customer specifications and standalone MQT Quality Assistant requirements](docs/developer/releases/release-1-quality-disposition/stage-9-customer-specs-and-assistant-workspace.md)
 
-The developer documentation is part of this public repository and describes the design, implementation, local setup, and engineering workflow. Examples use synthetic development data. Never place credentials, tokens, private keys, production records, or confidential employer/customer material in the repository.
+The developer documentation is part of this public repository and describes the design, implementation, local setup, and engineering workflow. Examples use synthetic development data. Named chocolate companies in the customer demo are synthetic reference identities only; they do not imply actual commercial relationships or represent real customer specifications. Never place credentials, tokens, private keys, production records, or confidential employer/customer material in the repository.
 
 ## Human–AI collaboration
 
@@ -83,16 +95,16 @@ Start with the [local environment setup guide](docs/developer/development/local-
 
 ## Automated testing
 
-The backend test suite includes unit and PostgreSQL integration tests. In the latest local verification, **531 tests passed**: 522 in the regular suite and 9 PostgreSQL integration tests. The integration tests are opt-in and require a dedicated test database.
+The Stage 9 branch has recorded these local verification snapshots during development: backend suite **712 passed, 26 skipped**; PostgreSQL integration tests **17 passed**; frontend tests **36 passed**; frontend lint and production build passed. These recorded executions should not be treated as a substitute for checking the exact current PR head.
 
-Run the regular suite and the PostgreSQL integration tests separately:
+GitHub Actions run [#153](https://github.com/sasi223gmail/enterprise-flow-ai-portfolio/actions/runs/47691429009) on the current Stage 9 PR head completed successfully: backend, frontend, and Playwright jobs all passed. The Playwright CI job validates discovery of the authenticated suite and runs the three customer-workspace smoke tests; it does **not** run the full authenticated browser suite or validate the operator's live Entra session. The local full authenticated suite is deferred because Ubuntu Playwright Chromium is not completing Entra authentication. When authentication setup failed, the application test cases did not run; they are not recorded as test failures.
+
+The PostgreSQL integration tests are opt-in and require a dedicated test database. Run the regular suite and PostgreSQL integration tests separately:
 
 ```bash
-pytest -q
-EF_RUN_POSTGRES_INTEGRATION=1 pytest -q backend/tests/integration/
+uv run pytest -q
+EF_RUN_POSTGRES_INTEGRATION=1 uv run pytest -q tests/integration/
 ```
-
-The reported test count reflects this verification run and may change as coverage evolves.
 
 ## Engineering principles
 
@@ -106,7 +118,7 @@ The reported test count reflects this verification run and may change as coverag
 
 ## Project status
 
-This is an actively developed portfolio project, not a claim of a fully deployed production service. Release 1 is in development; the AI assistant/RAG integration, complete end-to-end demonstration, deployment, and operational readiness work remain outstanding.
+This is an actively developed portfolio project, not a claim of a fully deployed production service. Release 1 remains in development. Stage 9 implementation and its agreed automated validation scope are complete on the open draft pull-request stack; the recorded backend, PostgreSQL integration, frontend, and customer-workspace smoke validations passed. Full authenticated browser acceptance is explicitly deferred by project-owner decision and is non-blocking for progression to Stage 10. All parked document-lifecycle, customer-source onboarding/content validation, COA lifecycle/retrieval, and internal quality-document generation/governance requirements are consolidated under proposed Release 6.
 
 ## Contact
 

@@ -183,11 +183,20 @@ Verification after commit `4234e30`:
 - Backend: **504 passed, 9 skipped**.
 - Backend Ruff: passed.
 
-## Remaining Release 1 work
+## Stage 9 completion and Release 6 handoff
 
-- Connect the Quality Team Assistant to authorized quality investigation tools and add AI/RAG investigation grounded in quality and document evidence.
-- Connect the Quality Team Assistant to the authorized Sample Investigation API through typed tools.
-- Complete deployment, observability, and end-to-end demonstration.
+**Stage 9 implementation status: Complete for the agreed scope.** The delivered scope includes the standalone MQT Quality Assistant, customer-specification governance framework and resolver, governed MQT RAG controls, and read-only sample/batch operational evidence. The typed batch-to-document association schema is a foundation only; Stage 9 does not claim a complete COA document lifecycle or positive COA retrieval.
+
+All deferred document-lifecycle requirements—including internal document source registration, source-system/document generation integration, complete version and revision lifecycle, extraction and processing, versioned chunk/embedding lifecycle integration, human approval and revocation, approved-content retrieval lifecycle, audit history/governance workspace, customer source-document onboarding/content validation, and COA registration/ingestion/approval/retrieval—are consolidated under [Release 6](../release-6-internal-quality-document-generation-governance/README.md). Release 6 remains proposed and requires further discussion and explicit implementation approval.
+
+The recorded backend, PostgreSQL integration, frontend, and customer-workspace smoke validations passed. Full authenticated browser acceptance is explicitly deferred by project-owner decision until the local Entra/Ubuntu Chromium session issue resolves. This is a non-blocking validation deferral and does not represent pending Stage 9 implementation work.
+
+## Remaining Release 1 delivery work
+
+- Complete broader live operator acceptance and evidence review.
+- Complete deployment, operational observability, and end-to-end demonstration.
+
+These are Release 1 product validation and delivery activities. They do not reopen the completed Stage 9 implementation scope and are separate from the proposed Release 6 document-lifecycle workstream.
 
 ## Demonstration
 

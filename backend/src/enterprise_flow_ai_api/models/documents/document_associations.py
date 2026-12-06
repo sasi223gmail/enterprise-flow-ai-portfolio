@@ -233,3 +233,24 @@ class DocumentApprovalRequest(_DocumentAssociationMixin, Base):
         Uuid(as_uuid=True),
         nullable=False,
     )
+
+
+
+class DocumentProductionBatch(_DocumentAssociationMixin, Base):
+    """Associates an exact document version with a production batch.
+
+    COAs use purpose='COA'. Other batch quality documents may use their own
+    explicit purpose; retrieval still requires an approved embedded chunk set.
+    """
+
+    __tablename__ = "document_production_batches"
+    __table_args__ = _document_association_table_args(
+        table_name="document_production_batches",
+        target_column="production_batch_reference_id",
+        target_table="mqt.production_batch_references",
+    )
+
+    production_batch_reference_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        nullable=False,
+    )

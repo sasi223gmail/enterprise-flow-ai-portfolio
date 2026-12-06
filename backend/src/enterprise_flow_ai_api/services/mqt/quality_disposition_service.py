@@ -7,6 +7,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
 from enterprise_flow_ai_api.models.audit.audit_event import AuditEvent
 from enterprise_flow_ai_api.models.identity.organization_membership import (
     OrganizationMembership,
@@ -40,8 +43,6 @@ from enterprise_flow_ai_api.models.workflow.approval_policy_version import (
     ApprovalPolicyVersion,
 )
 from enterprise_flow_ai_api.models.workflow.approval_request import ApprovalRequest
-from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
 
 APPROVAL_POLICY_CODE = "QUALITY_DISPOSITION"
 

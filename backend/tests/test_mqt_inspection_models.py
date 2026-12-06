@@ -1,12 +1,13 @@
 """Structural tests for MQT inspection foundation models."""
 
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
+
 from enterprise_flow_ai_api.models.mqt import (
     InspectionMeasurement,
     InspectionPlanReference,
     QualityInspection,
 )
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
-from sqlalchemy.dialects.postgresql import JSONB
 
 INSPECTION_MODELS = (
     InspectionPlanReference,

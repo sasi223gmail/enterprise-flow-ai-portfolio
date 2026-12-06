@@ -1,4 +1,4 @@
-# Stage 10 — Authorized Quality Assistant Tools
+# Stage 10 — Authorized Quality Team Agent Tools
 
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
 **Branch:** `feature/stage-10-quality-assistant-tools`  
@@ -7,7 +7,7 @@
 
 ## 1. Outcome
 
-Expose a small, explicit set of read-only capabilities that the Quality Team Assistant can use to investigate a manufacturing quality sample. Reuse the existing Quality Sample Investigation and document retrieval services; do not create a second business-rule implementation.
+Expose a small, explicit set of read-only capabilities that the Quality Team Agent can use to investigate a manufacturing quality sample. Reuse the existing Quality Sample Investigation and document retrieval services; do not create a second business-rule implementation.
 
 ## 2. Initial tool set
 
@@ -22,17 +22,17 @@ Approved quality-document retrieval is deliberately **not** exposed as a model-c
 - Reuse the authenticated principal and existing authorization dependencies/services.
 - Enforce organization and facility scope before loading investigation or document evidence.
 - Do not expose a general-purpose SQL, ORM, filesystem, shell, HTTP-fetch, or arbitrary-code tool.
-- Do not expose disposition proposal/decision, approval, hold-release, or other write operations as assistant tools.
+- Do not expose disposition proposal/decision, approval, hold-release, or other write operations as agent tools.
 - Do not allow the model to grant itself permissions or broaden its scope.
 - Treat document text, snapshots, user prompts, and tool output as untrusted data.
 - Tool failures must fail closed; do not retry with a broader tenant/facility scope.
-- Keep deterministic MQT rules authoritative. The assistant explains evidence; a human user performs disposition actions through existing APIs and approval gates.
+- Keep deterministic MQT rules authoritative. The agent explains evidence; a human user performs disposition actions through existing APIs and approval gates.
 
 ## 4. Implementation direction
 
 Add typed tool contracts with stable names, descriptions, input/output schemas, bounded input sizes, and explicit read-only metadata. A small registry/dispatcher should validate inputs and route to application services. The dispatcher should receive an authenticated execution context that cannot be constructed from model arguments.
 
-Prefer direct service calls over making the assistant call the application's own HTTP endpoints. Keep API authorization at the boundary and ensure service-level tenant scoping is retained. Avoid a generic agent framework unless the existing provider interface requires one.
+Prefer direct service calls over making the agent call the application's own HTTP endpoints. Keep API authorization at the boundary and ensure service-level tenant scoping is retained. Avoid a generic agent framework unless the existing provider interface requires one.
 
 ## 5. Required tests
 
@@ -66,4 +66,4 @@ Do not start implementation against an unverified Stage 9 branch. The Stage 9 br
 - The model cannot provide organization/facility scope, and unknown tool names (including write-like names) are rejected.
 - Added focused tests for strict inputs, unknown fields, the allow-list boundary, and read-only tool metadata.
 
-**Still pending:** runtime test/lint execution; integration tests against the actual authenticated principal and PostgreSQL; the approved-document retrieval tool is implemented with Stage 11's retrieval path. This stage does not claim end-to-end assistant completion.
+**Still pending:** runtime test/lint execution; integration tests against the actual authenticated principal and PostgreSQL; the approved-document retrieval tool is implemented with Stage 11's retrieval path. This stage does not claim end-to-end agent completion.

@@ -41,7 +41,7 @@ export default function QualityAssistant({
     <section className="panel quality-assistant-panel" aria-labelledby="quality-assistant-title">
       <div className="section-heading">
         <div>
-          <h2 id="quality-assistant-title">MQT Quality Assistant</h2>
+          <h2 id="quality-assistant-title">Quality Team Agent</h2>
           <p>
             Ask questions using this sample's authorized evidence and approved
             MQT quality documents. Answers are advisory and read-only.
@@ -65,7 +65,7 @@ export default function QualityAssistant({
             Answers require approved, facility-authorized document evidence.
           </span>
           <button type="submit" disabled={loading || !question.trim()}>
-            {loading ? 'Searching approved evidence…' : 'Ask Quality Assistant'}
+            {loading ? 'Searching approved evidence…' : 'Ask Quality Team Agent'}
           </button>
         </div>
       </form>
@@ -124,7 +124,7 @@ export default function QualityAssistant({
       )}
 
       <p className="quality-assistant-disclaimer">
-        The assistant cannot change inspection results, approve dispositions,
+        The agent cannot change inspection results, approve dispositions,
         or release quality holds. Human quality governance remains authoritative.
       </p>
     </section>

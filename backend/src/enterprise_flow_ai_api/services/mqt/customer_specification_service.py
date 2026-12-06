@@ -6,9 +6,16 @@ from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from enterprise_flow_ai_api.models.documents.document import Document
+from enterprise_flow_ai_api.models.documents.document_extraction import DocumentExtraction
+from enterprise_flow_ai_api.models.documents.document_rag import (
+    DocumentChunkSet,
+    DocumentRetrievalDecision,
+)
+from enterprise_flow_ai_api.models.documents.document_version import DocumentVersion
 from enterprise_flow_ai_api.models.mqt.customer_quality_specification import (
     Customer,
     CustomerQualitySpecification,
@@ -39,6 +46,79 @@ class ResolvedCustomerSpecification:
     fallback_required: bool
 
 
+def _currently_approved_source_exists():
+    """Build a correlated eligibility predicate for the exact governed source.
+
+    A customer-specification mapping is usable only while its exact source
+    chunk set remains embedded, belongs to the active latest available
+    document version, has a successful extraction, and its latest append-only
+    retrieval decision is APPROVED. Revoking the source therefore removes the
+    mapping from resolution without mutating historical specification data.
+    """
+    latest_decision_sequence = (
+        select(func.max(DocumentRetrievalDecision.decision_sequence))
+        .where(
+            DocumentRetrievalDecision.organization_id
+            == DocumentChunkSet.organization_id,
+            DocumentRetrievalDecision.chunk_set_id == DocumentChunkSet.id,
+        )
+        .correlate(DocumentChunkSet)
+        .scalar_subquery()
+    )
+    latest_available_version = (
+        select(func.max(DocumentVersion.version_number))
+        .where(
+            DocumentVersion.organization_id == DocumentChunkSet.organization_id,
+            DocumentVersion.document_id == DocumentChunkSet.document_id,
+            DocumentVersion.status == "AVAILABLE",
+        )
+        .correlate(DocumentChunkSet)
+        .scalar_subquery()
+    )
+    return (
+        select(DocumentChunkSet.id)
+        .join(
+            Document,
+            (Document.organization_id == DocumentChunkSet.organization_id)
+            & (Document.id == DocumentChunkSet.document_id),
+        )
+        .join(
+            DocumentVersion,
+            (DocumentVersion.organization_id == DocumentChunkSet.organization_id)
+            & (DocumentVersion.document_id == DocumentChunkSet.document_id)
+            & (DocumentVersion.id == DocumentChunkSet.document_version_id),
+        )
+        .join(
+            DocumentExtraction,
+            (DocumentExtraction.organization_id == DocumentChunkSet.organization_id)
+            & (DocumentExtraction.document_id == DocumentChunkSet.document_id)
+            & (DocumentExtraction.document_version_id == DocumentChunkSet.document_version_id)
+            & (DocumentExtraction.id == DocumentChunkSet.extraction_id),
+        )
+        .join(
+            DocumentRetrievalDecision,
+            (DocumentRetrievalDecision.organization_id == DocumentChunkSet.organization_id)
+            & (DocumentRetrievalDecision.chunk_set_id == DocumentChunkSet.id)
+            & (DocumentRetrievalDecision.decision_sequence == latest_decision_sequence)
+            & (DocumentRetrievalDecision.decision_type == "APPROVED"),
+        )
+        .where(
+            DocumentChunkSet.organization_id == CustomerQualitySpecification.organization_id,
+            DocumentChunkSet.id == CustomerQualitySpecification.source_chunk_set_id,
+            DocumentChunkSet.document_id == CustomerQualitySpecification.source_document_id,
+            DocumentChunkSet.scope_code == "MQT_QUALITY",
+            DocumentChunkSet.status == "CHUNKED",
+            DocumentChunkSet.embedding_status == "EMBEDDED",
+            Document.status == "ACTIVE",
+            DocumentVersion.status == "AVAILABLE",
+            DocumentVersion.version_number == latest_available_version,
+            DocumentVersion.version_number == CustomerQualitySpecification.source_document_version,
+            DocumentExtraction.status == "SUCCEEDED",
+        )
+        .exists()
+    )
+
+
 def resolve_customer_specification(
     db: Session,
     *,
@@ -51,7 +131,8 @@ def resolve_customer_specification(
 
     Product-specific customer specifications override that customer's global
     specification for that product. Northstar product/global specifications
-    are fallback levels only when no customer-specific level applies.
+    are fallback levels only when no eligible customer-specific level applies.
+    A mapping whose governed source is revoked or no longer current is ineligible.
     """
     customer = db.scalar(select(Customer).where(
         Customer.organization_id == organization_id,
@@ -86,6 +167,7 @@ def resolve_customer_specification(
             CustomerQualitySpecification.status == "APPROVED",
             CustomerQualitySpecification.effective_from <= effective_on,
             (CustomerQualitySpecification.effective_to.is_(None) | (CustomerQualitySpecification.effective_to >= effective_on)),
+            _currently_approved_source_exists(),
         ).order_by(CustomerQualitySpecification.effective_from.desc(), CustomerQualitySpecification.revision.desc())
         matches = db.scalars(statement).all()
         if len(matches) > 1:

@@ -397,6 +397,40 @@ def test_operational_database_evidence_can_answer_without_document_chunks(monkey
     assert "MOISTURE" in prompt
 
 
+def test_specification_question_abstains_without_approved_document_chunks_even_with_operational_evidence(monkeypatch):
+    monkeypatch.setattr(
+        rag,
+        "retrieve_approved_document_chunks",
+        MagicMock(return_value=[]),
+    )
+    embedding_gateway = _embedding_gateway()
+    ai_gateway = MagicMock()
+    ai_gateway.generate = AsyncMock()
+
+    result = asyncio.run(
+        rag.answer_quality_question(
+            MagicMock(),
+            organization_id=uuid4(),
+            membership_id=uuid4(),
+            facility_id=uuid4(),
+            question="What is the approved maximum moisture limit for this product?",
+            embedding_gateway=embedding_gateway,
+            ai_gateway=ai_gateway,
+            quality_evidence={
+                "sample": {
+                    "sample_number": "SMP-BAT-2026-000242-001",
+                    "inspection_plan_snapshot": {"moisture_limit": "2.5%"},
+                }
+            },
+        )
+    )
+
+    assert result.status == "INSUFFICIENT_EVIDENCE"
+    assert result.citations == ()
+    assert "cannot establish an approved product specification" in result.answer
+    ai_gateway.generate.assert_not_awaited()
+
+
 def test_quality_question_passes_batch_coa_chunk_sets_to_retrieval(monkeypatch):
     selected_coa = uuid4()
     retrieve = MagicMock(return_value=[])

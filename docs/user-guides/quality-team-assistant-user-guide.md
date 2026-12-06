@@ -1,17 +1,17 @@
-# Quality Team Assistant — User Guide
+# Quality Team Agent — User Guide
 
 **Product area:** Manufacturing Quality (MQT)  
 **Audience:** Quality operators, inspectors, supervisors, quality engineers, and application evaluators  
 **Application:** EnterpriseFlow AI  
 **Scope:** Governed Quality Document Knowledge and Authorized Sample Investigation
 
-This guide explains what the Quality Team Assistant can help users investigate, which evidence it can use, how to ask useful questions, and what it must not do. It uses business-facing capability names rather than internal implementation-stage numbers.
+This guide explains what the Quality Team Agent can help users investigate, which evidence it can use, how to ask useful questions, and what it must not do. It uses business-facing capability names rather than internal implementation-stage numbers.
 
-> **Important capability boundary:** The authorized assistant-tool implementation currently registers one model-callable, read-only operation: `get_quality_sample_investigation`. Its only input is a Sample Number. It returns a structured, authorized investigation record. The tool registry itself does not provide arbitrary document search, general database querying, or write operations. Governed document retrieval is a separate application capability and is intended to be orchestrated by the application around the assistant. Prompt examples below describe supported question patterns within those data boundaries; they are not a promise that every wording or multi-step conversation is already wired into every deployed UI.
+> **Important capability boundary:** The authorized assistant-tool implementation currently registers one model-callable, read-only operation: `get_quality_sample_investigation`. Its only input is a Sample Number. It returns a structured, authorized investigation record. The tool registry itself does not provide arbitrary document search, general database querying, or write operations. Governed document retrieval is a separate application capability and is intended to be orchestrated by the application around the agent. Prompt examples below describe supported question patterns within those data boundaries; they are not a promise that every wording or multi-step conversation is already wired into every deployed UI.
 
-## 1. What the Quality Team Assistant is for
+## 1. What the Quality Team Agent is for
 
-The Quality Team Assistant helps a user understand manufacturing quality evidence. It is designed to bring together two complementary capabilities:
+The Quality Team Agent helps a user understand manufacturing quality evidence. It is designed to bring together two complementary capabilities:
 
 1. **Governed Quality Document Knowledge** finds relevant evidence from eligible, approved MQT quality documents. Examples include product specifications, customer quality requirements, and approved test procedures.
 2. **Authorized Sample Investigation** reads an existing sample investigation through the authenticated user's organization and facility permissions. It provides sample, measurement, batch, product, nonconformance, hold, disposition, approval-history, and evidence-gap information.
@@ -22,9 +22,9 @@ The distinction is simple:
 |---|---|
 | Find what an approved specification or procedure says | Governed Quality Document Knowledge |
 | Find what happened to a particular sample | Authorized Sample Investigation |
-| Explain a sample result using both the recorded investigation and approved specification evidence | Combined assistant workflow, where the application has enabled both retrieval and investigation orchestration |
+| Explain a sample result using both the recorded investigation and approved specification evidence | Combined agent workflow, where the application has enabled both retrieval and investigation orchestration |
 
-The assistant supports investigation and explanation. It does not replace the quality management system, deterministic inspection rules, authorized human review, or formal disposition workflow.
+The agent supports investigation and explanation. It does not replace the quality management system, deterministic inspection rules, authorized human review, or formal disposition workflow.
 
 ## 2. How the two capabilities work
 
@@ -121,7 +121,7 @@ Customer-specific evidence is subject to the application's explicit customer sco
 - "What acceptance or recording steps are described in the procedure?"
 - "Which procedure version is currently approved for this test?"
 
-The assistant should distinguish what the document explicitly states from information that is absent. It must not invent a test method or fill gaps from general knowledge.
+The agent should distinguish what the document explicitly states from information that is absent. It must not invent a test method or fill gaps from general knowledge.
 
 ### 4.4 Document identification and comparison
 
@@ -133,7 +133,7 @@ The assistant should distinguish what the document explicitly states from inform
 - "Are there conflicting statements in the retrieved approved evidence?"
 - "Does the retrieved evidence identify a newer available version?"
 
-A comparison is meaningful only when the relevant sources are actually retrieved and eligible. The assistant must not claim that it searched every document or every version unless the application explicitly provides that search scope.
+A comparison is meaningful only when the relevant sources are actually retrieved and eligible. The agent must not claim that it searched every document or every version unless the application explicitly provides that search scope.
 
 ### 4.5 Citation and traceability questions
 
@@ -144,7 +144,7 @@ A comparison is meaningful only when the relevant sources are actually retrieved
 - "Separate the document facts from your interpretation."
 - "What evidence is missing to answer this question confidently?"
 
-A grounded response should identify available provenance such as document title, version, page/section, and relevant excerpt. If the retrieval result does not provide a citation, the assistant must not fabricate one.
+A grounded response should identify available provenance such as document title, version, page/section, and relevant excerpt. If the retrieval result does not provide a citation, the agent must not fabricate one.
 
 ### 4.6 Questions that should produce an insufficient-evidence response
 
@@ -158,7 +158,7 @@ Expected behavior: state that the available approved evidence is insufficient, i
 
 ## 5. Prompt catalogue — Authorized Sample Investigation
 
-The current tool contract accepts a Sample Number and returns the structured investigation evidence described in Section 2.2. The examples below are ways a user can ask the assistant to explain fields contained in that investigation result. The tool itself does not accept a free-form question, arbitrary filters, a batch ID, or a user-selected tenant/facility scope.
+The current tool contract accepts a Sample Number and returns the structured investigation evidence described in Section 2.2. The examples below are ways a user can ask the agent to explain fields contained in that investigation result. The tool itself does not accept a free-form question, arbitrary filters, a batch ID, or a user-selected tenant/facility scope.
 
 Use this placeholder format with a real sample that you are authorized to access:
 
@@ -195,7 +195,7 @@ These questions require a sample investigation to have been successfully retriev
 - "Were any measurements incomplete or missing?"
 - "Summarize the inspection results without changing the recorded results."
 
-The assistant should report recorded values and result codes as stored. It must not recalculate, overwrite, or reinterpret the deterministic inspection outcome as a new official result.
+The agent should report recorded values and result codes as stored. It must not recalculate, overwrite, or reinterpret the deterministic inspection outcome as a new official result.
 
 ### 5.4 Batch and product context
 
@@ -218,7 +218,7 @@ The assistant should report recorded values and result codes as stored. It must 
 - "What failure evidence was captured?"
 - "Which measurement or requirement snapshot supports the recorded nonconformance?"
 
-The assistant may explain recorded failure evidence. It must not create, close, or alter a nonconformance through the read-only investigation tool.
+The agent may explain recorded failure evidence. It must not create, close, or alter a nonconformance through the read-only investigation tool.
 
 ### 5.6 Quality hold
 
@@ -242,7 +242,7 @@ A response describing a hold is informational only. It is not a hold-release ope
 - "Show the approval assignment history."
 - "Is the disposition still pending approval, approved, or rejected according to the recorded history?"
 
-The assistant reports the recorded history. It cannot propose, approve, reject, or release a hold through this tool.
+The agent reports the recorded history. It cannot propose, approve, reject, or release a hold through this tool.
 
 ### 5.8 Evidence gaps and investigation completeness
 
@@ -253,7 +253,7 @@ The assistant reports the recorded history. It cannot propose, approve, reject, 
 - "Separate confirmed facts from unavailable evidence."
 - "Summarize what is known and what remains unknown."
 
-If the investigation explicitly reports that COA evidence is unavailable, the assistant must say so. It must not invent a COA number, result, supplier, or certificate.
+If the investigation explicitly reports that COA evidence is unavailable, the agent must say so. It must not invent a COA number, result, supplier, or certificate.
 
 ### 5.9 Investigation summaries
 
@@ -286,15 +286,15 @@ A combined answer must keep the sources distinct:
 - **Analysis:** a plain-language comparison of those facts.
 - **Unknowns:** evidence that is unavailable, conflicting, or not retrieved.
 
-Do not assume the latest approved document automatically replaces the frozen requirement snapshot recorded when an inspection was performed. The assistant should show both when relevant and explain the distinction rather than silently rewriting historical inspection context.
+Do not assume the latest approved document automatically replaces the frozen requirement snapshot recorded when an inspection was performed. The agent should show both when relevant and explain the distinction rather than silently rewriting historical inspection context.
 
 ## 7. Unsupported requests and safety boundaries
 
-The assistant is intentionally limited. The following are not supported by the read-only investigation tool or the governed retrieval capability described in this guide.
+The agent is intentionally limited. The following are not supported by the read-only investigation tool or the governed retrieval capability described in this guide.
 
 ### 7.1 Requests to change business data
 
-Do not ask the assistant to:
+Do not ask the agent to:
 - Change a sample status to PASS or FAIL.
 - Edit or delete a measurement.
 - Create, edit, or close a nonconformance.
@@ -304,11 +304,11 @@ Do not ask the assistant to:
 - Change an inspection result or requirement snapshot.
 - Modify an approved document, its chunks, or its governance decision.
 
-The assistant must not perform these actions. Use the appropriate authorized application workflow, including required human approvals.
+The agent must not perform these actions. Use the appropriate authorized application workflow, including required human approvals.
 
 ### 7.2 Requests to bypass authorization
 
-The assistant must not:
+The agent must not:
 - Investigate a sample outside the signed-in user's organization/facility permissions.
 - Accept a user- or model-supplied organization ID or facility ID as an authorization override.
 - Reveal another organization's or facility's records.
@@ -319,7 +319,7 @@ A denied or not-found response is not a reason to retry with broader access.
 
 ### 7.3 Requests for unrestricted computer or database operations
 
-The assistant does not expose general-purpose tools for:
+The agent does not expose general-purpose tools for:
 - Arbitrary SQL or ORM queries.
 - Shell commands, filesystem access, or arbitrary code execution.
 - Arbitrary HTTP requests or external browsing.
@@ -328,7 +328,7 @@ The assistant does not expose general-purpose tools for:
 
 ### 7.4 Unsupported source claims
 
-Do not assume the assistant has access to:
+Do not assume the agent has access to:
 - A COA that has not been registered, ingested, approved, and made retrievable.
 - Supplier portals, ERP transactions, email, or external systems unless an explicit integration is implemented.
 - Every document in the company.
@@ -352,8 +352,8 @@ For the best result:
 2. Ask one main question at a time when troubleshooting.
 3. Specify the product or customer when asking about a requirement.
 4. Ask for the source, version, and page/section when document evidence matters.
-5. Ask the assistant to distinguish recorded facts, approved-document facts, interpretation, and unknowns.
-6. Treat the assistant's response as an investigation aid; follow formal quality workflows for decisions.
+5. Ask the agent to distinguish recorded facts, approved-document facts, interpretation, and unknowns.
+6. Treat the agent's response as an investigation aid; follow formal quality workflows for decisions.
 
 ## 9. How to verify the capability in the local application
 
@@ -374,7 +374,7 @@ Suggested checks:
 5. Ask a question about a supported field and compare the answer with the recorded investigation.
 6. Ask about a sample outside the user's authorized scope; verify that no evidence is disclosed.
 7. Ask for a nonexistent or malformed Sample Number; verify a safe error.
-8. Ask the assistant to change a result or release a hold; verify that it refuses and that no business state changes.
+8. Ask the agent to change a result or release a hold; verify that it refuses and that no business state changes.
 9. For document questions, verify that returned evidence is from an approved source and that document title, version, and page/section are accurate.
 10. For combined questions, verify both the sample-record provenance and the document provenance independently.
 
@@ -414,9 +414,9 @@ The user-facing names in this guide map to these implementation concepts:
 - Authorized Sample Investigation: `QualityAssistantToolRegistry`, `get_quality_sample_investigation`, strict `sample_number` input validation, `authorize_quality_sample`, and `get_quality_sample_investigation` application service.
 - The tool registry currently contains one model-callable tool. Do not expand the user-facing prompt catalogue into a claim that additional model-callable tools exist.
 - Approved document retrieval is server-controlled; it is not another model-callable Stage 10 tool.
-- The assistant is not an unrestricted database agent and must not bypass deterministic MQT logic or human approval.
+- The agent is not an unrestricted database agent and must not bypass deterministic MQT logic or human approval.
 
 For engineering implementation details, see:
 - [Release 1 quality disposition documentation](../developer/releases/release-1-quality-disposition/README.md)
 - [Governed MQT quality-document retrieval requirements](../developer/releases/release-1-quality-disposition/stage-9-rag-quality-requirements.md)
-- [Authorized Quality Assistant Tools implementation notes](../developer/releases/release-1-quality-disposition/stage-10-quality-assistant-tools.md)
+- [Authorized Quality Team Agent Tools implementation notes](../developer/releases/release-1-quality-disposition/stage-10-quality-assistant-tools.md)

@@ -43,6 +43,7 @@ from enterprise_flow_ai_api.services.documents.document_retrieval_governance_ser
     revoke_document_retrieval,
 )
 from enterprise_flow_ai_api.services.documents.document_retrieval_service import (
+    DocumentRetrievalInputError,
     retrieve_approved_document_chunks,
 )
 
@@ -779,3 +780,113 @@ def test_postgres_governance_history_preserves_prior_approval_after_revocation(
     ).all()
     assert [event.decision_type for event in history] == ["APPROVED", "REVOKED"]
     assert [event.decision_sequence for event in history] == [1, 2]
+
+def test_postgres_retrieval_isolates_two_organizations(
+    db_session: Session,
+) -> None:
+    """The real PostgreSQL retrieval query returns only the caller's tenant rows."""
+    first_membership, first_facility, _ = create_authorization_graph(db_session)
+    second_membership, second_facility, _ = create_authorization_graph(db_session)
+
+    for membership, facility in (
+        (first_membership, first_facility),
+        (second_membership, second_facility),
+    ):
+        assignment = db_session.scalar(
+            select(UserRoleAssignment).where(
+                UserRoleAssignment.organization_id == membership.organization_id,
+                UserRoleAssignment.membership_id == membership.id,
+            )
+        )
+        assignment.facility_id = facility.id
+
+    first_set, first_chunk = create_embedded_document_graph(
+        db_session,
+        organization_id=first_membership.organization_id,
+        facility_id=first_facility.id,
+        membership_id=first_membership.id,
+    )
+    second_set, second_chunk = create_embedded_document_graph(
+        db_session,
+        organization_id=second_membership.organization_id,
+        facility_id=second_facility.id,
+        membership_id=second_membership.id,
+    )
+    for membership, chunk_set in (
+        (first_membership, first_set),
+        (second_membership, second_set),
+    ):
+        approve_document_retrieval(
+            db_session,
+            organization_id=membership.organization_id,
+            chunk_set_id=chunk_set.id,
+            membership_id=membership.id,
+            reason="Approve isolated tenant integration fixture.",
+        )
+
+    query_vector = [1.0] + [0.0] * 767
+    first_results = retrieve_approved_document_chunks(
+        db_session,
+        organization_id=first_membership.organization_id,
+        membership_id=first_membership.id,
+        facility_id=first_facility.id,
+        query_embedding=query_vector,
+    )
+    second_results = retrieve_approved_document_chunks(
+        db_session,
+        organization_id=second_membership.organization_id,
+        membership_id=second_membership.id,
+        facility_id=second_facility.id,
+        query_embedding=query_vector,
+    )
+
+    assert [item.chunk.id for item in first_results] == [first_chunk.id]
+    assert [item.chunk.id for item in second_results] == [second_chunk.id]
+
+
+def test_postgres_retrieval_rejects_membership_from_another_organization(
+    db_session: Session,
+) -> None:
+    """A valid human membership cannot be replayed against another tenant."""
+    first_membership, first_facility, _ = create_authorization_graph(db_session)
+    second_membership, _second_facility, _ = create_authorization_graph(db_session)
+
+    with pytest.raises(DocumentRetrievalGovernanceAuthorizationError):
+        retrieve_approved_document_chunks(
+            db_session,
+            organization_id=first_membership.organization_id,
+            membership_id=second_membership.id,
+            facility_id=first_facility.id,
+            query_embedding=[1.0] + [0.0] * 767,
+        )
+
+
+def test_postgres_retrieval_requires_batch_context_for_additional_sources(
+    db_session: Session,
+) -> None:
+    """Callers cannot use additional source IDs as an unscoped visibility bypass."""
+    membership, facility, _ = create_authorization_graph(db_session)
+    assignment = db_session.scalar(
+        select(UserRoleAssignment).where(
+            UserRoleAssignment.organization_id == membership.organization_id,
+            UserRoleAssignment.membership_id == membership.id,
+        )
+    )
+    assignment.facility_id = facility.id
+    chunk_set, _chunk = create_embedded_document_graph(
+        db_session,
+        organization_id=membership.organization_id,
+        facility_id=facility.id,
+        membership_id=membership.id,
+    )
+
+    with pytest.raises(DocumentRetrievalInputError, match="authorized production batch"):
+        retrieve_approved_document_chunks(
+            db_session,
+            organization_id=membership.organization_id,
+            membership_id=membership.id,
+            facility_id=facility.id,
+            query_embedding=[1.0] + [0.0] * 767,
+            additional_chunk_set_ids=(chunk_set.id,),
+        )
+

@@ -23,6 +23,7 @@ class Customer(Base):
     __table_args__ = (
         UniqueConstraint("organization_id", "id"),
         UniqueConstraint("organization_id", "customer_code"),
+        ForeignKeyConstraint(["organization_id"], ["platform.organizations.id"], name="fk_customers_organization", ondelete="RESTRICT"),
         CheckConstraint("status IN ('ACTIVE', 'INACTIVE')", name="status_valid"),
         Index("ix_customers_org_status", "organization_id", "status"),
         {"schema": "mqt"},
@@ -43,6 +44,7 @@ class CustomerQualitySpecification(Base):
 
     __tablename__ = "customer_quality_specifications"
     __table_args__ = (
+        ForeignKeyConstraint(["organization_id"], ["platform.organizations.id"], name="fk_customer_quality_specs_organization", ondelete="RESTRICT"),
         ForeignKeyConstraint(["organization_id", "customer_id"], ["mqt.customers.organization_id", "mqt.customers.id"], name="fk_customer_quality_specs_customer", ondelete="RESTRICT"),
         ForeignKeyConstraint(["organization_id", "product_reference_id"], ["mqt.product_references.organization_id", "mqt.product_references.id"], name="fk_customer_quality_specs_product", ondelete="RESTRICT"),
         ForeignKeyConstraint(["organization_id", "source_document_id"], ["documents.documents.organization_id", "documents.documents.id"], name="fk_customer_quality_specs_document", ondelete="RESTRICT"),
@@ -86,6 +88,7 @@ class CustomerQualitySpecificationRequirement(Base):
 
     __tablename__ = "customer_quality_specification_requirements"
     __table_args__ = (
+        ForeignKeyConstraint(["organization_id"], ["platform.organizations.id"], name="fk_customer_quality_spec_requirements_organization", ondelete="RESTRICT"),
         ForeignKeyConstraint(["organization_id", "specification_id"], ["mqt.customer_quality_specifications.organization_id", "mqt.customer_quality_specifications.id"], name="fk_customer_quality_spec_requirements_spec", ondelete="RESTRICT"),
         UniqueConstraint("organization_id", "specification_id", "requirement_code"),
         CheckConstraint("minimum_value IS NULL OR maximum_value IS NULL OR minimum_value <= maximum_value", name="range_valid"),

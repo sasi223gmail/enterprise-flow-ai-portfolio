@@ -149,3 +149,36 @@ def test_batch_context_is_facility_authorized_and_loads_coa_evidence(
     assert answer.await_args.kwargs["additional_chunk_set_ids"] == context.coa_chunk_set_ids
     assert response.json()["batch_number"] == "BAT-2026-000125"
     db.commit.assert_not_called()
+
+
+
+def test_customer_specification_not_found_is_404(client, monkeypatch):
+    monkeypatch.setattr(api, "require_permission", Mock())
+    monkeypatch.setattr(api, "_require_authorized_human", Mock())
+    monkeypatch.setattr(
+        api,
+        "resolve_customer_specification",
+        Mock(side_effect=api.CustomerSpecificationNotFoundError("Customer was not found.")),
+    )
+    response = client.post("/api/v1/quality/assistant", json={
+        "question": "What does this customer require?",
+        "customer_code": "MARS01",
+        "product_code": "NS-CHIPS",
+    })
+    assert response.status_code == 404
+
+
+def test_ambiguous_customer_specification_is_409(client, monkeypatch):
+    monkeypatch.setattr(api, "require_permission", Mock())
+    monkeypatch.setattr(api, "_require_authorized_human", Mock())
+    monkeypatch.setattr(
+        api,
+        "resolve_customer_specification",
+        Mock(side_effect=api.CustomerSpecificationAmbiguousError("Multiple specifications matched.")),
+    )
+    response = client.post("/api/v1/quality/assistant", json={
+        "question": "What does this customer require?",
+        "customer_code": "MARS01",
+        "product_code": "NS-CHIPS",
+    })
+    assert response.status_code == 409

@@ -267,18 +267,18 @@ async def ask_standalone_quality_assistant(
         db.rollback()
         code = 404 if isinstance(exc, QualityInspectionNotFoundError) else 409
         raise HTTPException(status_code=code, detail=str(exc)) from exc
-    except ValueError as exc:
-        db.rollback()
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except DocumentRetrievalGovernanceAuthorizationError as exc:
-        db.rollback()
-        raise HTTPException(status_code=403, detail=str(exc)) from exc
     except CustomerSpecificationNotFoundError as exc:
         db.rollback()
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except CustomerSpecificationAmbiguousError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except DocumentRetrievalGovernanceAuthorizationError as exc:
+        db.rollback()
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except AIError as exc:
         db.rollback()
         if isinstance(exc, AITimeoutError):

@@ -241,6 +241,14 @@ def retrieve_approved_document_chunks(
     """
     vector = _validate_query(query_embedding, limit)
 
+    _require_authorized_human(
+        db,
+        organization_id=organization_id,
+        membership_id=membership_id,
+        permission_code=DOCUMENTS_RAG_RETRIEVE.code,
+        facility_id=facility_id,
+    )
+
     if additional_chunk_set_ids:
         if authorized_batch_id is None:
             raise DocumentRetrievalInputError(
@@ -253,14 +261,6 @@ def retrieve_approved_document_chunks(
             batch_id=authorized_batch_id,
             chunk_set_ids=additional_chunk_set_ids,
         )
-
-    _require_authorized_human(
-        db,
-        organization_id=organization_id,
-        membership_id=membership_id,
-        permission_code=DOCUMENTS_RAG_RETRIEVE.code,
-        facility_id=facility_id,
-    )
 
     latest_sequence = (
         select(func.max(DocumentRetrievalDecision.decision_sequence))

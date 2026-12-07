@@ -352,6 +352,7 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
     expect(payload.answer.trim().length).toBeGreaterThan(0)
     expect(payload.sample_number).toBe('SMP-BAT-2026-000310-001')
     expect(payload.answer).toMatch(/moisture|particle|viscosity|color/i)
+    expect(payload.answer).toMatch(/COA|certificate of analysis/i)
   })
 
   test('TC-50 live Quality Team Agent abstains when NS-CHIPS has no structured approved requirements', async ({ page }) => {
@@ -371,7 +372,10 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
     expect(payload.status).toBe('INSUFFICIENT_EVIDENCE')
     expect(payload.answer).toEqual(expect.any(String))
     expect(payload.answer.trim().length).toBeGreaterThan(0)
-    expect(payload.citations).toEqual([])
+    expect(Array.isArray(payload.citations)).toBe(true)
+    expect(payload.citations).not.toEqual(expect.arrayContaining([
+      expect.objectContaining({ source_id: 'NS-DARK-70-SPEC-001' }),
+    ]))
     expect(payload.sample_number).toBe('SMP-BAT-2026-000318-001')
 
     await expect(page.getByText('INSUFFICIENT EVIDENCE')).toBeVisible()

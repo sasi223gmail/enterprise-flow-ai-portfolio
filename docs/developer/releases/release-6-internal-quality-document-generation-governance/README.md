@@ -2,14 +2,14 @@
 
 **Business team:** Quality  
 **Status:** Proposed requirements backlog — requires business and technical discussion  
-**Origin:** Consolidated parked requirements from Release 1 / Stage 9  
+**Origin:** Consolidated parked requirements from Release 1 / Governed MQT Quality-Document Retrieval  
 **Implementation authorization:** Not approved  
 **Database/schema changes:** Not approved  
 **Delivery dates:** Not committed
 
 ## 1. Purpose
 
-Release 6 is the single destination for document-related requirements deliberately parked from Release 1 / Stage 9. It covers the internal quality-document lifecycle end to end: internal source registration, source-system integration and document generation, version/revision control, extraction and processing, versioned chunks and embeddings, human approval/revocation, approved-content retrieval, audit history, and a governance workspace. It also covers the deferred onboarding and lifecycle of approved customer quality sources needed by the Quality Team Agent.
+Release 6 is the single destination for document-related requirements deliberately parked from Release 1 / Governed MQT Quality-Document Retrieval. It covers the internal quality-document lifecycle end to end: internal source registration, source-system integration and document generation, version/revision control, extraction and processing, versioned chunks and embeddings, human approval/revocation, approved-content retrieval, audit history, and a governance workspace. It also covers the deferred onboarding and lifecycle of approved customer quality sources needed by the Quality Team Agent.
 
 Release 6 is a planning record only. Nothing in this document authorizes implementation, migrations, database mutations, production/customer document ingestion, synthetic requirement seeding, or deployment.
 
@@ -21,11 +21,11 @@ Release 6 is a planning record only. Nothing in this document authorizes impleme
 - Make only eligible, approved, authorized document content available to RAG and the Quality Team Agent.
 - Keep document approval separate from sample inspection, quality disposition approval, and production/batch release.
 
-## 3. Parked requirements consolidated from Stage 9
+## 3. Parked requirements consolidated from Governed MQT Quality-Document Retrieval
 
 ### 3.1 Customer source-document onboarding and specification content
 
-The Stage 9 customer specification model, read-only APIs, resolver, and retrieval isolation are implemented. The following content and lifecycle requirements are parked here:
+The Governed MQT Quality-Document Retrieval customer specification model, read-only APIs, resolver, and retrieval isolation are implemented. The following content and lifecycle requirements are parked here:
 
 - Onboard customer quality specification source documents only after explicit source/owner and data-use approval.
 - Support document/version registration, extraction, quality-document classification, chunking, Gemini embeddings, and provenance.
@@ -144,5 +144,5 @@ No upload capability may be enabled until private storage and a real malware-sca
 - The historical candidate moisture ranges above remain unapproved and must not be used as acceptance fixtures without a separate explicit decision.
 - External PDF upload is not assumed. Internal generated artifacts are the initial direction; any external upload capability requires a separate scope decision and security review.
 - Release 6 must be discussed and explicitly approved before implementation begins.
-- The Release 1 / Stage 9 authenticated browser acceptance issue remains a Stage 9 validation item; it is not a Release 6 feature requirement.
-- Existing Stage 9 schema foundations and implemented resolver/retrieval controls do not imply that the deferred Release 6 workflows are implemented.
+- The Release 1 / Governed MQT Quality-Document Retrieval authenticated browser acceptance issue remains a Governed MQT Quality-Document Retrieval validation item; it is not a Release 6 feature requirement.
+- Existing Governed MQT Quality-Document Retrieval schema foundations and implemented resolver/retrieval controls do not imply that the deferred Release 6 workflows are implemented.

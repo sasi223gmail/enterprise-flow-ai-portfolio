@@ -292,10 +292,16 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
 
         document = db.get(Document, document_id)
         version = db.get(DocumentVersion, version_id)
+        chunk_set = db.get(DocumentChunkSet, chunk_set_id)
+        chunk = db.get(DocumentChunk, chunk_id)
+        extraction = db.get(DocumentExtraction, extraction_id)
+        related_records = (chunk_set, chunk, extraction)
+        if version is None and any(record is not None for record in related_records):
+            raise RuntimeError(
+                f"Orphaned synthetic records exist for {source['key']} "
+                f"v{version_number}; refusing repair or overwrite."
+            )
         if version is not None:
-            chunk_set = db.get(DocumentChunkSet, chunk_set_id)
-            chunk = db.get(DocumentChunk, chunk_id)
-            extraction = db.get(DocumentExtraction, extraction_id)
             if not all((document, chunk_set, chunk, extraction)):
                 raise RuntimeError(
                     f"Partial synthetic version {source['key']} v{version_number} "
@@ -305,20 +311,36 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
                 document.organization_id != organization.id
                 or document.facility_id != source_facility_id
                 or document.source_system != DATASET
+                or document.external_reference != source["key"]
+                or document.status != "ACTIVE"
                 or version.organization_id != organization.id
                 or version.document_id != document.id
                 or version.version_number != version_number
+                or version.status != "AVAILABLE"
                 or chunk_set.organization_id != organization.id
                 or chunk_set.document_id != document.id
                 or chunk_set.document_version_id != version.id
                 or chunk_set.facility_id != source_facility_id
+                or chunk_set.status != "CHUNKED"
+                or chunk_set.embedding_status != "EMBEDDED"
+                or chunk_set.embedding_dimensions != 768
+                or chunk_set.embedding_task_type != "RETRIEVAL_DOCUMENT"
+                or chunk_set.chunk_count != 1
+                or extraction.organization_id != organization.id
+                or extraction.document_id != document.id
                 or extraction.document_version_id != version.id
+                or extraction.status != "SUCCEEDED"
                 or chunk.organization_id != organization.id
                 or chunk.chunk_set_id != chunk_set.id
+                or chunk.content != source["text"]
+                or chunk.content_sha256 != digest(source["text"])
+                or chunk.embedding is None
+                or len(chunk.embedding) != 768
             ):
                 raise RuntimeError(
                     f"Existing synthetic version {source['key']} v{version_number} "
-                    "has unexpected tenant, facility, or lifecycle ownership."
+                    "has unexpected ownership, scope, lifecycle, or embedding state; "
+                    "refusing repair or overwrite."
                 )
             skipped += 1
             continue
@@ -458,6 +480,17 @@ def main() -> int:
     print("No permissions, role assignments, approvals, revocations, or deletes are performed.")
 
     if not args.apply:
+        print("Planned source scope:")
+        for source in SOURCES:
+            scope = source.get("document_scope", "FACILITY")
+            facility_code = (
+                "ORGANIZATION"
+                if scope == "ORGANIZATION"
+                else source.get("facility_code", FACILITY_CODE)
+            )
+            print(
+                f"  {source['key']} v{source.get('version', 1)} -> {facility_code}"
+            )
         print("DRY RUN — no database connection, embedding call, or mutation performed.")
         print("Apply only to the isolated test DB with EF_ALLOW_STAGE9_TEST_DB_MUTATIONS=1.")
         return 0

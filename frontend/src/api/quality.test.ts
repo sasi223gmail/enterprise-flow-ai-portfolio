@@ -352,6 +352,34 @@ describe('askQualityTeamAgent', () => {
     )
   })
 
+  it('allows customer, product, and effective date context independently', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ answer: 'Reviewed available evidence.', status: 'ANSWERED', citations: [] }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await askQualityTeamAgent('What requirements are available?', {
+      customer_code: 'CUSTOMER-1',
+    })
+    expect(fetchMock.mock.calls[0][1]).toEqual(expect.objectContaining({
+      body: JSON.stringify({
+        question: 'What requirements are available?',
+        customer_code: 'CUSTOMER-1',
+      }),
+    }))
+
+    await askQualityTeamAgent('What does this product require?', {
+      product_code: 'NS-CHIPS',
+    })
+    expect(fetchMock.mock.calls[1][1]).toEqual(expect.objectContaining({
+      body: JSON.stringify({
+        question: 'What does this product require?',
+        product_code: 'NS-CHIPS',
+      }),
+    }))
+  })
+
   it('rejects conflicting sample and batch context before calling the API', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)

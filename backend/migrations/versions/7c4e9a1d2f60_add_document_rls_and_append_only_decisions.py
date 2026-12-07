@@ -1,7 +1,7 @@
 """Add database-enforced tenant isolation and immutable retrieval decisions.
 
 Revision ID: 7c4e9a1d2f60
-Revises: 4c7d2e9a1b60
+Revises: 4c7d2e9a1b60, 8a1ebe2f3624
 """
 
 from collections.abc import Sequence

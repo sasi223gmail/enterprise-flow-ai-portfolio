@@ -154,25 +154,25 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
         return
       }
       if (id === 8) {
-        await expect(page.getByLabel('Your question ).toBeVisible()
+        await expect(page.getByLabel('Your question $')).toBeVisible()
         return
       }
       if (id === 9) {
-        await expect(page.getByLabel('Your quality question')).toHaveAttribute('maxlength', '2000')
+        await expect(page.getByLabel('Your question $')).toHaveAttribute('maxlength', '2000')
         return
       }
       if (id === 10 || id === 11) {
-        await page.getByLabel('Your quality question').fill(id === 10 ? '' : '   ')
+        await page.getByLabel('Your question $').fill(id === 10 ? '' : '   ')
         await expect(page.getByRole('button', { name: 'Ask Quality Team Agent' })).toBeDisabled()
         return
       }
       if (id === 12) {
-        await page.getByLabel('Your quality question').fill('x')
+        await page.getByLabel('Your question $').fill('x')
         await expect(page.getByRole('button', { name: 'Ask Quality Team Agent' })).toBeEnabled()
         return
       }
       if (id === 13 || id === 14) {
-        const field = page.getByLabel('Your quality question')
+        const field = page.getByLabel('Your question $')
         await field.fill('x'.repeat(id === 13 ? 2000 : 2001))
         await expect(field).toHaveValue('x'.repeat(2000))
         return
@@ -183,7 +183,7 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
           await new Promise(resolve => setTimeout(resolve, 500))
           await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(grounded) })
         })
-        await page.getByLabel('Your quality question').fill('What is the limit?')
+        await page.getByLabel('Your question $').fill('What is the limit?')
         await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
         await expect(page.getByRole('button', { name: 'Reviewing authorized evidence…' })).toBeVisible()
         await expect(page.getByText(grounded.answer)).toBeVisible()
@@ -282,7 +282,7 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
         })
         await ask(page)
         await expect(page.getByText(grounded.answer)).toBeVisible()
-        await page.getByLabel('Your quality question').fill('A second question')
+        await page.getByLabel('Your question $').fill('A second question')
         await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
         await expect(page.getByText(grounded.answer)).toHaveCount(0)
         await expect(page.getByRole('status')).toBeVisible()
@@ -402,7 +402,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await expect(page.locator('.user-session')).toBeVisible()
     await page.getByRole('button', { name: 'Quality Team Agent' }).click()
     await expect(page.getByRole('heading', { name: 'Quality Team Agent', level: 1 })).toBeVisible()
-    await expect(page.getByLabel('Your question')).toBeVisible()
+    await expect(page.getByLabel('Your question $')).toBeVisible()
 
     // Standalone workspace must not render the Sample Investigation form.
     await expect(page.getByRole('button', { name: 'Investigate sample' })).toHaveCount(0)
@@ -444,7 +444,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
       })
     })
 
-    await page.getByLabel('Your question').fill('What is the approved moisture limit?')
+    await page.getByLabel('Your question $').fill('What is the approved moisture limit?')
     await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
     await expect(page.getByText('The approved limit is documented in [S1].')).toBeVisible()
     await expect(page.getByText('Northstar Quality Specification')).toBeVisible()
@@ -496,7 +496,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await page.getByLabel('Customer context (optional)').selectOption('THEH01')
     await page.getByLabel('Product code (optional)').fill('NS-CHIPS')
     await page.getByLabel('Effective date (optional)').fill('2026-12-07')
-    await page.getByLabel('Your question').fill('What does this customer require?')
+    await page.getByLabel('Your question $').fill('What does this customer require?')
     await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
     await expect(page.getByText('INSUFFICIENT EVIDENCE')).toBeVisible()
   })
@@ -608,25 +608,25 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
         return
       }
       if (id === 8) {
-        await expect(page.getByLabel('Your quality question')).toBeVisible()
+        await expect(page.getByLabel('Your question $')).toBeVisible()
         return
       }
       if (id === 9) {
-        await expect(page.getByLabel('Your quality question')).toHaveAttribute('maxlength', '2000')
+        await expect(page.getByLabel('Your question $')).toHaveAttribute('maxlength', '2000')
         return
       }
       if (id === 10 || id === 11) {
-        await page.getByLabel('Your quality question').fill(id === 10 ? '' : '   ')
+        await page.getByLabel('Your question $').fill(id === 10 ? '' : '   ')
         await expect(page.getByRole('button', { name: 'Ask Quality Team Agent' })).toBeDisabled()
         return
       }
       if (id === 12) {
-        await page.getByLabel('Your quality question').fill('x')
+        await page.getByLabel('Your question $').fill('x')
         await expect(page.getByRole('button', { name: 'Ask Quality Team Agent' })).toBeEnabled()
         return
       }
       if (id === 13 || id === 14) {
-        const field = page.getByLabel('Your quality question')
+        const field = page.getByLabel('Your question $')
         await field.fill('x'.repeat(id === 13 ? 2000 : 2001))
         await expect(field).toHaveValue('x'.repeat(2000))
         return
@@ -637,7 +637,7 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
           await new Promise(resolve => setTimeout(resolve, 500))
           await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(grounded) })
         })
-        await page.getByLabel('Your quality question').fill('What is the limit?')
+        await page.getByLabel('Your question $').fill('What is the limit?')
         await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
         await expect(page.getByRole('button', { name: 'Reviewing authorized evidence…' })).toBeVisible()
         await expect(page.getByText(grounded.answer)).toBeVisible()
@@ -736,7 +736,7 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
         })
         await ask(page)
         await expect(page.getByText(grounded.answer)).toBeVisible()
-        await page.getByLabel('Your quality question').fill('A second question')
+        await page.getByLabel('Your question $').fill('A second question')
         await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
         await expect(page.getByText(grounded.answer)).toHaveCount(0)
         await expect(page.getByRole('status')).toBeVisible()
@@ -854,7 +854,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await expect(page.locator('.user-session')).toBeVisible()
     await page.getByRole('button', { name: 'Quality Team Agent' }).click()
     await expect(page.getByRole('heading', { name: 'Quality Team Agent', level: 1 })).toBeVisible()
-    await expect(page.getByLabel('Your question')).toBeVisible()
+    await expect(page.getByLabel('Your question $')).toBeVisible()
 
     // Standalone workspace must not render the Sample Investigation form.
     await expect(page.getByRole('button', { name: 'Investigate sample' })).toHaveCount(0)
@@ -896,7 +896,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
       })
     })
 
-    await page.getByLabel('Your question').fill('What is the approved moisture limit?')
+    await page.getByLabel('Your question $').fill('What is the approved moisture limit?')
     await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
     await expect(page.getByText('The approved limit is documented in [S1].')).toBeVisible()
     await expect(page.getByText('Northstar Quality Specification')).toBeVisible()
@@ -948,7 +948,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await page.getByLabel('Customer context (optional)').selectOption('THEH01')
     await page.getByLabel('Product code (optional)').fill('NS-CHIPS')
     await page.getByLabel('Effective date (optional)').fill('2026-12-07')
-    await page.getByLabel('Your question').fill('What does this customer require?')
+    await page.getByLabel('Your question $').fill('What does this customer require?')
     await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
     await expect(page.getByText('INSUFFICIENT EVIDENCE')).toBeVisible()
   })
@@ -957,21 +957,21 @@ test.describe('Standalone Quality Team Agent workspace', () => {
         return
       }
       if (id === 9) {
-        await expect(page.getByLabel('Your quality question')).toHaveAttribute('maxlength', '2000')
+        await expect(page.getByLabel('Your question $')).toHaveAttribute('maxlength', '2000')
         return
       }
       if (id === 10 || id === 11) {
-        await page.getByLabel('Your quality question').fill(id === 10 ? '' : '   ')
+        await page.getByLabel('Your question $').fill(id === 10 ? '' : '   ')
         await expect(page.getByRole('button', { name: 'Ask Quality Team Agent' })).toBeDisabled()
         return
       }
       if (id === 12) {
-        await page.getByLabel('Your quality question').fill('x')
+        await page.getByLabel('Your question $').fill('x')
         await expect(page.getByRole('button', { name: 'Ask Quality Team Agent' })).toBeEnabled()
         return
       }
       if (id === 13 || id === 14) {
-        const field = page.getByLabel('Your quality question')
+        const field = page.getByLabel('Your question $')
         await field.fill('x'.repeat(id === 13 ? 2000 : 2001))
         await expect(field).toHaveValue('x'.repeat(2000))
         return
@@ -982,7 +982,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
           await new Promise(resolve => setTimeout(resolve, 500))
           await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(grounded) })
         })
-        await page.getByLabel('Your quality question').fill('What is the limit?')
+        await page.getByLabel('Your question $').fill('What is the limit?')
         await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
         await expect(page.getByRole('button', { name: 'Reviewing authorized evidence…' })).toBeVisible()
         await expect(page.getByText(grounded.answer)).toBeVisible()
@@ -1081,7 +1081,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
         })
         await ask(page)
         await expect(page.getByText(grounded.answer)).toBeVisible()
-        await page.getByLabel('Your quality question').fill('A second question')
+        await page.getByLabel('Your question $').fill('A second question')
         await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
         await expect(page.getByText(grounded.answer)).toHaveCount(0)
         await expect(page.getByRole('status')).toBeVisible()
@@ -1199,7 +1199,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await expect(page.locator('.user-session')).toBeVisible()
     await page.getByRole('button', { name: 'Quality Team Agent' }).click()
     await expect(page.getByRole('heading', { name: 'Quality Team Agent', level: 1 })).toBeVisible()
-    await expect(page.getByLabel('Your question')).toBeVisible()
+    await expect(page.getByLabel('Your question $')).toBeVisible()
 
     // Standalone workspace must not render the Sample Investigation form.
     await expect(page.getByRole('button', { name: 'Investigate sample' })).toHaveCount(0)
@@ -1241,7 +1241,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
       })
     })
 
-    await page.getByLabel('Your question').fill('What is the approved moisture limit?')
+    await page.getByLabel('Your question $').fill('What is the approved moisture limit?')
     await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
     await expect(page.getByText('The approved limit is documented in [S1].')).toBeVisible()
     await expect(page.getByText('Northstar Quality Specification')).toBeVisible()
@@ -1293,7 +1293,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await page.getByLabel('Customer context (optional)').selectOption('THEH01')
     await page.getByLabel('Product code (optional)').fill('NS-CHIPS')
     await page.getByLabel('Effective date (optional)').fill('2026-12-07')
-    await page.getByLabel('Your question').fill('What does this customer require?')
+    await page.getByLabel('Your question $').fill('What does this customer require?')
     await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
     await expect(page.getByText('INSUFFICIENT EVIDENCE')).toBeVisible()
   })
@@ -1405,25 +1405,25 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
         return
       }
       if (id === 8) {
-        await expect(page.getByLabel('Your quality question')).toBeVisible()
+        await expect(page.getByLabel('Your question $')).toBeVisible()
         return
       }
       if (id === 9) {
-        await expect(page.getByLabel('Your quality question')).toHaveAttribute('maxlength', '2000')
+        await expect(page.getByLabel('Your question $')).toHaveAttribute('maxlength', '2000')
         return
       }
       if (id === 10 || id === 11) {
-        await page.getByLabel('Your quality question').fill(id === 10 ? '' : '   ')
+        await page.getByLabel('Your question $').fill(id === 10 ? '' : '   ')
         await expect(page.getByRole('button', { name: 'Ask Quality Team Agent' })).toBeDisabled()
         return
       }
       if (id === 12) {
-        await page.getByLabel('Your quality question').fill('x')
+        await page.getByLabel('Your question $').fill('x')
         await expect(page.getByRole('button', { name: 'Ask Quality Team Agent' })).toBeEnabled()
         return
       }
       if (id === 13 || id === 14) {
-        const field = page.getByLabel('Your quality question')
+        const field = page.getByLabel('Your question $')
         await field.fill('x'.repeat(id === 13 ? 2000 : 2001))
         await expect(field).toHaveValue('x'.repeat(2000))
         return
@@ -1434,7 +1434,7 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
           await new Promise(resolve => setTimeout(resolve, 500))
           await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(grounded) })
         })
-        await page.getByLabel('Your quality question').fill('What is the limit?')
+        await page.getByLabel('Your question $').fill('What is the limit?')
         await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
         await expect(page.getByRole('button', { name: 'Reviewing authorized evidence…' })).toBeVisible()
         await expect(page.getByText(grounded.answer)).toBeVisible()
@@ -1533,7 +1533,7 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
         })
         await ask(page)
         await expect(page.getByText(grounded.answer)).toBeVisible()
-        await page.getByLabel('Your quality question').fill('A second question')
+        await page.getByLabel('Your question $').fill('A second question')
         await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
         await expect(page.getByText(grounded.answer)).toHaveCount(0)
         await expect(page.getByRole('status')).toBeVisible()
@@ -1651,7 +1651,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await expect(page.locator('.user-session')).toBeVisible()
     await page.getByRole('button', { name: 'Quality Team Agent' }).click()
     await expect(page.getByRole('heading', { name: 'Quality Team Agent', level: 1 })).toBeVisible()
-    await expect(page.getByLabel('Your question')).toBeVisible()
+    await expect(page.getByLabel('Your question $')).toBeVisible()
 
     // Standalone workspace must not render the Sample Investigation form.
     await expect(page.getByRole('button', { name: 'Investigate sample' })).toHaveCount(0)
@@ -1693,7 +1693,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
       })
     })
 
-    await page.getByLabel('Your question').fill('What is the approved moisture limit?')
+    await page.getByLabel('Your question $').fill('What is the approved moisture limit?')
     await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
     await expect(page.getByText('The approved limit is documented in [S1].')).toBeVisible()
     await expect(page.getByText('Northstar Quality Specification')).toBeVisible()
@@ -1745,7 +1745,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await page.getByLabel('Customer context (optional)').selectOption('THEH01')
     await page.getByLabel('Product code (optional)').fill('NS-CHIPS')
     await page.getByLabel('Effective date (optional)').fill('2026-12-07')
-    await page.getByLabel('Your question').fill('What does this customer require?')
+    await page.getByLabel('Your question $').fill('What does this customer require?')
     await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
     await expect(page.getByText('INSUFFICIENT EVIDENCE')).toBeVisible()
   })

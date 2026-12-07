@@ -139,3 +139,14 @@ def test_rag_seed_requires_existing_active_permissions_without_writing_catalogue
     else:
         raise AssertionError("Missing permission definitions must stop the seed.")
 
+def test_seed_dry_run_lists_organization_and_each_facility_scope(monkeypatch, capsys):
+    seed = load_script("seed_stage9_rag_demo.py")
+    monkeypatch.setattr(sys, "argv", ["seed_stage9_rag_demo.py"])
+
+    assert seed.main() == 0
+    output = capsys.readouterr().out
+    assert "NS-QMS-ORG-001 v1 -> ORGANIZATION" in output
+    assert "NS-QMS-ATL-001 v1 -> ATLANTA" in output
+    assert "NS-QMS-CHI-001 v1 -> CHICAGO" in output
+    assert "NS-CHIPS-COA-001 v1 -> MIAMI" in output
+\n

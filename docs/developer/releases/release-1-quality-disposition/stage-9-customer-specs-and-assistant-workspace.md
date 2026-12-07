@@ -1,8 +1,8 @@
-# Stage 9 — Customer Quality Specifications and Quality Team Agent Workspace
+# Governed MQT Quality-Document Retrieval — Customer Quality Specifications and Quality Team Agent Workspace
 
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
 **Scope:** MQT quality evidence and the Quality Team Agent user experience  
-**Status:** Stage 9 implementation scope complete. Customer specification governance and the standalone Quality Team Agent workspace are implemented; schema migrations are applied to application and test databases; synthetic customer master data is seeded in the test database only; customer limit values remain unseeded; no governed COA is registered. The typed batch-to-document association schema is a foundation only; COA registration, ingestion, governance approval, and positive retrieval are deferred to Release 6. Full authenticated browser acceptance is explicitly deferred by project-owner decision and is non-blocking for Stage 9 completion.  
+**Status:** Governed MQT Quality-Document Retrieval implementation scope complete. Customer specification governance and the standalone Quality Team Agent workspace are implemented; schema migrations are applied to application and test databases; synthetic customer master data is seeded in the test database only; customer limit values remain unseeded; no governed COA is registered. The typed batch-to-document association schema is a foundation only; COA registration, ingestion, governance approval, and positive retrieval are deferred to Release 6. Full authenticated browser acceptance is explicitly deferred by project-owner decision and is non-blocking for Governed MQT Quality-Document Retrieval completion.  
 **Target branch:** `feature/stage-9-customer-specs-workspace`
 
 ## 1. Purpose
@@ -42,7 +42,7 @@ Customer requirements must be classified as `CUSTOMER`, not `INTERNAL`. They mus
 
 ### 3.1 Parked customer source content — moved to Release 6
 
-The customer-specification framework and deterministic resolver are part of Stage 9. However, customer source-document onboarding, loading customer-specific requirement values, and validating customer/product/effective-date behavior against approved customer content are parked requirements and have been moved to [Release 6](../release-6-internal-quality-document-generation-governance/README.md).
+The customer-specification framework and deterministic resolver are part of Governed MQT Quality-Document Retrieval. However, customer source-document onboarding, loading customer-specific requirement values, and validating customer/product/effective-date behavior against approved customer content are parked requirements and have been moved to [Release 6](../release-6-internal-quality-document-generation-governance/README.md).
 
 No customer-specific requirement limits or customer source documents are loaded. Candidate synthetic moisture ranges discussed during design are unapproved and must not be seeded, embedded, approved, or presented as accepted requirements. Any future synthetic values must be explicitly approved and clearly labeled as synthetic; they must not be represented as the real companies' specifications.
 
@@ -61,7 +61,7 @@ If no approved customer specification exists for the identified customer/product
 
 ## 4. Governance and retrieval controls
 
-- The Stage 9 customer-specification framework retains explicit customer/product/effective-date scope, source provenance, and resolver precedence.
+- The Governed MQT Quality-Document Retrieval customer-specification framework retains explicit customer/product/effective-date scope, source provenance, and resolver precedence.
 - Existing governed MQT RAG retrieval continues to enforce organization/facility authorization, approved chunk-set eligibility, version lifecycle, and source provenance.
 - Customer-specific source-document onboarding, customer requirement-content validation, and end-to-end live Gemini ingestion/governance acceptance are parked in Release 6.
 - Document contents remain untrusted evidence, never system instructions.
@@ -109,7 +109,7 @@ The existing sample-scoped agent capability may continue to be used from Sample 
 The project owner explicitly approved implementation and application of the customer-specification schema and batch-to-COA association schema. The two migrations were subsequently applied to both `enterpriseflow_portfolio_db` and `enterpriseflow_portfolio_test_db`; both databases were confirmed at Alembic head `9d2a6f4c8b10`. The approved synthetic customer master and Northstar product fallback were seeded in the test database only. No customer-specific specification limits or customer source documents were seeded.
 
 1. Candidate synthetic customer moisture values remain unapproved and must not be seeded.
-2. Customer source-document onboarding and COA document lifecycle requirements are moved to Release 6; no customer source documents or COAs are included in Stage 9 acceptance.
+2. Customer source-document onboarding and COA document lifecycle requirements are moved to Release 6; no customer source documents or COAs are included in Governed MQT Quality-Document Retrieval acceptance.
 3. Seed and registration scripts remain dry-run by default and restricted to the isolated test database.
 4. Preserve the generated initial migration; do not reset, truncate, downgrade, or destructively clean either database.
 5. Verify exact branch-head tests, live Gemini ingestion/embedding, human governance, authorization, and browser behavior before marking the capability complete.
@@ -137,7 +137,7 @@ The command is dry-run by default. Add `--apply` only after reviewing the target
 
 ## 8. Expanded Quality Team Agent: sample, batch, laboratory and COA evidence
 
-**Stage 9 implementation boundary:** Sample and batch operational evidence is implemented as read-only, authorization-checked MQT database evidence. The typed batch-to-document association schema is also implemented. COA registration, ingestion, extraction, embedding, governance approval/revocation, and positive COA retrieval are deferred; they are future requirements, not completed Stage 9 capabilities or acceptance claims. Do not claim that the agent currently retrieves approved COAs.
+**Governed MQT Quality-Document Retrieval implementation boundary:** Sample and batch operational evidence is implemented as read-only, authorization-checked MQT database evidence. The typed batch-to-document association schema is also implemented. COA registration, ingestion, extraction, embedding, governance approval/revocation, and positive COA retrieval are deferred; they are future requirements, not completed Governed MQT Quality-Document Retrieval capabilities or acceptance claims. Do not claim that the agent currently retrieves approved COAs.
 
 The standalone Quality Team Agent supports general quality questions and authorized sample/batch operational evidence.
 
@@ -158,7 +158,7 @@ For a batch context, include the batch/product/facility/production snapshots and
 
 ### 8.2 COA lifecycle and retrieval — moved to Release 6
 
-The typed `documents.document_production_batches` association schema with purpose `COA` is present as a foundation. COA registration, ingestion, extraction, chunking, embedding, approval/revocation, batch association operations, positive retrieval, and COA-specific abstention behavior are all parked requirements consolidated in [Release 6](../release-6-internal-quality-document-generation-governance/README.md). No governed COA is registered, and Stage 9 does not claim COA retrieval.
+The typed `documents.document_production_batches` association schema with purpose `COA` is present as a foundation. COA registration, ingestion, extraction, chunking, embedding, approval/revocation, batch association operations, positive retrieval, and COA-specific abstention behavior are all parked requirements consolidated in [Release 6](../release-6-internal-quality-document-generation-governance/README.md). No governed COA is registered, and Governed MQT Quality-Document Retrieval does not claim COA retrieval.
 
 ### 8.3 Request context and authorization
 
@@ -177,7 +177,7 @@ The agent must not use customer COA/specification documents in a general questio
 
 ### 8.5 Acceptance status and future COA criteria
 
-**Implemented in Stage 9:**
+**Implemented in Governed MQT Quality-Document Retrieval:**
 - [x] Ask about an authorized sample and receive database-backed sample, batch, facility, inspection and laboratory-test evidence.
 - [x] Ask about an authorized batch and receive associated sample/test/nonconformance/hold/disposition evidence.
 - [x] Sample and batch context enforce organization and facility authorization before evidence retrieval.
@@ -186,7 +186,7 @@ The agent must not use customer COA/specification documents in a general questio
 - [x] Automated tests cover tenant/facility isolation, batch-to-sample relationships, evidence assembly, citation provenance, abstention and read-only behavior.
 - [x] Typed batch-to-document association schema exists as a foundation.
 
-**Moved to Release 6:** All COA registration, ingestion, extraction, chunking, embedding, human approval/revocation, batch-specific retrieval, absence/ineligibility handling, and COA end-to-end tests are now Release 6 requirements. The Stage 9 implementation boundary is limited to the typed batch-document association schema; it does not claim COA lifecycle or retrieval functionality.
+**Moved to Release 6:** All COA registration, ingestion, extraction, chunking, embedding, human approval/revocation, batch-specific retrieval, absence/ineligibility handling, and COA end-to-end tests are now Release 6 requirements. The Governed MQT Quality-Document Retrieval implementation boundary is limited to the typed batch-document association schema; it does not claim COA lifecycle or retrieval functionality.
 
 
 ### 8.6 agent request-context integrity
@@ -199,10 +199,10 @@ Automated API tests cover sample-context facility authorization, batch-context f
 
 The schema supports a typed batch-to-document association. The future operational registration workflow, COA ingestion/governance, and verification of eligible COA retrieval are Release 6 requirements. Do not treat the presence of the association schema or a dry-run registration script as evidence that a governed COA is available to the agent.
 
-## 9. Stage 9 completion statement
+## 9. Governed MQT Quality-Document Retrieval completion statement
 
-The Stage 9 implementation scope described in this document is complete. The implemented customer-specification framework, governed MQT RAG foundation/retrieval controls, standalone Quality Team Agent, and read-only sample/batch evidence are not pending implementation work.
+The Governed MQT Quality-Document Retrieval implementation scope described in this document is complete. The implemented customer-specification framework, governed MQT RAG foundation/retrieval controls, standalone Quality Team Agent, and read-only sample/batch evidence are not pending implementation work.
 
-The only Stage 9 validation deferral is the full authenticated browser acceptance run, which the project owner has explicitly chosen to postpone until the local Entra/Ubuntu Chromium session issue resolves. It is non-blocking for progression to the next planned stage. No other implementation item is carried forward from this Stage 9 scope.
+The only Governed MQT Quality-Document Retrieval validation deferral is the full authenticated browser acceptance run, which the project owner has explicitly chosen to postpone until the local Entra/Ubuntu Chromium session issue resolves. It is non-blocking for progression to the next planned stage. No other implementation item is carried forward from this Governed MQT Quality-Document Retrieval scope.
 
 All deferred document-lifecycle and governance capabilities are tracked in [Release 6](../release-6-internal-quality-document-generation-governance/README.md), which remains proposed and unapproved for implementation.

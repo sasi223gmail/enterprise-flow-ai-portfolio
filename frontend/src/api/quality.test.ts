@@ -414,4 +414,25 @@ describe('askQualityTeamAgent', () => {
       askQualityTeamAgent('Explain the quality process.'),
     ).rejects.toThrow('The AI provider could not generate an evidence-grounded answer.')
   })
+
+  it('surfaces the backend authorization reason when quality evidence access is denied', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 403,
+        json: async () => ({
+          detail: 'The membership lacks documents.rag.retrieve permission.',
+        }),
+      }),
+    )
+
+    await expect(
+      askQualityTeamAgent('Explain the quality process.'),
+    ).rejects.toMatchObject({
+      name: 'QualityApiError',
+      status: 403,
+      message: 'The membership lacks documents.rag.retrieve permission.',
+    })
+  })
 })

@@ -169,16 +169,16 @@ export default function StandaloneQualityAssistant() {
             required
           />
           <div className="assistant-form-actions">
-            <span className="input-hint">
-              Only the question is required. All context fields are optional.
-              <br />
-              Leave them blank for general MQT questions. Answers are evidence-grounded, advisory, and read-only.
-            </span>
-            {customerLoadError && (
-              <span className="input-hint" role="status">
-                # Customer-specific context is unavailable for this account. You can still ask general MQT questions or investigate an authorized sample or batch.
+            <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+              <span className="input-hint">
+                Only the question is required. All context fields are optional. Leave them blank for general MQT questions. Answers are evidence-grounded, advisory, and read-only.
               </span>
-            )}
+              {customerLoadError && (
+                <span className="input-hint" role="status">
+                  # Customer-specific context is unavailable for this account. You can still ask general MQT questions or investigate an authorized sample or batch.
+                </span>
+              )}
+            </div>
             <button
               type="submit"
               disabled={

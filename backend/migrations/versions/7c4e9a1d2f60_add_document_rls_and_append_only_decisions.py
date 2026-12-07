@@ -58,14 +58,18 @@ def upgrade() -> None:
                     table_record.relname
                 );
                 EXECUTE format(
-                    'CREATE POLICY %I ON documents.%I '
-                    'FOR ALL TO ef_portfolio_app_user '
-                    'USING (organization_id = '
-                    'NULLIF(current_setting(''app.organization_id'', true), '
-                    '''')::uuid) '
-                    'WITH CHECK (organization_id = '
-                    'NULLIF(current_setting(''app.organization_id'', true), '
-                    '''')::uuid)',
+                    $policy$
+                    CREATE POLICY %I ON documents.%I
+                    FOR ALL TO ef_portfolio_app_user
+                    USING (
+                        organization_id =
+                        NULLIF(current_setting('app.organization_id', true), '')::uuid
+                    )
+                    WITH CHECK (
+                        organization_id =
+                        NULLIF(current_setting('app.organization_id', true), '')::uuid
+                    )
+                    $policy$,
                     policy_name,
                     table_record.relname
                 );

@@ -15,7 +15,7 @@ export default function StandaloneQualityAssistant() {
   const [customers, setCustomers] = useState<Customer[]>([])
   const [customerCode, setCustomerCode] = useState('')
   const [productCode, setProductCode] = useState('')
-  const [effectiveOn, setEffectiveOn] = useState(new Date().toISOString().slice(0, 10))
+  const [effectiveOn, setEffectiveOn] = useState('')
   const [sampleNumber, setSampleNumber] = useState('')
   const [batchNumber, setBatchNumber] = useState('')
   const [question, setQuestion] = useState('')
@@ -118,7 +118,6 @@ export default function StandaloneQualityAssistant() {
                 value={sampleNumber}
                 onChange={event => setSampleNumber(event.target.value)}
                 placeholder="SMP-BAT-2026-000125-001"
-                disabled={Boolean(batchNumber.trim())}
               />
             </label>
             <label>Batch Number (optional)
@@ -126,7 +125,6 @@ export default function StandaloneQualityAssistant() {
                 value={batchNumber}
                 onChange={event => setBatchNumber(event.target.value)}
                 placeholder="BAT-2026-000125"
-                disabled={Boolean(sampleNumber.trim())}
               />
             </label>
             <label>Customer context (optional)
@@ -148,15 +146,14 @@ export default function StandaloneQualityAssistant() {
                 </span>
               )}
             </label>
-            <label>Product code
+            <label>Product code (optional)
               <input
                 value={productCode}
                 onChange={event => setProductCode(event.target.value)}
                 placeholder="e.g. NS-CHIPS"
-                disabled={!customerCode}
               />
             </label>
-            <label>Effective date
+            <label>Effective date (optional)
               <input
                 type="date"
                 value={effectiveOn}
@@ -177,16 +174,15 @@ export default function StandaloneQualityAssistant() {
           />
           <div className="assistant-form-actions">
             <span className="input-hint">
-              Context is optional. Ask general MQT questions or focus on one
-              sample or batch. Answers are evidence-grounded, advisory, and read-only.
+              Only the question is required. All context fields are optional;
+              leave them blank for general MQT questions. Answers are evidence-grounded,
+              advisory, and read-only.
             </span>
             <button
               type="submit"
               disabled={
                 loading ||
                 !question.trim() ||
-                (Boolean(customerCode) && !productCode.trim()) ||
-                (Boolean(sampleNumber.trim()) && Boolean(batchNumber.trim()))
               }
             >
               {loading ? 'Reviewing authorized evidence…' : 'Ask Quality Team Agent'}

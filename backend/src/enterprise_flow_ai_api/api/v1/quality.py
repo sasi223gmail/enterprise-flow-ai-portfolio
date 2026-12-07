@@ -742,7 +742,9 @@ async def run_quality_team_agent(
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="The Quality Team Agent returned an invalid tool or response payload.",
+            detail=(
+                "The Quality Team Agent returned an invalid tool or response payload."
+            ),
         ) from exc
     except Exception:
         db.rollback()

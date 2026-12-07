@@ -4,6 +4,7 @@ import {
   getSampleInvestigation,
   QualityApiError,
   askQualityAssistant,
+  runQualityTeamAgentInvestigation,
 } from './quality'
 
 afterEach(() => {
@@ -177,5 +178,101 @@ describe('askQualityAssistant', () => {
         'What is the moisture limit?',
       ),
     ).rejects.toThrow(message)
+  })
+})
+
+
+describe('runQualityTeamAgentInvestigation', () => {
+  const sampleNumber = 'SMP-BAT-2026-000125-001'
+  const answer = {
+    sample_number: sampleNumber,
+    tool_name: 'get_quality_sample_investigation',
+    summary: 'The sample failed its recorded pH test.',
+    key_findings: ['The pH measurement is recorded as FAIL.'],
+    evidence_gaps: ['No approved quality document is available.'],
+    investigation: { sample: { sample_number: sampleNumber, status: 'FAILED' } },
+    provider: 'gemini',
+    model: 'gemini-3.5-flash-lite',
+  }
+
+  it('posts the normalized sample and question with session and CSRF protection', async () => {
+    document.cookie = 'ef_csrf=agent-test-token'
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => answer,
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(
+      runQualityTeamAgentInvestigation(
+        ` ${sampleNumber} `,
+        '  Why did this sample fail?  ',
+      ),
+    ).resolves.toEqual(answer)
+
+    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/quality/agent/investigations',
+      {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': 'agent-test-token',
+        },
+        body: JSON.stringify({
+          sample_number: sampleNumber,
+          question: 'Why did this sample fail?',
+        }),
+      },
+    )
+    document.cookie = 'ef_csrf=; Max-Age=0'
+  })
+
+  it.each([
+    ['', 'Why did this sample fail?', 'Enter a Sample Number.'],
+    [sampleNumber, '   ', 'Enter a question.'],
+  ])('rejects invalid input before making a request', async (sample, question, message) => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(
+      runQualityTeamAgentInvestigation(sample, question),
+    ).rejects.toThrow(message)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [401, 'Your session has expired'],
+    [403, 'You do not have permission to investigate this sample'],
+    [404, 'Sample Number not found.'],
+    [422, 'Enter a valid sample number and quality question.'],
+    [502, 'The AI provider could not complete the investigation.'],
+    [503, 'The Quality Team Agent is unavailable or not configured.'],
+    [504, 'The Quality Team Agent request timed out.'],
+  ])('maps HTTP %i to a safe user-facing error', async (status, message) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: false, status }),
+    )
+
+    await expect(
+      runQualityTeamAgentInvestigation(sampleNumber, 'Investigate this sample.'),
+    ).rejects.toThrow(message)
+  })
+
+  it('retains the HTTP status on QualityApiError', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: false, status: 403 }),
+    )
+
+    await expect(
+      runQualityTeamAgentInvestigation(sampleNumber, 'Investigate this sample.'),
+    ).rejects.toMatchObject({
+      name: 'QualityApiError',
+      status: 403,
+    })
   })
 })

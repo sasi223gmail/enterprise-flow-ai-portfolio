@@ -5,7 +5,7 @@ import App from './App'
 import {
   generateSampleAISummary,
   getSampleInvestigation,
-  askQualityAssistant,
+  runQualityTeamAgentInvestigation,
   QualityApiError,
 } from './api/quality'
 import type { QualitySampleAISummary } from './api/quality'
@@ -15,7 +15,7 @@ import { getSession } from './api/session'
 vi.mock('./api/quality', () => ({
   getSampleInvestigation: vi.fn(),
   generateSampleAISummary: vi.fn(),
-  askQualityAssistant: vi.fn(),
+  runQualityTeamAgentInvestigation: vi.fn(),
   QualityApiError: class QualityApiError extends Error {
     public readonly status: number
 
@@ -34,7 +34,7 @@ vi.mock('./api/session', () => ({
 const mockedGetSession = vi.mocked(getSession)
 const mockedGetSampleInvestigation = vi.mocked(getSampleInvestigation)
 const mockedGenerateSampleAISummary = vi.mocked(generateSampleAISummary)
-const mockedAskQualityAssistant = vi.mocked(askQualityAssistant)
+const mockedRunQualityTeamAgent = vi.mocked(runQualityTeamAgentInvestigation)
 
 const sampleNumber = 'SMP-BAT-2026-000125-001'
 
@@ -468,25 +468,18 @@ describe('Sample Investigation screen', () => {
     })
   })
 
-  it('completes the sample investigation to Quality Assistant interaction', async () => {
+  it('completes the sample investigation to Quality Team Agent interaction', async () => {
     mockedGetSampleInvestigation.mockResolvedValue(sampleInvestigation)
-    mockedAskQualityAssistant.mockResolvedValue({
+    mockedRunQualityTeamAgent.mockResolvedValue({
       sample_number: sampleNumber,
-      answer: 'Revision 2 sets the moisture maximum at 2.3 percent [S1].',
-      status: 'ANSWERED',
-      citations: [
-        {
-          source_id: 'S1',
-          document_id: 'synthetic-spec',
-          document_title: 'Northstar Semi-Sweet Chocolate Chips — Quality Specification',
-          document_version: 2,
-          chunk_id: 'synthetic-chunk',
-          chunk_set_id: 'synthetic-chunk-set',
-          page_start: 4,
-          page_end: 4,
-          section_path: '4.2 Finished-product acceptance criteria — Revision 2',
-        },
+      tool_name: 'get_quality_sample_investigation',
+      summary: 'The sample failed the customer color requirement.',
+      key_findings: [
+        'The color measurement is recorded as FAIL.',
+        'The viscosity measurement passed.',
       ],
+      evidence_gaps: ['Certificate of Analysis (COA) is not currently available.'],
+      investigation: sampleInvestigation,
       provider: 'gemini',
       model: 'gemini-3.5-flash-lite',
     })
@@ -501,26 +494,27 @@ describe('Sample Investigation screen', () => {
     expect(await screen.findByText('BAT-2026-000125')).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('Your quality question'), {
-      target: { value: 'What is the current moisture maximum?' },
+      target: { value: 'Why did this sample fail?' },
     })
     fireEvent.click(
-      screen.getByRole('button', { name: 'Ask Quality Assistant' }),
+      screen.getByRole('button', { name: 'Ask Quality Team Agent' }),
     )
 
     expect(
-      await screen.findByText(
-        'Revision 2 sets the moisture maximum at 2.3 percent [S1].',
-      ),
+      await screen.findByText('The sample failed the customer color requirement.'),
     ).toBeInTheDocument()
     expect(
-      screen.getByText(
-        '[S1] Northstar Semi-Sweet Chocolate Chips — Quality Specification',
-      ),
+      screen.getByText('The color measurement is recorded as FAIL.'),
     ).toBeInTheDocument()
-    expect(screen.getByText('Version 2')).toBeInTheDocument()
-    expect(mockedAskQualityAssistant).toHaveBeenCalledWith(
+    expect(
+      screen.getByText('Certificate of Analysis (COA) is not currently available.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Provider: gemini · Model: gemini-3.5-flash-lite'),
+    ).toBeInTheDocument()
+    expect(mockedRunQualityTeamAgent).toHaveBeenCalledWith(
       sampleNumber,
-      'What is the current moisture maximum?',
+      'Why did this sample fail?',
     )
   })
 

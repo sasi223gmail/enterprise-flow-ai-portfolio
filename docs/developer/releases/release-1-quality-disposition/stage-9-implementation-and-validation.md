@@ -688,3 +688,100 @@ uv run pytest -q
 ```
 
 The synthetic corpus and governance commands remain dry-run by default and require the documented test-database mutation guard plus explicit `--apply`. Do not run them against the application database. A live Gemini call requires the operator's configured local provider environment; do not print or commit credentials.
+
+
+## 14. Database security implementation — items 16–20
+
+The current Quality Team Agent feature branch adds the database security
+foundation below. The migration is committed but **has not been applied** to
+any local or shared database. PostgreSQL validation is an operator-run gate.
+
+### 14.1 Organization isolation (item 16)
+
+Migration
+`backend/migrations/versions/7c4e9a1d2f60_add_document_rls_and_append_only_decisions.py`
+enables PostgreSQL row-level security for the runtime role
+`ef_portfolio_app_user` on the organization-owned document/RAG tables and
+customer quality-specification tables. Each policy uses the transaction-local
+`app.organization_id` setting for both read/write visibility and write checks.
+An unset or empty tenant setting returns no rows and rejects writes.
+
+RLS is enabled, but not forced on the table owner. The application role must
+not own these tables and must not have SUPERUSER or BYPASSRLS. The separate
+migration role owns/applies schema changes and is never a runtime credential.
+This preserves migration/test setup while ensuring the runtime role is subject
+to RLS.
+
+### 14.2 Retrieval decision protection (item 17)
+
+The migration installs a PostgreSQL trigger that rejects UPDATE and DELETE on
+`documents.document_retrieval_decisions`. The runtime role is granted only
+SELECT and INSERT on that table; UPDATE, DELETE and TRUNCATE are revoked.
+Approval and revocation remain append-only events. A new decision supersedes
+the prior effective decision; history is not edited or removed.
+
+### 14.3 Database role separation (item 18)
+
+`backend/scripts/audit_database_security.py` reports application/migration
+role attributes, role memberships, document table ownership and the runtime
+role's retrieval-decision grants. It is read-only by default and only supports
+the isolated test database. Its optional `--apply` mode tightens the
+retrieval-decision grants; it does not create roles, change ownership, or
+modify role attributes. Review any SUPERUSER, BYPASSRLS, table ownership,
+unexpected role membership, or migration/runtime credential reuse manually.
+
+### 14.4 Tenant context and pooled connections/workers (item 19)
+
+`backend/src/enterprise_flow_ai_api/db/tenant_context.py` sets the tenant with
+PostgreSQL `set_config(..., true)` (transaction-local). The authenticated API
+resolves the active organization from the server-side session and sets this
+context only after membership validation. SQLAlchemy's `after_begin` hook
+reapplies the session's tenant context after each transaction boundary, while
+connection return/commit/rollback clears PostgreSQL's transaction-local value.
+Document chunking, embedding, persistence, retrieval, and governance services
+also set context from their trusted `organization_id` argument. Background
+workers must process one organization per transaction and call
+`set_organization_context(db, organization_id)` before their first tenant
+table query; never accept this value from a model or end-user payload.
+
+### 14.5 Security integration tests (item 20)
+
+- `tests/integration/test_database_security_postgres.py` connects as the
+  runtime application role and checks fail-closed behavior with no tenant,
+  denial for another tenant, visibility for the owning tenant, decision-table
+  grants, and runtime-role attributes/ownership.
+- `tests/integration/test_document_retrieval_authorization_postgres.py`
+  additionally verifies the append-only trigger rejects UPDATE and DELETE.
+- `tests/test_tenant_context.py` checks that tenant context is stored on the
+  SQLAlchemy session and bound as a parameter.
+
+Run after pulling the branch and applying the migration to the dedicated test
+database only:
+
+```bash
+cd /home/sasi/projects/enterprise-flow-ai-portfolio/backend
+
+# Review role configuration first; this is read-only by default.
+uv run python scripts/audit_database_security.py
+
+# Apply schema changes only to the isolated test DB after reviewing Alembic
+# current/head and confirming the configured migration connection target.
+DATABASE_NAME=enterpriseflow_portfolio_test_db uv run alembic upgrade head
+
+# PostgreSQL integration tests use both migration and runtime credentials.
+EF_RUN_POSTGRES_INTEGRATION=1 uv run pytest -q \
+  tests/integration/test_database_security_postgres.py \
+  tests/integration/test_document_retrieval_authorization_postgres.py
+
+uv run pytest -q tests/test_tenant_context.py
+```
+
+Do not run the migration or the script against the application database as
+part of this task. The runtime role must be distinct from the migration role.
+The test fixture verifies that the configured runtime login is not a table
+owner, SUPERUSER, database/role creator, or RLS bypass role. If these checks
+fail, stop and correct the role provisioning separately; do not weaken RLS.
+
+**Validation status:** implementation and tests are committed to GitHub;
+migration execution, role audit output, Ruff, focused PostgreSQL tests, and
+full backend regression remain pending local operator validation.

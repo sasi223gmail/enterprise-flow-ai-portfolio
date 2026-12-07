@@ -31,6 +31,7 @@ from enterprise_flow_ai_api.models.documents.document_rag import (
 )
 from enterprise_flow_ai_api.models.documents.document_version import DocumentVersion
 from enterprise_flow_ai_api.models.identity.permission import Permission
+from enterprise_flow_ai_api.models.platform.facility import Facility
 from enterprise_flow_ai_api.models.platform.organization import Organization
 
 DATASET = "NORTHSTAR_STAGE9_RAG_SYNTHETIC"
@@ -39,6 +40,9 @@ EXPECTED = {
     "NS-CHIPS-COA-001",
     "NS-CHIPS-METHOD-001",
     "NS-CHIPS-INJECTION-001",
+    "NS-QMS-ORG-001",
+    "NS-QMS-ATL-001",
+    "NS-QMS-CHI-001",
 }
 
 
@@ -77,6 +81,15 @@ def main() -> int:
                 organization = db.scalar(select(Organization).where(Organization.code == "NORTHSTAR"))
                 if organization is None:
                     raise RuntimeError("Northstar organization not found.")
+                facilities = {
+                    facility.code: facility
+                    for facility in db.scalars(
+                        select(Facility).where(
+                            Facility.organization_id == organization.id,
+                            Facility.status == "ACTIVE",
+                        )
+                    ).all()
+                }
                 documents = db.scalars(
                     select(Document).where(
                         Document.organization_id == organization.id,
@@ -136,6 +149,19 @@ def main() -> int:
                     for document in documents
                     if document.external_reference == "NS-CHIPS-SPEC-001"
                 )
+                document_scope_by_reference = {
+                    document.external_reference: document.facility_id
+                    for document in documents
+                }
+                chunk_scope_matches_document = all(
+                    chunk_set.facility_id
+                    == next(
+                        document.facility_id
+                        for document in documents
+                        if document.id == chunk_set.document_id
+                    )
+                    for chunk_set in chunk_sets
+                )
                 spec_versions = sorted(
                         version.version_number
                         for version in versions
@@ -147,17 +173,24 @@ def main() -> int:
                     for decision in decisions
                 )
                 checks = {
-                    "logical documents": len(documents) == 4,
-                    "available versions": len(versions) == 5 and all(v.status == "AVAILABLE" for v in versions),
+                    "logical documents": len(documents) == 7,
+                    "document scope policy": (
+                        document_scope_by_reference.get("NS-QMS-ORG-001") is None
+                        and document_scope_by_reference.get("NS-QMS-ATL-001") == facilities["ATLANTA"].id
+                        and document_scope_by_reference.get("NS-QMS-CHI-001") == facilities["CHICAGO"].id
+                        and document_scope_by_reference.get("NS-CHIPS-COA-001") == facilities["MIAMI"].id
+                    ),
+                    "chunk-set scope matches source document": chunk_scope_matches_document,
+                    "available versions": len(versions) == 8 and all(v.status == "AVAILABLE" for v in versions),
                     "specification has superseding revision 2": spec_versions == [1, 2],
-                    "completed chunk sets": len(chunk_sets) == 5 and all(s.status == "CHUNKED" for s in chunk_sets),
-                    "embedded chunk sets": len(chunk_sets) == 5 and all(
+                    "completed chunk sets": len(chunk_sets) == 8 and all(s.status == "CHUNKED" for s in chunk_sets),
+                    "embedded chunk sets": len(chunk_sets) == 8 and all(
                         s.embedding_status == "EMBEDDED"
                         and s.embedding_dimensions == 768
                         and s.embedding_task_type == "RETRIEVAL_DOCUMENT"
                         for s in chunk_sets
                     ),
-                    "chunks": len(chunks) == 5 and all(c.embedding is not None and len(c.embedding) == 768 for c in chunks),
+                    "chunks": len(chunks) == 8 and all(c.embedding is not None and len(c.embedding) == 768 for c in chunks),
                     "governance decisions reference this corpus": decisions_are_scoped,
                     "RAG permission catalogue is registered": permission_codes == {
                         DOCUMENTS_RAG_RETRIEVE.code,

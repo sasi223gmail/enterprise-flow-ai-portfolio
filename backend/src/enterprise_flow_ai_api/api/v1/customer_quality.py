@@ -228,7 +228,7 @@ async def ask_standalone_quality_assistant(
             )
             facility_id = authorized_batch.facility_id
         else:
-            authorized_facility_ids = resolve_authorized_facility_scope(
+            resolve_authorized_facility_scope(
                 db, organization_id=principal.organization.id,
                 membership_id=principal.membership.id,
                 permission_codes=("quality.inspections.read", DOCUMENTS_RAG_RETRIEVE.code),
@@ -377,7 +377,10 @@ async def ask_standalone_quality_assistant(
             quality_evidence=context.evidence if context else None,
             before_generation=db.rollback, customer_chunk_set_id=customer_chunk_set_id,
             additional_chunk_set_ids=context.coa_chunk_set_ids if context else (),
-            authorized_facility_ids=authorized_facility_ids if context is None else None,
+            authorization_permission_codes=(
+                "quality.inspections.read",
+                DOCUMENTS_RAG_RETRIEVE.code,
+            ),
         )
         return QualityAssistantQuestionResponse(
             answer=result.answer, status=result.status,

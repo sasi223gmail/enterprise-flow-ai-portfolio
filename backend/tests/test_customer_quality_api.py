@@ -82,7 +82,9 @@ def test_standalone_assistant_uses_facility_scope_for_general_questions(client, 
         membership_id=principal.membership.id,
         permission_codes=("quality.inspections.read", DOCUMENTS_RAG_RETRIEVE.code),
     )
-    assert answer.await_args.kwargs["authorized_facility_ids"] == frozenset({facility_id})
+    assert answer.await_args.kwargs["authorization_permission_codes"] == (
+        "quality.inspections.read", DOCUMENTS_RAG_RETRIEVE.code
+    )
 
 
 def test_customer_context_scopes_retrieval_to_selected_customer_spec(client, db, monkeypatch):

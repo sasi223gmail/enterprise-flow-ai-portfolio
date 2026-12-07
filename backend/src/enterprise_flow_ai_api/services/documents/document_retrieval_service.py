@@ -88,7 +88,7 @@ def retrieve_approved_document_chunks(
     limit: int = DEFAULT_RETRIEVAL_LIMIT,
     customer_chunk_set_id: UUID | None = None,
     additional_chunk_set_ids: tuple[UUID, ...] = (),
-    authorized_facility_ids: frozenset[UUID] | None = None,
+    authorization_permission_codes: tuple[str, ...] = (DOCUMENTS_RAG_RETRIEVE.code,),
 ) -> list[RetrievedDocumentChunk]:
     """Return nearest chunks whose exact source version is currently approved.
 
@@ -101,7 +101,7 @@ def retrieve_approved_document_chunks(
 
     document_scope = resolve_authorized_facility_scope(
         db, organization_id=organization_id, membership_id=membership_id,
-        permission_codes=(DOCUMENTS_RAG_RETRIEVE.code,),
+        permission_codes=authorization_permission_codes,
     )
     if facility_id is not None:
         _require_authorized_human(
@@ -109,12 +109,8 @@ def retrieve_approved_document_chunks(
             permission_code=DOCUMENTS_RAG_RETRIEVE.code, facility_id=facility_id,
         )
         effective_facility_ids = frozenset({facility_id})
-    elif authorized_facility_ids is None:
-        effective_facility_ids = document_scope
-    elif document_scope is None:
-        effective_facility_ids = authorized_facility_ids
     else:
-        effective_facility_ids = authorized_facility_ids.intersection(document_scope)
+        effective_facility_ids = document_scope
 
     latest_sequence = (
         select(func.max(DocumentRetrievalDecision.decision_sequence))

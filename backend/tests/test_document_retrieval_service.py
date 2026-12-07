@@ -102,11 +102,14 @@ def test_retrieval_includes_shared_and_requested_facility_documents(monkeypatch)
 def test_unscoped_retrieval_filters_shared_and_authorized_facilities(monkeypatch):
     db = MagicMock()
     allowed = frozenset({uuid4(), uuid4()})
-    monkeypatch.setattr(retrieval, "resolve_authorized_facility_scope", lambda *args, **kwargs: None)
+    monkeypatch.setattr(
+        retrieval, "resolve_authorized_facility_scope",
+        lambda *args, **kwargs: allowed,
+    )
     db.execute.return_value.all.return_value = []
     retrieval.retrieve_approved_document_chunks(
         db, organization_id=uuid4(), membership_id=uuid4(), facility_id=None,
-        authorized_facility_ids=allowed, query_embedding=[0.05] * 768,
+        query_embedding=[0.05] * 768,
     )
     sql = str(db.execute.call_args.args[0].compile(dialect=postgresql.dialect()))
     assert "documents.document_chunk_sets.facility_id IS NULL" in sql

@@ -16,13 +16,7 @@ down_revision: str | Sequence[str] | None = (
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-_TENANT_TABLES = (
-    ("documents", "documents"),
-    ("documents", "document_versions"),
-    ("documents", "document_extractions"),
-    ("documents", "document_chunk_sets"),
-    ("documents", "document_chunks"),
-    ("documents", "document_retrieval_decisions"),
+_MQT_TENANT_TABLES = (
     ("mqt", "customers"),
     ("mqt", "customer_quality_specifications"),
     ("mqt", "customer_quality_specification_requirements"),
@@ -31,7 +25,56 @@ _TENANT_TABLES = (
 
 def upgrade() -> None:
     """Enable fail-closed organization RLS for the runtime application role."""
-    for schema, table in _TENANT_TABLES:
+    # Discover every current organization-owned document table instead of
+    # maintaining a partial list that could omit newly added RAG tables.
+    op.execute(
+        """
+        DO $
+        DECLARE
+            table_record record;
+            policy_name text;
+        BEGIN
+            FOR table_record IN
+                SELECT c.relname
+                FROM pg_class AS c
+                JOIN pg_namespace AS n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'documents'
+                  AND c.relkind IN ('r', 'p')
+                  AND EXISTS (
+                      SELECT 1
+                      FROM information_schema.columns AS col
+                      WHERE col.table_schema = 'documents'
+                        AND col.table_name = c.relname
+                        AND col.column_name = 'organization_id'
+                  )
+            LOOP
+                policy_name := left(
+                    'rls_' || table_record.relname || '_organization',
+                    63
+                );
+                EXECUTE format(
+                    'ALTER TABLE documents.%I ENABLE ROW LEVEL SECURITY',
+                    table_record.relname
+                );
+                EXECUTE format(
+                    'CREATE POLICY %I ON documents.%I '
+                    'FOR ALL TO ef_portfolio_app_user '
+                    'USING (organization_id = '
+                    'NULLIF(current_setting(''app.organization_id'', true), '
+                    '''')::uuid) '
+                    'WITH CHECK (organization_id = '
+                    'NULLIF(current_setting(''app.organization_id'', true), '
+                    '''')::uuid)',
+                    policy_name,
+                    table_record.relname
+                );
+            END LOOP;
+        END;
+        $
+        """
+    )
+
+    for schema, table in _MQT_TENANT_TABLES:
         policy_name = f"rls_{table}_organization"
         op.execute(
             f'ALTER TABLE "{schema}"."{table}" ENABLE ROW LEVEL SECURITY'
@@ -107,7 +150,7 @@ def downgrade() -> None:
         TO ef_portfolio_app_user
         """
     )
-    for schema, table in reversed(_TENANT_TABLES):
+    for schema, table in reversed(_MQT_TENANT_TABLES):
         op.execute(
             f'DROP POLICY IF EXISTS "rls_{table}_organization" '
             f'ON "{schema}"."{table}"'
@@ -115,3 +158,43 @@ def downgrade() -> None:
         op.execute(
             f'ALTER TABLE "{schema}"."{table}" DISABLE ROW LEVEL SECURITY'
         )
+
+    op.execute(
+        """
+        DO $
+        DECLARE
+            table_record record;
+            policy_name text;
+        BEGIN
+            FOR table_record IN
+                SELECT c.relname
+                FROM pg_class AS c
+                JOIN pg_namespace AS n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'documents'
+                  AND c.relkind IN ('r', 'p')
+                  AND EXISTS (
+                      SELECT 1
+                      FROM information_schema.columns AS col
+                      WHERE col.table_schema = 'documents'
+                        AND col.table_name = c.relname
+                        AND col.column_name = 'organization_id'
+                  )
+            LOOP
+                policy_name := left(
+                    'rls_' || table_record.relname || '_organization',
+                    63
+                );
+                EXECUTE format(
+                    'DROP POLICY IF EXISTS %I ON documents.%I',
+                    policy_name,
+                    table_record.relname
+                );
+                EXECUTE format(
+                    'ALTER TABLE documents.%I DISABLE ROW LEVEL SECURITY',
+                    table_record.relname
+                );
+            END LOOP;
+        END;
+        $
+        """
+    )

@@ -3,26 +3,21 @@
 **Product area:** Manufacturing Quality (MQT)  
 **Audience:** Quality operators, inspectors, supervisors, quality engineers, and application evaluators  
 **Application:** EnterpriseFlow AI  
-**Scope:** Governed Quality Document Knowledge and Authorized Sample Investigation
+**Scope:** General MQT questions, authorized sample and batch investigation, customer-specific quality requirements, and governed quality-document knowledge
 
 This guide explains what the Quality Team Agent can help users investigate, which evidence it can use, how to ask useful questions, and what it must not do. It uses business-facing capability names rather than internal implementation-stage numbers.
 
-> **Important capability boundary:** The authorized agent-tool implementation currently registers one model-callable, read-only operation: `get_quality_sample_investigation`. Its only input is a Sample Number. It returns a structured, authorized investigation record. The tool registry itself does not provide arbitrary document search, general database querying, or write operations. Governed document retrieval is a separate application capability and is intended to be orchestrated by the application around the agent. Prompt examples below describe supported question patterns within those data boundaries; they are not a promise that every wording or multi-step conversation is already wired into every deployed UI.
+> **Capability and safety boundary:** The Quality Team Agent supports general MQT questions and optional sample, batch, and customer/product context through the governed `POST /api/v1/quality/assistant` workflow. The server—not the model—resolves operational records, enforces organization/facility and document-retrieval permissions, and retrieves only eligible approved quality documents. The separate Stage 10 sample-investigation runtime retains one fixed read-only tool, `get_quality_sample_investigation`, selected and executed by the server. Neither workflow exposes arbitrary database access or business write actions.
 
 ## 1. What the Quality Team Agent is for
 
-The Quality Team Agent helps a user understand manufacturing quality evidence. It is designed to bring together two complementary capabilities:
+The Quality Team Agent is the common natural-language entry point for Manufacturing Quality work. It supports:
 
-1. **Governed Quality Document Knowledge** finds relevant evidence from eligible, approved MQT quality documents. Examples include product specifications, customer quality requirements, and approved test procedures.
-2. **Authorized Sample Investigation** reads an existing sample investigation through the authenticated user's organization and facility permissions. It provides sample, measurement, batch, product, nonconformance, hold, disposition, approval-history, and evidence-gap information.
-
-The distinction is simple:
-
-| User need | Capability |
-|---|---|
-| Find what an approved specification or procedure says | Governed Quality Document Knowledge |
-| Find what happened to a particular sample | Authorized Sample Investigation |
-| Explain a sample result using both the recorded investigation and approved specification evidence | Combined agent workflow, where the application has enabled both retrieval and investigation orchestration |
+- **General MQT questions:** quality workflows, inspection concepts, nonconformance handling, quality holds, disposition governance, and approved procedures, subject to available approved evidence.
+- **Sample investigation:** recorded sample status, measurements, requirements snapshots, associated batch/product/facility, nonconformance, hold, disposition/approval history, and evidence gaps.
+- **Batch investigation:** production and batch status, associated samples, recorded measurements, quality events, and eligible batch-linked COA evidence.
+- **Customer/product questions:** effective customer-specific requirements resolved through the governed customer specification service.
+- **Combined questions:** compare authorized operational evidence with currently approved quality-document evidence and cite document sources.
 
 The agent supports investigation and explanation. It does not replace the quality management system, deterministic inspection rules, authorized human review, or formal disposition workflow.
 
@@ -49,14 +44,14 @@ The initial corpus is restricted to MQT quality documents. It is not a general e
 
 ### 2.2 Authorized Sample Investigation
 
-The sample investigation capability exposes one allow-listed read-only tool:
+The sample-specific investigation capability uses one allow-listed read-only application tool:
 
 - **Tool name:** `get_quality_sample_investigation`
 - **Required input:** `sample_number` (a nonblank string, maximum 255 characters)
 - **Permission:** `quality.inspections.read`
 - **Scope:** organization and facility are resolved and authorized by the server using the signed-in user's authenticated principal and the sample's persisted business relationships.
 
-The model/user cannot supply or override organization ID, facility ID, membership identity, or authorization context. Extra input fields are rejected.
+This tool is server-selected; the model does not choose it or supply organization, facility, membership, or authorization context. The general workspace also supports batch and document questions through server-controlled services described below.
 
 For an authorized sample, the investigation result can contain:
 
@@ -74,6 +69,14 @@ For an authorized sample, the investigation result can contain:
 - Explicit evidence gaps.
 
 The tool reuses the existing authorized MQT investigation service. It does not calculate or change a quality result, and it does not independently make a disposition decision.
+
+### 2.3 General MQT questions, batch context, and combined evidence
+
+The unified workspace sends questions to `POST /api/v1/quality/assistant`. The user may omit context for a general MQT question, select one Sample Number, select one Batch Number, or supply a customer/product pair with an effective date. Sample and batch context cannot be combined in one request. The backend also detects identifiers in the question and rejects conflicting context.
+
+For sample and batch questions, the application authorizes the record at its facility and assembles operational evidence from MQT tables. Batch evidence includes associated sample investigations and eligible batch-linked COA sources. For customer/product questions, the application resolves the effective specification deterministically and restricts retrieval to its selected approved source; it does not substitute a different customer's specification. For general questions without operational context, only authorized approved MQT document evidence can support factual answers.
+
+The response distinguishes `ANSWERED` from `INSUFFICIENT_EVIDENCE` and includes citations for retrieved document sources. A missing approved source must result in an explicit evidence limitation, not an invented requirement.
 
 ## 3. How to ask questions
 
@@ -158,7 +161,7 @@ Expected behavior: state that the available approved evidence is insufficient, i
 
 ## 5. Prompt catalogue — Authorized Sample Investigation
 
-The current tool contract accepts a Sample Number and returns the structured investigation evidence described in Section 2.2. The examples below are ways a user can ask the agent to explain fields contained in that investigation result. The tool itself does not accept a free-form question, arbitrary filters, a batch ID, or a user-selected tenant/facility scope.
+The sample investigation tool accepts a Sample Number and returns the structured investigation evidence described in Section 2.2. The unified Quality Team Agent workspace also accepts general MQT questions and optional batch/customer context through the server-controlled workflow in Section 2.3. Neither interface accepts arbitrary filters or user-selected tenant/facility scope.
 
 Use this placeholder format with a real sample that you are authorized to access:
 
@@ -363,7 +366,7 @@ The local React frontend is normally available at:
 - **Backend API:** `http://localhost:8000`
 - **Backend API documentation:** `http://localhost:8000/docs`
 
-Use the frontend for user-experience validation. The backend API documentation is useful for inspecting available routes; it is not the conversational user interface.
+Open the **Quality Team Agent** workspace for general MQT, batch, sample, and customer/product questions. The sample investigation view also provides an agent panel pre-scoped to the selected sample. The backend API documentation is useful for inspecting routes; it is not the conversational user interface.
 
 Suggested checks:
 
@@ -412,8 +415,8 @@ The user-facing names in this guide map to these implementation concepts:
 
 - Governed Quality Document Knowledge: PostgreSQL/pgvector, Gemini embeddings (`gemini-embedding-2`, 768 dimensions), versioned chunk sets, explicit approval/revocation decisions, and authorization-aware retrieval.
 - Authorized Sample Investigation: `QualityAssistantToolRegistry`, `get_quality_sample_investigation`, strict `sample_number` input validation, `authorize_quality_sample`, and `get_quality_sample_investigation` application service.
-- The tool registry currently contains one model-callable tool. Do not expand the user-facing prompt catalogue into a claim that additional model-callable tools exist.
-- Approved document retrieval is server-controlled; it is not another model-callable Stage 10 tool.
+- The sample-specific tool registry contains one fixed read-only tool. The general workspace is orchestrated by server-side application services; it does not let the model choose tools or construct database queries.
+- Approved document retrieval and customer-specification resolution are server-controlled. They are not arbitrary model-callable tools.
 - The agent is not an unrestricted database agent and must not bypass deterministic MQT logic or human approval.
 
 For engineering implementation details, see:

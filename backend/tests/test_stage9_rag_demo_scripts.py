@@ -104,3 +104,38 @@ def test_governance_cli_defaults_to_plan_only(monkeypatch, capsys):
     output = capsys.readouterr().out
     assert "DRY RUN" in output
     assert "no database connection" in output
+
+def test_rag_seed_requires_existing_active_permissions_without_writing_catalogue():
+    from types import SimpleNamespace
+
+    seed = load_script("seed_stage9_rag_demo.py")
+
+    class ReadOnlyPermissionSession:
+        def __init__(self, permissions):
+            self.permissions = iter(permissions)
+            self.lookups = 0
+
+        def scalar(self, _statement):
+            self.lookups += 1
+            return next(self.permissions)
+
+        def add(self, _record):
+            raise AssertionError("The seed must not create permission records.")
+
+        def flush(self):
+            raise AssertionError("The seed must not flush permission catalogue changes.")
+
+    db = ReadOnlyPermissionSession(
+        [SimpleNamespace(status="ACTIVE") for _ in range(3)]
+    )
+    seed.ensure_permission_catalogue(db)
+    assert db.lookups == 3
+
+    missing_permission_db = ReadOnlyPermissionSession([None])
+    try:
+        seed.ensure_permission_catalogue(missing_permission_db)
+    except RuntimeError as exc:
+        assert "is not registered" in str(exc)
+    else:
+        raise AssertionError("Missing permission definitions must stop the seed.")
+

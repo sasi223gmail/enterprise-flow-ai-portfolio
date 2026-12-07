@@ -1,6 +1,6 @@
 """Read-only customer specification catalogue and deterministic resolver API."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -276,7 +276,9 @@ async def ask_standalone_quality_assistant(
                 or batch_evidence.get("production_completed_at")
             )
             if raw_effective_date:
-                if isinstance(raw_effective_date, date):
+                if isinstance(raw_effective_date, datetime):
+                    specification_date = raw_effective_date.date()
+                elif isinstance(raw_effective_date, date):
                     specification_date = raw_effective_date
                 else:
                     specification_date = date.fromisoformat(str(raw_effective_date)[:10])

@@ -6,6 +6,11 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
+from enterprise_flow_ai_api.ai.exceptions import (
+    AIConfigurationError,
+    AIProviderError,
+    AITimeoutError,
+)
 from enterprise_flow_ai_api.api.dependencies import get_current_principal
 from enterprise_flow_ai_api.api.v1 import customer_quality as api
 from enterprise_flow_ai_api.db.session import get_db
@@ -456,4 +461,47 @@ def test_sample_specification_request_rejects_a_different_product(client, db, mo
     assert response.status_code == 409
     assert "does not match the product recorded" in response.json()["detail"]
     resolve.assert_not_called()
+    db.commit.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("failure", "expected_status", "expected_detail"),
+    [
+        (
+            AIConfigurationError("private configuration detail"),
+            503,
+            "Quality Assistant is not configured.",
+        ),
+        (
+            AITimeoutError("private timeout detail"),
+            504,
+            "Quality Assistant provider timed out.",
+        ),
+        (
+            AIProviderError("private provider detail"),
+            502,
+            "Quality Assistant provider failed.",
+        ),
+    ],
+)
+def test_standalone_assistant_maps_provider_failures_safely_without_writes(
+    client, db, monkeypatch, failure, expected_status, expected_detail
+):
+    monkeypatch.setattr(api, "require_permission", Mock())
+    monkeypatch.setattr(api, "_require_authorized_human", Mock())
+    monkeypatch.setattr(api, "create_embedding_gateway", Mock(return_value=Mock()))
+    monkeypatch.setattr(api, "create_ai_gateway", Mock(return_value=Mock()))
+    generate = AsyncMock(side_effect=failure)
+    monkeypatch.setattr(api, "answer_quality_question", generate)
+
+    response = client.post(
+        "/api/v1/quality/assistant",
+        json={"question": "Explain the MQT quality hold review process."},
+    )
+
+    assert response.status_code == expected_status
+    assert response.json()["detail"] == expected_detail
+    assert "private" not in response.text
+    generate.assert_awaited_once()
+    db.rollback.assert_called()
     db.commit.assert_not_called()

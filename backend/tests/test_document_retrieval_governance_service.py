@@ -280,3 +280,38 @@ def test_revocation_rejects_already_revoked_set(
         )
 
     db.flush.assert_not_called()
+
+
+def test_facility_scope_resolver_intersects_active_permission_assignments(monkeypatch):
+    organization_id = uuid4()
+    membership_id = uuid4()
+    membership = SimpleNamespace(user_id=uuid4())
+    user = SimpleNamespace(id=membership.user_id)
+    shared_facility = uuid4()
+    db = MagicMock()
+    db.scalar.side_effect = [membership, user]
+    db.scalars.side_effect = [
+        SimpleNamespace(all=lambda: [shared_facility, uuid4()]),
+        SimpleNamespace(all=lambda: [shared_facility]),
+    ]
+
+    scope = governance.resolve_authorized_facility_scope(
+        db, organization_id=organization_id, membership_id=membership_id,
+        permission_codes=("quality.inspections.read", "documents.rag.retrieve"),
+    )
+
+    assert scope == frozenset({shared_facility})
+
+
+def test_facility_scope_resolver_rejects_missing_required_permission():
+    db = MagicMock()
+    membership = SimpleNamespace(user_id=uuid4())
+    user = SimpleNamespace(id=membership.user_id)
+    db.scalar.side_effect = [membership, user]
+    db.scalars.return_value.all.return_value = []
+
+    with pytest.raises(governance.DocumentRetrievalGovernanceAuthorizationError):
+        governance.resolve_authorized_facility_scope(
+            db, organization_id=uuid4(), membership_id=uuid4(),
+            permission_codes=("quality.inspections.read",),
+        )

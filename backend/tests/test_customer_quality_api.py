@@ -12,6 +12,7 @@ from enterprise_flow_ai_api.ai.exceptions import (
     AITimeoutError,
 )
 from enterprise_flow_ai_api.api.dependencies import get_current_principal
+from enterprise_flow_ai_api.core.permission_catalog import DOCUMENTS_RAG_RETRIEVE
 from enterprise_flow_ai_api.api.v1 import customer_quality as api
 from enterprise_flow_ai_api.db.session import get_db
 from enterprise_flow_ai_api.main import app

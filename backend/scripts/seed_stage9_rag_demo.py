@@ -344,7 +344,7 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
             db.flush()
         elif (
             document.organization_id != organization.id
-            or document.facility_id != facility.id
+            or document.facility_id != source_facility_id
             or document.source_system != DATASET
         ):
             raise RuntimeError(

@@ -22,6 +22,8 @@ def test_retrieval_requires_human_retrieval_permission(monkeypatch):
         calls.append(kwargs)
         return membership
 
+    facility_id = uuid4()
+    monkeypatch.setattr(retrieval, "resolve_authorized_facility_scope", lambda *args, **kwargs: frozenset({facility_id}))
     monkeypatch.setattr(retrieval, "_require_authorized_human", authorize)
     db.execute.return_value.all.return_value = []
 
@@ -29,7 +31,7 @@ def test_retrieval_requires_human_retrieval_permission(monkeypatch):
         db,
         organization_id=uuid4(),
         membership_id=membership.id,
-        facility_id=uuid4(),
+        facility_id=facility_id,
         query_embedding=[0.01] * 768,
     )
 
@@ -69,13 +71,18 @@ def test_retrieval_query_filters_to_latest_approved_decision(monkeypatch):
 
 def test_retrieval_includes_shared_and_requested_facility_documents(monkeypatch):
     db = MagicMock()
+    facility_id = uuid4()
+    monkeypatch.setattr(
+        retrieval,
+        "resolve_authorized_facility_scope",
+        lambda *args, **kwargs: frozenset({facility_id}),
+    )
     monkeypatch.setattr(
         retrieval,
         "_require_authorized_human",
         lambda *args, **kwargs: SimpleNamespace(id=uuid4()),
     )
     db.execute.return_value.all.return_value = []
-    facility_id = uuid4()
 
     retrieval.retrieve_approved_document_chunks(
         db,

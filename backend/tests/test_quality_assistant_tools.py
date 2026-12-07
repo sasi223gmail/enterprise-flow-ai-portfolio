@@ -1,6 +1,7 @@
 """Unit tests for the Quality Team Assistant tool contracts."""
 
 import pytest
+from fastapi import HTTPException
 from pydantic import ValidationError
 
 from enterprise_flow_ai_api.services.mqt.quality_assistant_tools import (
@@ -152,3 +153,60 @@ def test_investigation_tool_uses_server_principal_scope(monkeypatch) -> None:
     assert "organization_id" not in result
     assert "facility_id" not in result
     assert "_authorization" not in result
+
+
+
+def test_registry_rejects_non_object_tool_arguments() -> None:
+    registry = QualityAssistantToolRegistry.__new__(QualityAssistantToolRegistry)
+    registry._db = None
+    registry._principal = None
+    registry._definitions = {
+        "get_quality_sample_investigation": QualityAssistantToolDefinition(
+            name="get_quality_sample_investigation",
+            description="Read only.",
+            input_model=GetQualitySampleInvestigationInput,
+        )
+    }
+    registry._handlers = {
+        "get_quality_sample_investigation": lambda payload: {}
+    }
+
+    with pytest.raises(InvalidQualityAssistantToolInputError):
+        registry.execute("get_quality_sample_investigation", ["SMP-001"])
+
+
+def test_investigation_tool_does_not_load_evidence_when_authorization_fails(
+    monkeypatch,
+) -> None:
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    import enterprise_flow_ai_api.services.mqt.quality_assistant_tools as tools
+
+    principal = SimpleNamespace(
+        organization=SimpleNamespace(id=uuid4()),
+        membership=SimpleNamespace(id=uuid4()),
+    )
+    load_investigation = pytest.MonkeyPatch()
+
+    def deny(*args, **kwargs):
+        raise HTTPException(status_code=403, detail="Permission denied.")
+
+    monkeypatch.setattr(tools, "authorize_quality_sample", deny)
+    monkeypatch.setattr(
+        tools,
+        "get_quality_sample_investigation",
+        lambda *args, **kwargs: load_investigation.setattr(
+            tools, "get_quality_sample_investigation", lambda *_a, **_k: None
+        ),
+    )
+
+    registry = QualityAssistantToolRegistry(object(), principal)
+
+    with pytest.raises(HTTPException) as exc_info:
+        registry.execute(
+            "get_quality_sample_investigation",
+            {"sample_number": "SMP-001"},
+        )
+
+    assert exc_info.value.status_code == 403

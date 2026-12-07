@@ -1,4 +1,4 @@
-""""Tests for the constrained Quality Team Agent runtime."""
+"""Tests for the constrained Quality Team Agent runtime."""
 
 import asyncio
 from typing import ClassVar
@@ -49,7 +49,7 @@ class FakeRegistry:
             "sample": {"sample_number": "SMP-001", "status": "FAILED"},
             "measurements": [
                 {"code": "PH", "result": "FAIL", "numeric_value": "5.2"}
-n            ],
+            ],
             "evidence_gaps": ["No approved quality-document evidence is available."],
         }
 

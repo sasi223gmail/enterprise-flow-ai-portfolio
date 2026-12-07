@@ -23,6 +23,7 @@ from enterprise_flow_ai_api.ai.models import (
     EmbeddingRequest,
     EmbeddingTaskType,
 )
+from enterprise_flow_ai_api.core.permission_catalog import DOCUMENTS_RAG_RETRIEVE
 from enterprise_flow_ai_api.services.documents.document_retrieval_service import (
     DEFAULT_RETRIEVAL_LIMIT,
     EMBEDDING_DIMENSIONS,

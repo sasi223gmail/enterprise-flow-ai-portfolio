@@ -13,6 +13,7 @@ from enterprise_flow_ai_api.ai.models import (
     EmbeddingResponse,
     EmbeddingTaskType,
 )
+from enterprise_flow_ai_api.core.permission_catalog import DOCUMENTS_RAG_RETRIEVE
 from enterprise_flow_ai_api.services.documents import quality_rag_service as rag
 
 
@@ -95,6 +96,7 @@ def test_quality_question_uses_query_embedding_and_approved_retrieval(monkeypatc
         facility_id=facility_id,
         query_embedding=tuple([0.1] * 768),
         limit=8,
+        authorization_permission_codes=(DOCUMENTS_RAG_RETRIEVE.code,),
     )
     ai_gateway.generate.assert_awaited_once()
     generation_request = ai_gateway.generate.await_args.args[0]

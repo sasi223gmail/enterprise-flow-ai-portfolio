@@ -179,6 +179,13 @@ def main() -> int:
                         and document_scope_by_reference.get("NS-QMS-ATL-001") == facilities["ATLANTA"].id
                         and document_scope_by_reference.get("NS-QMS-CHI-001") == facilities["CHICAGO"].id
                         and document_scope_by_reference.get("NS-CHIPS-COA-001") == facilities["MIAMI"].id
+                        and all(
+                            document.facility_id == facilities["MIAMI"].id
+                            for document in documents
+                            if document.external_reference not in {
+                                "NS-QMS-ORG-001", "NS-QMS-ATL-001", "NS-QMS-CHI-001"
+                            }
+                        )
                     ),
                     "chunk-set scope matches source document": chunk_scope_matches_document,
                     "available versions": len(versions) == 8 and all(v.status == "AVAILABLE" for v in versions),

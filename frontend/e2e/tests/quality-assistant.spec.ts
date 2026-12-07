@@ -7,18 +7,18 @@ const investigationPath = `/api/v1/quality/samples/${encodeURIComponent(sampleNu
 
 const grounded = {
   sample_number: sampleNumber,
-  answer: 'The approved maximum moisture limit is 2.3%.',
+  answer: 'The approved maximum moisture limit is 2.5%.',
   status: 'ANSWERED',
   citations: [{
-    source_id: 'NS-CHIPS-SPEC-001',
+    source_id: 'NS-DARK-70-SPEC-001',
     document_id: 'spec-001',
-    document_title: 'Semi-Sweet Chocolate Chips Quality Specification',
+    document_title: 'Northstar Dark Chocolate 70% Quality Specification',
     document_version: 2,
     chunk_id: 'chunk-001',
     chunk_set_id: 'set-002',
     page_start: 4,
     page_end: 4,
-    section_path: '4.2 Moisture',
+    section_path: 'Moisture',
   }],
   provider: 'gemini',
   model: 'gemini-3.5-flash-lite',
@@ -192,7 +192,7 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
         await ask(page)
         await expect(page.getByText(grounded.answer)).toBeVisible()
         if (id === 16) await expect(page.getByText('SOURCE-GROUNDED')).toBeVisible()
-        if (id === 17) await expect(page.getByText('NS-CHIPS-SPEC-001')).toBeVisible()
+        if (id === 17) await expect(page.getByText('NS-DARK-70-SPEC-001')).toBeVisible()
         if (id === 18) await expect(page.getByText(grounded.citations[0].document_title)).toBeVisible()
         if (id === 19) await expect(page.getByText('Version 2')).toBeVisible()
         if (id === 20) await expect(page.getByText('Page 4')).toBeVisible()

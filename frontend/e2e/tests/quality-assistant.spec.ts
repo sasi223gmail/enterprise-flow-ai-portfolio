@@ -467,7 +467,8 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
     await expect(page.getByText('INSUFFICIENT EVIDENCE')).toBeVisible()
   })
-}))
+})
+)
 const investigationPath = `/api/v1/quality/samples/${encodeURIComponent(sampleNumber)}/investigation`
 
 const grounded = {
@@ -844,7 +845,7 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
   })
 
 
-test.describe('Standalone MQT Quality Assistant workspace', () => {
+test.describe('Standalone Quality Team Agent workspace', () => {
   test('opens independently of Sample Investigation and answers a general question', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('.user-session')).toBeVisible()
@@ -852,9 +853,9 @@ test.describe('Standalone MQT Quality Assistant workspace', () => {
       status: 200, contentType: 'application/json',
       body: JSON.stringify([{ customer_code: 'MARS01', display_name: 'Mars', is_synthetic: true }]),
     }))
-    await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
+    await page.getByRole('button', { name: 'Quality Team Agent' }).click()
     await expect(
-      page.getByRole('heading', { name: 'Ask Quality Team Agent', level: 1 })
+      page.getByRole('heading', { name: 'Quality Team Agent', level: 1 })
     ).toBeVisible()
     await expect(page.getByLabel('Your question')).toBeVisible()
 

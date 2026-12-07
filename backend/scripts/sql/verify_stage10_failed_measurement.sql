@@ -1,4 +1,5 @@
 -- Read-only verification for seed_stage10_failed_measurement.py.
+\\set ON_ERROR_STOP on
 -- Run with psql against enterpriseflow_portfolio_test_db.
 -- The only session change is transaction-local tenant context; ROLLBACK clears it.
 

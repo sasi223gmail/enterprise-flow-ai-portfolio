@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import {
-  runQualityTeamAgentInvestigation,
-  type QualityTeamAgentInvestigation,
+  askQualityTeamAgent,
+  type QualityTeamAgentAnswer,
   QualityApiError,
 } from '../api/quality'
 
@@ -13,7 +13,7 @@ export default function QualityAssistant({
   sampleNumber,
 }: QualityAssistantProps) {
   const [question, setQuestion] = useState('')
-  const [answer, setAnswer] = useState<QualityTeamAgentInvestigation | null>(null)
+  const [answer, setAnswer] = useState<QualityTeamAgentAnswer | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -24,13 +24,15 @@ export default function QualityAssistant({
     setAnswer(null)
 
     try {
-      const result = await runQualityTeamAgentInvestigation(sampleNumber, question)
+      const result = await askQualityTeamAgent(question, {
+        sample_number: sampleNumber,
+      })
       setAnswer(result)
     } catch (err) {
       setError(
         err instanceof QualityApiError || err instanceof Error
           ? err.message
-          : 'Unable to complete the quality investigation.',
+          : 'Unable to complete the quality question.',
       )
     } finally {
       setLoading(false)
@@ -41,11 +43,11 @@ export default function QualityAssistant({
     <section className="panel quality-assistant-panel" aria-labelledby="quality-assistant-title">
       <div className="section-heading">
         <div>
-          <h2 id="quality-assistant-title">Quality Team Agent</h2>
+          <h2 id="quality-assistant-title">Ask Quality Team Agent</h2>
           <p>
-            Ask a question about this sample. The agent uses the authorized,
-            read-only sample investigation tool and returns a summary of recorded
-            quality evidence. Answers are advisory; evidence gaps are shown explicitly.
+            Ask any question about this sample, its batch, recorded quality events,
+            or applicable approved procedures. The agent combines authorized
+            operational evidence with governed quality-document sources.
           </p>
         </div>
       </div>
@@ -56,17 +58,17 @@ export default function QualityAssistant({
           id="quality-assistant-question"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
-          placeholder="e.g. Why did this sample fail, and what evidence is missing?"
+          placeholder="e.g. Summarize the sample results, applicable requirements, and any evidence gaps."
           rows={3}
           maxLength={2000}
           required
         />
         <div className="quality-assistant-actions">
           <span className="input-hint">
-            Investigation is limited to this sample and your authorized facility scope.
+            Sample context: {sampleNumber}. Answers are evidence-grounded and read-only.
           </span>
           <button type="submit" disabled={loading || !question.trim()}>
-            {loading ? 'Investigating sample…' : 'Ask Quality Team Agent'}
+            {loading ? 'Reviewing authorized evidence…' : 'Ask Quality Team Agent'}
           </button>
         </div>
       </form>
@@ -80,37 +82,40 @@ export default function QualityAssistant({
       {loading && (
         <div className="loading-panel quality-assistant-loading" role="status">
           <span className="spinner" />
-          Reviewing authorized sample evidence and preparing the investigation…
+          Retrieving authorized operational and approved document evidence…
         </div>
       )}
 
       {answer && (
         <div className="quality-assistant-result" aria-live="polite">
           <div className="quality-assistant-result-heading">
-            <strong>Investigation summary</strong>
-            <span className="assistant-status-answered">READ-ONLY ANALYSIS</span>
+            <strong>Quality Team Agent response</strong>
+            <span className={answer.status === 'ANSWERED' ? 'assistant-status-answered' : 'status-badge status-warning'}>
+              {answer.status === 'ANSWERED' ? 'SOURCE-GROUNDED' : 'INSUFFICIENT EVIDENCE'}
+            </span>
           </div>
-          <p className="quality-assistant-answer">{answer.summary}</p>
+          <p className="quality-assistant-answer">{answer.answer}</p>
 
-          {answer.key_findings.length > 0 && (
-            <div className="quality-assistant-findings">
-              <h3>Key findings</h3>
-              <ul>
-                {answer.key_findings.map((finding, index) => (
-                  <li key={`${index}-${finding}`}>{finding}</li>
+          {answer.citations.length > 0 && (
+            <div className="quality-assistant-citations">
+              <h3>Approved document sources</h3>
+              <ol>
+                {answer.citations.map(citation => (
+                  <li key={citation.source_id}>
+                    <strong>{citation.document_title}</strong>
+                    <span>Version {citation.document_version}</span>
+                    {citation.page_start != null && (
+                      <span>
+                        Page {citation.page_start}
+                        {citation.page_end && citation.page_end !== citation.page_start
+                          ? `–${citation.page_end}`
+                          : ''}
+                      </span>
+                    )}
+                    {citation.section_path && <span>{citation.section_path}</span>}
+                  </li>
                 ))}
-              </ul>
-            </div>
-          )}
-
-          {answer.evidence_gaps.length > 0 && (
-            <div className="quality-assistant-evidence-gaps">
-              <h3>Evidence gaps</h3>
-              <ul>
-                {answer.evidence_gaps.map((gap, index) => (
-                  <li key={`${index}-${gap}`}>{gap}</li>
-                ))}
-              </ul>
+              </ol>
             </div>
           )}
 

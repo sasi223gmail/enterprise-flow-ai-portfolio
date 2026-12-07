@@ -33,7 +33,9 @@ from enterprise_flow_ai_api.ai.embedding_factory import create_embedding_gateway
 from enterprise_flow_ai_api.ai.models import EmbeddingRequest, EmbeddingTaskType
 from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.models.documents.document import Document
-from enterprise_flow_ai_api.models.documents.document_extraction import DocumentExtraction
+from enterprise_flow_ai_api.models.documents.document_extraction import (
+    DocumentExtraction,
+)
 from enterprise_flow_ai_api.models.documents.document_rag import (
     DocumentChunk,
     DocumentChunkSet,

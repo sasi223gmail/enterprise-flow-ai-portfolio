@@ -38,6 +38,54 @@ const investigationAnswer: QualityTeamAgentInvestigation = {
 
 beforeEach(() => {
   vi.resetAllMocks()
+
+  it('shows a pending state and prevents duplicate submissions', async () => {
+    let resolveRequest!: (value: QualityTeamAgentInvestigation) => void
+    mockedRunAgent.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRequest = resolve
+      }),
+    )
+    render(<QualityAssistant sampleNumber={sampleNumber} />)
+
+    fireEvent.change(screen.getByLabelText('Your quality question'), {
+      target: { value: 'Why did this sample fail?' },
+    })
+    const submitButton = screen.getByRole('button', { name: 'Ask Quality Team Agent' })
+    fireEvent.click(submitButton)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Reviewing authorized sample evidence')
+    expect(submitButton).toBeDisabled()
+    expect(mockedRunAgent).toHaveBeenCalledTimes(1)
+
+    resolveRequest(investigationAnswer)
+    expect(await screen.findByText(investigationAnswer.summary)).toBeInTheDocument()
+    expect(submitButton).toBeEnabled()
+  })
+
+  it('allows a retry after a failed request', async () => {
+    mockedRunAgent
+      .mockRejectedValueOnce(new Error('Temporary provider failure.'))
+      .mockResolvedValueOnce(investigationAnswer)
+    render(<QualityAssistant sampleNumber={sampleNumber} />)
+
+    fireEvent.change(screen.getByLabelText('Your quality question'), {
+      target: { value: 'Investigate this sample.' },
+    })
+    const submitButton = screen.getByRole('button', { name: 'Ask Quality Team Agent' })
+    fireEvent.click(submitButton)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Temporary provider failure.',
+    )
+    expect(screen.queryByText(investigationAnswer.summary)).not.toBeInTheDocument()
+
+    fireEvent.click(submitButton)
+    expect(await screen.findByText(investigationAnswer.summary)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(mockedRunAgent).toHaveBeenCalledTimes(2)
+  })
+
 })
 
 describe('Quality Team Agent sample conversation', () => {

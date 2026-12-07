@@ -52,8 +52,8 @@ export default function StandaloneQualityAssistant() {
         ...(batchNumber.trim() ? { batch_number: batchNumber.trim() } : {}),
         ...(customerCode ? {
           customer_code: customerCode,
-          product_code: productCode.trim(),
-          effective_on: effectiveOn,
+          ...(productCode.trim() ? { product_code: productCode.trim() } : {}),
+          ...(effectiveOn ? { effective_on: effectiveOn } : {}),
         } : {}),
       })
       setHistory(items => [...items, { question: question.trim(), answer }])

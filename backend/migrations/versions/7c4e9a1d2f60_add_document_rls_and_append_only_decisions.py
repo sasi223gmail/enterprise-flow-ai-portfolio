@@ -29,7 +29,7 @@ def upgrade() -> None:
     # maintaining a partial list that could omit newly added RAG tables.
     op.execute(
         """
-        DO $
+        DO $rls$
         DECLARE
             table_record record;
             policy_name text;
@@ -70,7 +70,7 @@ def upgrade() -> None:
                 );
             END LOOP;
         END;
-        $
+        $rls$
         """
     )
 
@@ -161,7 +161,7 @@ def downgrade() -> None:
 
     op.execute(
         """
-        DO $
+        DO $rls$
         DECLARE
             table_record record;
             policy_name text;
@@ -195,6 +195,6 @@ def downgrade() -> None:
                 );
             END LOOP;
         END;
-        $
+        $rls$
         """
     )

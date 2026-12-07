@@ -118,6 +118,7 @@ export default function StandaloneQualityAssistant() {
                 value={sampleNumber}
                 onChange={event => setSampleNumber(event.target.value)}
                 placeholder="SMP-BAT-2026-000125-001"
+                disabled={Boolean(batchNumber.trim())}
               />
             </label>
             <label>Batch Number (optional)
@@ -125,6 +126,7 @@ export default function StandaloneQualityAssistant() {
                 value={batchNumber}
                 onChange={event => setBatchNumber(event.target.value)}
                 placeholder="BAT-2026-000125"
+                disabled={Boolean(sampleNumber.trim())}
               />
             </label>
             <label>Customer context (optional)

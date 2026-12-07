@@ -17,10 +17,10 @@ This directory contains public engineering documentation for EnterpriseFlow AI. 
 
 - [MQT Sample Investigation design](engineering/mqt-sample-investigation-design.md) — Sample Number identity, investigation evidence contract, authorization boundaries, and implementation stages.
 - [Quality Team Agent — Requirements, Gaps, and Future Development](releases/release-1-quality-disposition/quality-team-agent-requirements-and-roadmap.md) — Q&A validation findings, proposed business and technical requirements, evaluation framework, and future development roadmap.
-- [Stage 9 — MQT Quality-Document RAG Requirements](releases/release-1-quality-disposition/stage-9-rag-quality-requirements.md) — approved RAG scope and technology, document/chunk lifecycle, human retrieval governance, authorization, retrieval safety, and MQT requirements.
-- [Stage 9 — Implementation, Architecture, and Validation Guide](releases/release-1-quality-disposition/stage-9-implementation-and-validation.md) — implementation details, architecture, source/test inventory, validation commands, and engineering gates.
-- [Stage 9 — Customer Specifications and Quality Team Agent Workspace](releases/release-1-quality-disposition/stage-9-customer-specs-and-assistant-workspace.md) — synthetic customer IDs/names, customer-specific specification governance, conflict handling, and standalone Quality Team Agent workspace requirements.
-- [Stage 9 — Completion and Production Readiness Gates](releases/release-1-quality-disposition/stage-9-completion-and-production-readiness.md) — completion gates, validation evidence, database non-mutation and governance checks, and release approval checklist.
+- [Governed MQT Quality-Document Retrieval — Requirements and Design](releases/release-1-quality-disposition/stage-9-rag-quality-requirements.md) — approved RAG scope and technology, document/chunk lifecycle, human retrieval governance, authorization, retrieval safety, and MQT requirements.
+- [Governed MQT Quality-Document Retrieval — Implementation and Validation Guide](releases/release-1-quality-disposition/stage-9-implementation-and-validation.md) — implementation details, architecture, source/test inventory, validation commands, and engineering gates.
+- [Governed MQT Quality-Document Retrieval — Customer Specifications and Agent Workspace](releases/release-1-quality-disposition/stage-9-customer-specs-and-assistant-workspace.md) — synthetic customer IDs/names, customer-specific specification governance, conflict handling, and standalone Quality Team Agent workspace requirements.
+- [Governed MQT Quality-Document Retrieval — Completion and Readiness Gates](releases/release-1-quality-disposition/stage-9-completion-and-production-readiness.md) — completion gates, validation evidence, database non-mutation and governance checks, and release approval checklist.
 
 ## Portfolio and leadership overview
 

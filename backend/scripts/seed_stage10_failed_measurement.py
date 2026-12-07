@@ -22,7 +22,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
@@ -35,7 +35,6 @@ sys.path.insert(0, str(BACKEND_ROOT / "src"))
 
 from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.db.tenant_context import set_organization_context
-from enterprise_flow_ai_api.models.identity.organization_membership import OrganizationMembership
 from enterprise_flow_ai_api.models.mqt import (
     InspectionMeasurement,
     InspectionPlanReference,

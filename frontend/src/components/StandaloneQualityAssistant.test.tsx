@@ -77,7 +77,7 @@ describe('Standalone Quality Team Agent workspace', () => {
     )
   })
 
-  it('requires a product code when customer context is selected', async () => {
+  it('allows customer context without requiring product code or effective date', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,
       json: async () => [{ customer_code: 'MARS01', display_name: 'Mars Foods', is_synthetic: true }],
@@ -92,6 +92,13 @@ describe('Standalone Quality Team Agent workspace', () => {
       target: { value: 'What customer requirements apply?' },
     })
 
-    expect(screen.getByRole('button', { name: 'Ask Quality Team Agent' })).toBeDisabled()
+    mockedAskAgent.mockResolvedValue(answer)
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
+
+    expect(await screen.findByText(answer.answer)).toBeInTheDocument()
+    expect(mockedAskAgent).toHaveBeenCalledWith(
+      'What customer requirements apply?',
+      { customer_code: 'MARS01' },
+    )
   })
 })

@@ -13,6 +13,7 @@ def set_organization_context(db: Session, organization_id: UUID) -> None:
     return clears the value, preventing one request/worker tenant leaking into
     another pooled connection. Call only after server-side authorization.
     """
+    db.info["organization_id"] = str(organization_id)
     db.execute(
         text("SELECT set_config('app.organization_id', :organization_id, true)"),
         {"organization_id": str(organization_id)},

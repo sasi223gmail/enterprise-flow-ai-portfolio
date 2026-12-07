@@ -281,3 +281,125 @@ def test_assistant_rejects_blank_explicit_operational_context(client, field):
     )
     assert response.status_code == 422
     assert f"{field} cannot be blank." in response.json()["detail"]
+
+def test_sample_specification_question_uses_authorized_product_and_sampling_date(
+    client, db, principal, monkeypatch
+):
+    from datetime import date
+    from uuid import uuid4
+
+    facility_id = uuid4()
+    batch = SimpleNamespace(
+        id=uuid4(), facility_id=facility_id, batch_number="BAT-2026-000125"
+    )
+    context = SimpleNamespace(
+        batch_id=batch.id,
+        batch_number=batch.batch_number,
+        facility_id=facility_id,
+        coa_chunk_set_ids=(),
+        evidence={
+            "sample": {
+                "sample_number": "SMP-BAT-2026-000125-001",
+                "sampled_at": "2026-02-10T09:30:00",
+            },
+            "batch": {"batch_number": batch.batch_number},
+            "product": {"product_code": "NS-DARK-70", "product_name": "Dark Chocolate 70%"},
+        },
+    )
+    monkeypatch.setattr(api, "authorize_quality_sample", Mock(return_value=batch))
+    monkeypatch.setattr(api, "build_quality_assistant_evidence_context", Mock(return_value=context))
+    monkeypatch.setattr(api, "_require_authorized_human", Mock())
+    chunk_set_id = uuid4()
+    specification = SimpleNamespace(
+        source_chunk_set_id=chunk_set_id,
+        specification_number="NS-DARK-70-SPEC-001",
+        title="Dark Chocolate 70% Quality Specification",
+        revision="1",
+        effective_from=date(2026, 1, 1),
+        effective_to=None,
+        source_document_version=1,
+    )
+    requirement = SimpleNamespace(
+        requirement_code="MOISTURE",
+        requirement_name="Moisture",
+        minimum_value=0,
+        maximum_value=1.5,
+        unit_of_measure_code="PCT",
+        test_method_code="MOISTURE-METHOD",
+        source_page=2,
+        source_section="3.1",
+        source_snapshot={"synthetic": True},
+    )
+    resolve = Mock(return_value=SimpleNamespace(
+        specification=specification,
+        requirements=(requirement,),
+        resolution_level="NORTHSTAR_PRODUCT",
+        customer_code="NORTHSTAR_DEFAULT",
+    ))
+    monkeypatch.setattr(api, "resolve_northstar_product_specification", resolve)
+    monkeypatch.setattr(api, "create_embedding_gateway", Mock(return_value=Mock()))
+    monkeypatch.setattr(api, "create_ai_gateway", Mock(return_value=Mock()))
+    generated = QualityRAGAnswer("Moisture criteria are 0–1.5 PCT [S1].", "ANSWERED", (), "gemini", "test")
+    answer = AsyncMock(return_value=generated)
+    monkeypatch.setattr(api, "answer_quality_question", answer)
+
+    response = client.post("/api/v1/quality/assistant", json={
+        "question": "Compare this sample to the approved product specification.",
+        "sample_number": "SMP-BAT-2026-000125-001",
+    })
+
+    assert response.status_code == 200
+    resolve.assert_called_once_with(
+        db,
+        organization_id=principal.organization.id,
+        product_code="NS-DARK-70",
+        effective_on=date(2026, 2, 10),
+    )
+    assert answer.await_args.kwargs["customer_chunk_set_id"] == chunk_set_id
+    assert context.evidence["applicable_product_specification"]["structured_requirements"][0]["requirement_code"] == "MOISTURE"
+    assert response.json()["product_code"] == "NS-DARK-70"
+
+
+def test_sample_specification_question_abstains_without_structured_requirements(
+    client, db, monkeypatch
+):
+    from datetime import date
+
+    batch = SimpleNamespace(id=uuid4(), facility_id=uuid4(), batch_number="BAT-2026-000125")
+    context = SimpleNamespace(
+        batch_id=batch.id,
+        batch_number=batch.batch_number,
+        facility_id=batch.facility_id,
+        coa_chunk_set_ids=(),
+        evidence={
+            "sample": {"sampled_at": "2026-02-10T09:30:00"},
+            "batch": {"batch_number": batch.batch_number},
+            "product": {"product_code": "NS-DARK-70"},
+        },
+    )
+    monkeypatch.setattr(api, "authorize_quality_sample", Mock(return_value=batch))
+    monkeypatch.setattr(api, "build_quality_assistant_evidence_context", Mock(return_value=context))
+    monkeypatch.setattr(api, "_require_authorized_human", Mock())
+    specification = SimpleNamespace(source_chunk_set_id=uuid4())
+    resolve = Mock(return_value=SimpleNamespace(
+        specification=specification,
+        requirements=(),
+        resolution_level="NORTHSTAR_PRODUCT",
+        customer_code="NORTHSTAR_DEFAULT",
+    ))
+    monkeypatch.setattr(api, "resolve_northstar_product_specification", resolve)
+    answer = AsyncMock()
+    monkeypatch.setattr(api, "answer_quality_question", answer)
+
+    response = client.post("/api/v1/quality/assistant", json={
+        "question": "What are the approved specification limits?",
+        "sample_number": "SMP-BAT-2026-000125-001",
+    })
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "INSUFFICIENT_EVIDENCE"
+    assert response.json()["citations"] == []
+    assert "no structured requirement records" in response.json()["answer"]
+    assert "NS-DARK-70" in response.json()["answer"]
+    answer.assert_not_awaited()
+    db.commit.assert_not_called()

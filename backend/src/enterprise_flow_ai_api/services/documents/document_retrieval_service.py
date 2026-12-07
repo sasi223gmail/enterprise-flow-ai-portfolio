@@ -25,6 +25,7 @@ from enterprise_flow_ai_api.models.mqt.customer_quality_specification import (
     CustomerQualitySpecification,
 )
 from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import (
+    DocumentRetrievalGovernanceAuthorizationError,
     _require_authorized_human,
     resolve_authorized_facility_scope,
 )
@@ -104,6 +105,11 @@ def retrieve_approved_document_chunks(
         permission_codes=authorization_permission_codes,
     )
     if facility_id is not None:
+        if document_scope is not None and facility_id not in document_scope:
+            raise DocumentRetrievalGovernanceAuthorizationError(
+                "The membership is not authorized for the requested facility "
+                "across all required permissions."
+            )
         _require_authorized_human(
             db, organization_id=organization_id, membership_id=membership_id,
             permission_code=DOCUMENTS_RAG_RETRIEVE.code, facility_id=facility_id,

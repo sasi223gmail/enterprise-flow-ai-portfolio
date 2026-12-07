@@ -91,6 +91,12 @@ export default function StandaloneQualityAssistant() {
               authorized sample, batch, or approved customer specification.
               The agent uses governed MQT evidence and approved quality documents.
             </p>
+            <p className="input-hint">
+              Organization-level approved documents are available to Quality users
+              with the required permissions. Facility-level documents are limited
+              to users authorized for that facility; sample and batch questions
+              are scoped to the record's facility.
+            </p>
           </div>
           <span className="read-only-label">READ ONLY</span>
         </div>

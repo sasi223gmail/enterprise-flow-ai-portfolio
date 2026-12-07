@@ -1,7 +1,5 @@
 """Tests for the constrained Quality Team Agent runtime."""
 
-from types import SimpleNamespace
-
 import pytest
 
 from enterprise_flow_ai_api.ai.models import AIResponse

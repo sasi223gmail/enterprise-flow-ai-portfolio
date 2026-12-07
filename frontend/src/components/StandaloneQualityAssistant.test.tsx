@@ -39,6 +39,17 @@ beforeEach(() => {
 })
 
 describe('Standalone Quality Team Agent workspace', () => {
+  it('explains organization-level and facility-level document access', () => {
+    render(<StandaloneQualityAssistant />)
+
+    expect(screen.getByText(
+      /Organization-level approved documents are available to Quality users with the required permissions\./,
+    )).toBeInTheDocument()
+    expect(screen.getByText(
+      /Facility-level documents are limited to users authorized for that facility/,
+    )).toBeInTheDocument()
+  })
+
   it('submits a general MQT question without requiring sample or batch context', async () => {
     mockedAskAgent.mockResolvedValue(answer)
     render(<StandaloneQualityAssistant />)

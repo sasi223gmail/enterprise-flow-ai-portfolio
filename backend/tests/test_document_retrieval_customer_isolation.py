@@ -10,10 +10,12 @@ from enterprise_flow_ai_api.services.documents import (
 
 
 class CapturingDB:
-    def execute(self, statement):
+    def __init__(self):
+        self.info = {}
+    def execute(self, statement, params=None):
         self.statement = statement
+        self.params = params
         return SimpleNamespace(all=list)
-
 
 def _run(monkeypatch, customer_chunk_set_id=None):
     db = CapturingDB()

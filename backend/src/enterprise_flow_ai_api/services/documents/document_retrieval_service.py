@@ -94,8 +94,8 @@ def retrieve_approved_document_chunks(
     extractions, completed MQT chunk sets, persisted embeddings, and the latest
     approval decision. The caller owns the transaction; this function never commits.
     """
-    set_organization_context(db, organization_id)
     vector = _validate_query(query_embedding, limit)
+    set_organization_context(db, organization_id)
 
     _require_authorized_human(
         db,

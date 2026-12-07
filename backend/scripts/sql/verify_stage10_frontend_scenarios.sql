@@ -5,7 +5,7 @@
 BEGIN;
 SELECT set_config(
     'app.organization_id',
-    'a963cbb3-61ff-4253-b78f-0567996ccb0c',
+    'a963cbb3-61ff-4253-b78f-056799c6cb0c',
     true
 );
 
@@ -32,7 +32,7 @@ WITH target_batches AS (
     JOIN platform.facilities f
       ON f.organization_id = b.organization_id
      AND f.id = b.facility_id
-    WHERE b.organization_id = 'a963cbb3-61ff-4253-b78f-0567996ccb0c'
+    WHERE b.organization_id = 'a963cbb3-61ff-4253-b78f-056799c6cb0c'
       AND b.batch_number BETWEEN 'BAT-2026-000310' AND 'BAT-2026-000318'
 ),
 sample_rows AS (
@@ -63,7 +63,7 @@ measurement_summary AS (
         STRING_AGG(im.measurement_code, ', ' ORDER BY im.measurement_sequence)
             FILTER (WHERE im.result_code = 'FAIL') AS failed_measurements
     FROM mqt.inspection_measurements im
-    WHERE im.organization_id = 'a963cbb3-61ff-4253-b78f-0567996ccb0c'
+    WHERE im.organization_id = 'a963cbb3-61ff-4253-b78f-056799c6cb0c'
     GROUP BY im.organization_id, im.quality_inspection_id
 ),
 nc_summary AS (
@@ -74,7 +74,7 @@ nc_summary AS (
         STRING_AGG(nc.nonconformance_number, ', ') AS nonconformance_numbers,
         STRING_AGG(nc.status, ', ') AS nonconformance_statuses
     FROM mqt.nonconformances nc
-    WHERE nc.organization_id = 'a963cbb3-61ff-4253-b78f-0567996ccb0c'
+    WHERE nc.organization_id = 'a963cbb3-61ff-4253-b78f-056799c6cb0c'
     GROUP BY nc.organization_id, nc.quality_inspection_id
 ),
 hold_summary AS (
@@ -85,7 +85,7 @@ hold_summary AS (
         STRING_AGG(qh.hold_number, ', ') AS hold_numbers,
         STRING_AGG(qh.status, ', ') AS hold_statuses
     FROM mqt.quality_holds qh
-    WHERE qh.organization_id = 'a963cbb3-61ff-4253-b78f-0567996ccb0c'
+    WHERE qh.organization_id = 'a963cbb3-61ff-4253-b78f-056799c6cb0c'
     GROUP BY qh.organization_id, qh.nonconformance_id
 )
 SELECT
@@ -134,7 +134,7 @@ JOIN mqt.product_references p
 LEFT JOIN mqt.customer_quality_specification_requirements r
   ON r.organization_id = s.organization_id
  AND r.specification_id = s.id
-WHERE s.organization_id = 'a963cbb3-61ff-4253-b78f-0567996ccb0c'
+WHERE s.organization_id = 'a963cbb3-61ff-4253-b78f-056799c6cb0c'
   AND s.specification_number IN (
       'NS-DARK-70-SPEC-001',
       'NS-CHIPS-SPEC-001'
@@ -154,7 +154,7 @@ LEFT JOIN mqt.quality_inspections qi
 LEFT JOIN mqt.inspection_measurements im
   ON im.organization_id = qi.organization_id
  AND im.quality_inspection_id = qi.id
-WHERE b.organization_id = 'a963cbb3-61ff-4253-b78f-0567996ccb0c'
+WHERE b.organization_id = 'a963cbb3-61ff-4253-b78f-056799c6cb0c'
   AND b.batch_number BETWEEN 'BAT-2026-000310' AND 'BAT-2026-000318';
 
 ROLLBACK;

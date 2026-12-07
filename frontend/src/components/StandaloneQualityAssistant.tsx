@@ -23,6 +23,7 @@ export default function StandaloneQualityAssistant() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [helpOpen, setHelpOpen] = useState(false)
+  const [customerLoadError, setCustomerLoadError] = useState('')
 
   useEffect(() => {
     let active = true
@@ -36,7 +37,7 @@ export default function StandaloneQualityAssistant() {
       })
       .then(rows => { if (active) setCustomers(rows) })
       .catch(err => {
-        if (active) setError(err instanceof Error ? err.message : 'Unable to load customers.')
+        if (active) setCustomerLoadError(err instanceof Error ? err.message : 'Customer context is unavailable.')
       })
     return () => { active = false }
   }, [])
@@ -129,14 +130,23 @@ export default function StandaloneQualityAssistant() {
               />
             </label>
             <label>Customer context (optional)
-              <select value={customerCode} onChange={event => setCustomerCode(event.target.value)}>
-                <option value="">General MQT question</option>
+              <select
+                value={customerCode}
+                onChange={event => setCustomerCode(event.target.value)}
+                disabled={Boolean(customerLoadError)}
+              >
+                <option value="">{customerLoadError ? 'Customer context unavailable' : 'General MQT question'}</option>
                 {customers.map(customer => (
                   <option key={customer.customer_code} value={customer.customer_code}>
                     {customer.display_name} · {customer.customer_code}
                   </option>
                 ))}
               </select>
+              {customerLoadError && (
+                <span className="input-hint" role="status">
+                  Customer-specific context is unavailable for this account. You can still ask general MQT questions or investigate an authorized sample or batch.
+                </span>
+              )}
             </label>
             <label>Product code
               <input

@@ -137,16 +137,16 @@ def main() -> int:
             if args.apply:
                 connection.execute(
                     text(
-                        f"REVOKE UPDATE, DELETE, TRUNCATE "
-                        f"ON documents.document_retrieval_decisions "
-                        f"FROM {settings.database_user}"
+                        "REVOKE UPDATE, DELETE, TRUNCATE "
+                        "ON documents.document_retrieval_decisions "
+                        "FROM ef_portfolio_app_user"
                     )
                 )
                 connection.execute(
                     text(
-                        f"GRANT SELECT, INSERT "
-                        f"ON documents.document_retrieval_decisions "
-                        f"TO {settings.database_user}"
+                        "GRANT SELECT, INSERT "
+                        "ON documents.document_retrieval_decisions "
+                        "TO ef_portfolio_app_user"
                     )
                 )
                 print("Applied retrieval-decision privilege hardening.")

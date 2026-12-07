@@ -686,17 +686,27 @@ async def run_quality_team_agent(
 ) -> QualityTeamAgentInvestigationResponse:
     """Run the allow-listed, read-only Quality Team Agent investigation flow."""
     try:
+        normalized_sample_number = request.sample_number.strip().upper()
+        authorize_quality_sample(
+            db,
+            principal=principal,
+            sample_number=normalized_sample_number,
+            permission_code="quality.inspections.read",
+        )
+        # Reject unauthorized or missing samples before making any provider call.
+        db.rollback()
+
         ai_gateway = create_ai_gateway()
         result = await run_quality_team_agent_investigation(
             db,
             principal=principal,
-            sample_number=request.sample_number,
+            sample_number=normalized_sample_number,
             question=request.question,
             ai_gateway=ai_gateway,
             before_response=db.rollback,
         )
         return QualityTeamAgentInvestigationResponse(
-            sample_number=request.sample_number.strip().upper(),
+            sample_number=normalized_sample_number,
             tool_name=result.tool_name,
             summary=result.summary,
             key_findings=list(result.key_findings),

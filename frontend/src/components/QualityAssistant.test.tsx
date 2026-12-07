@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import QualityAssistant from './QualityAssistant'
-import { askQualityAssistant, QualityApiError } from '../api/quality'
-import type { QualityAssistantAnswer } from '../api/quality'
+import {
+  runQualityTeamAgentInvestigation,
+  QualityApiError,
+} from '../api/quality'
+import type { QualityTeamAgentInvestigation } from '../api/quality'
 
 vi.mock('../api/quality', () => ({
-  askQualityAssistant: vi.fn(),
+  runQualityTeamAgentInvestigation: vi.fn(),
   QualityApiError: class QualityApiError extends Error {
     public readonly status: number
 
@@ -17,26 +20,18 @@ vi.mock('../api/quality', () => ({
   },
 }))
 
-const mockedAskQualityAssistant = vi.mocked(askQualityAssistant)
+const mockedRunAgent = vi.mocked(runQualityTeamAgentInvestigation)
 const sampleNumber = 'SMP-BAT-2026-000125-001'
 
-const groundedAnswer: QualityAssistantAnswer = {
+const investigationAnswer: QualityTeamAgentInvestigation = {
   sample_number: sampleNumber,
-  answer: 'The approved procedure describes the inspection criteria [S1].',
-  status: 'ANSWERED',
-  citations: [
-    {
-      source_id: 'S1',
-      document_id: 'document-1',
-      document_title: 'MQT Quality Standard',
-      document_version: 2,
-      chunk_id: 'chunk-1',
-      chunk_set_id: 'chunk-set-1',
-      page_start: 4,
-      page_end: 5,
-      section_path: '3.2 Acceptance criteria',
-    },
-  ],
+  tool_name: 'get_quality_sample_investigation',
+  summary: 'The sample failed because its recorded pH result is outside the requirement.',
+  key_findings: ['The pH measurement is recorded as FAIL.', 'The batch is on quality hold.'],
+  evidence_gaps: ['No approved quality document is available.'],
+  investigation: {
+    sample: { sample_number: sampleNumber, status: 'FAILED' },
+  },
   provider: 'gemini',
   model: 'gemini-3.5-flash-lite',
 }
@@ -45,72 +40,65 @@ beforeEach(() => {
   vi.resetAllMocks()
 })
 
-describe('MQT Quality Assistant', () => {
-  it('submits a question and renders the grounded answer and source citation', async () => {
-    mockedAskQualityAssistant.mockResolvedValue(groundedAnswer)
+describe('Quality Team Agent sample conversation', () => {
+  it('submits the sample question and renders summary, findings, and evidence gaps', async () => {
+    mockedRunAgent.mockResolvedValue(investigationAnswer)
     render(<QualityAssistant sampleNumber={sampleNumber} />)
 
     fireEvent.change(screen.getByLabelText('Your quality question'), {
-      target: { value: 'Which procedure applies?' },
+      target: { value: 'Why did this sample fail?' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Assistant' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
 
-    expect(await screen.findByText(groundedAnswer.answer)).toBeInTheDocument()
-    expect(screen.getByText('[S1] MQT Quality Standard')).toBeInTheDocument()
-    expect(screen.getByText('Version 2')).toBeInTheDocument()
-    expect(screen.getByText('Pages 4–5')).toBeInTheDocument()
-    expect(screen.getByText('3.2 Acceptance criteria')).toBeInTheDocument()
-    expect(mockedAskQualityAssistant).toHaveBeenCalledWith(
+    expect(await screen.findByText(investigationAnswer.summary)).toBeInTheDocument()
+    expect(screen.getByText('The pH measurement is recorded as FAIL.')).toBeInTheDocument()
+    expect(screen.getByText('The batch is on quality hold.')).toBeInTheDocument()
+    expect(screen.getByText('No approved quality document is available.')).toBeInTheDocument()
+    expect(screen.getByText('Provider: gemini · Model: gemini-3.5-flash-lite')).toBeInTheDocument()
+    expect(mockedRunAgent).toHaveBeenCalledWith(
       sampleNumber,
-      'Which procedure applies?',
+      'Why did this sample fail?',
     )
   })
 
-  it('clearly displays an insufficient-evidence response without citations', async () => {
-    mockedAskQualityAssistant.mockResolvedValue({
-      ...groundedAnswer,
-      answer: 'No approved document evidence is available for this question.',
-      status: 'INSUFFICIENT_EVIDENCE',
-      citations: [],
-      provider: null,
-      model: null,
+  it('does not render empty findings or evidence-gap sections', async () => {
+    mockedRunAgent.mockResolvedValue({
+      ...investigationAnswer,
+      key_findings: [],
+      evidence_gaps: [],
     })
     render(<QualityAssistant sampleNumber={sampleNumber} />)
 
     fireEvent.change(screen.getByLabelText('Your quality question'), {
-      target: { value: 'What is the required limit?' },
+      target: { value: 'Summarize this sample.' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Assistant' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
 
-    expect(
-      await screen.findByText('INSUFFICIENT EVIDENCE'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('No approved document evidence is available for this question.'),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Sources' })).not.toBeInTheDocument()
+    expect(await screen.findByText(investigationAnswer.summary)).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Key findings' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Evidence gaps' })).not.toBeInTheDocument()
   })
 
   it('displays authorization and service errors', async () => {
-    mockedAskQualityAssistant.mockRejectedValue(
-      new QualityApiError('You do not have permission to retrieve approved quality documents for this sample.', 403),
+    mockedRunAgent.mockRejectedValue(
+      new QualityApiError('You do not have permission to investigate this sample at its facility.', 403),
     )
     render(<QualityAssistant sampleNumber={sampleNumber} />)
 
     fireEvent.change(screen.getByLabelText('Your quality question'), {
-      target: { value: 'Which document applies?' },
+      target: { value: 'Investigate this sample.' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Assistant' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'You do not have permission to retrieve approved quality documents',
+      'You do not have permission to investigate this sample',
     )
   })
 
   it('does not submit a blank question', () => {
     render(<QualityAssistant sampleNumber={sampleNumber} />)
     expect(
-      screen.getByRole('button', { name: 'Ask Quality Assistant' }),
+      screen.getByRole('button', { name: 'Ask Quality Team Agent' }),
     ).toBeDisabled()
   })
 })

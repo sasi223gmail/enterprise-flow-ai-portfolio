@@ -69,6 +69,8 @@ def test_agent_endpoint_returns_structured_investigation_and_releases_read_trans
         return result
 
     gateway = object()
+    authorize = Mock(return_value=object())
+    monkeypatch.setattr(quality_api, "authorize_quality_sample", authorize)
     monkeypatch.setattr(quality_api, "create_ai_gateway", Mock(return_value=gateway))
     run = Mock(side_effect=run_agent)
     monkeypatch.setattr(quality_api, "run_quality_team_agent_investigation", run)
@@ -88,9 +90,15 @@ def test_agent_endpoint_returns_structured_investigation_and_releases_read_trans
     assert body["investigation"] == result.investigation
     assert body["provider"] == "test-provider"
     assert body["model"] == "test-model"
+    authorize.assert_called_once_with(
+        db,
+        principal=principal,
+        sample_number="SMP-001",
+        permission_code="quality.inspections.read",
+    )
     assert run.call_args.args[0] is db
     assert run.call_args.kwargs["ai_gateway"] is gateway
-    db.rollback.assert_called_once()
+    assert db.rollback.call_count == 2
     db.commit.assert_not_called()
 
 
@@ -124,6 +132,11 @@ def test_agent_endpoint_maps_missing_ai_configuration_to_safe_503(
 ):
     monkeypatch.setattr(
         quality_api,
+        "authorize_quality_sample",
+        Mock(return_value=object()),
+    )
+    monkeypatch.setattr(
+        quality_api,
         "create_ai_gateway",
         Mock(side_effect=AIConfigurationError("private provider configuration detail")),
     )
@@ -136,7 +149,7 @@ def test_agent_endpoint_maps_missing_ai_configuration_to_safe_503(
     assert response.status_code == 503
     assert response.json()["detail"] == "The Quality Team Agent is not configured."
     assert "private provider configuration detail" not in response.text
-    db.rollback.assert_called_once()
+    assert db.rollback.call_count == 2
     db.commit.assert_not_called()
 
 
@@ -145,15 +158,17 @@ def test_agent_endpoint_propagates_sample_authorization_failure_safely(
     db,
     monkeypatch,
 ):
-    async def denied(*args, **kwargs):
-        raise HTTPException(status_code=403, detail="The required permission is not assigned.")
-
-    monkeypatch.setattr(quality_api, "create_ai_gateway", Mock(return_value=object()))
-    monkeypatch.setattr(
-        quality_api,
-        "run_quality_team_agent_investigation",
-        denied,
+    authorize = Mock(
+        side_effect=HTTPException(
+            status_code=403,
+            detail="The required permission is not assigned.",
+        )
     )
+    create_gateway = Mock(return_value=object())
+    run = Mock()
+    monkeypatch.setattr(quality_api, "authorize_quality_sample", authorize)
+    monkeypatch.setattr(quality_api, "create_ai_gateway", create_gateway)
+    monkeypatch.setattr(quality_api, "run_quality_team_agent_investigation", run)
 
     response = client.post(
         "/api/v1/quality/agent/investigations",
@@ -162,5 +177,7 @@ def test_agent_endpoint_propagates_sample_authorization_failure_safely(
 
     assert response.status_code == 403
     assert response.json()["detail"] == "The required permission is not assigned."
+    create_gateway.assert_not_called()
+    run.assert_not_called()
     db.rollback.assert_called_once()
     db.commit.assert_not_called()

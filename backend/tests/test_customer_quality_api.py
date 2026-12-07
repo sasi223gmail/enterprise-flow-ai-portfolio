@@ -57,8 +57,32 @@ def test_standalone_assistant_works_without_sample_number(client, db, principal,
 
 def test_customer_context_scopes_retrieval_to_selected_customer_spec(client, db, monkeypatch):
     chunk_set_id = uuid4()
-    spec = SimpleNamespace(source_chunk_set_id=chunk_set_id)
-    resolved = SimpleNamespace(specification=spec, resolution_level="CUSTOMER_PRODUCT")
+    spec = SimpleNamespace(
+        source_chunk_set_id=chunk_set_id,
+        specification_number="MARS-CHIPS-001",
+        title="Mars Semi-Sweet Chips Specification",
+        revision="1",
+        effective_from=date(2026, 1, 1),
+        effective_to=None,
+        source_document_version=1,
+    )
+    requirement = SimpleNamespace(
+        requirement_code="MOISTURE",
+        requirement_name="Moisture",
+        minimum_value=0,
+        maximum_value=2,
+        unit_of_measure_code="PCT",
+        test_method_code=None,
+        source_page=1,
+        source_section="1.1",
+        source_snapshot=None,
+    )
+    resolved = SimpleNamespace(
+        specification=spec,
+        requirements=(requirement,),
+        resolution_level="CUSTOMER_PRODUCT",
+        customer_code="MARS01",
+    )
     monkeypatch.setattr(api, "require_permission", Mock())
     monkeypatch.setattr(api, "_require_authorized_human", Mock())
     monkeypatch.setattr(api, "resolve_customer_specification", Mock(return_value=resolved))

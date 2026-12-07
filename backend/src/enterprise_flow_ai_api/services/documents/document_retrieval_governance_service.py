@@ -226,6 +226,65 @@ def _require_authorized_human(
     return membership
 
 
+
+def resolve_authorized_facility_scope(
+    db: Session, *, organization_id: UUID, membership_id: UUID,
+    permission_codes: tuple[str, ...],
+) -> frozenset[UUID] | None:
+    """Resolve intersecting active permission scopes; None means organization-wide.
+
+    An empty set still permits organization-level documents, but no facility-
+    level documents. Every requested permission must be actively assigned.
+    """
+    if not permission_codes:
+        raise ValueError("At least one permission code is required.")
+    membership = db.scalar(select(OrganizationMembership).where(
+        OrganizationMembership.organization_id == organization_id,
+        OrganizationMembership.id == membership_id,
+        OrganizationMembership.status == "ACTIVE",
+        OrganizationMembership.user_id.is_not(None),
+        OrganizationMembership.service_principal_id.is_(None),
+    ))
+    if membership is None:
+        raise DocumentRetrievalGovernanceAuthorizationError(
+            "An active human organization membership is required."
+        )
+    user = db.scalar(select(User).where(
+        User.id == membership.user_id, User.status == "ACTIVE"
+    ))
+    if user is None:
+        raise DocumentRetrievalGovernanceAuthorizationError(
+            "The human user associated with this membership is not active."
+        )
+    effective: frozenset[UUID] | None = None
+    for code in permission_codes:
+        if get_permission_definition(code) is None:
+            raise ValueError(f"Permission is not registered: {code}")
+        facilities = db.scalars(
+            select(UserRoleAssignment.facility_id)
+            .join(Role, (Role.organization_id == UserRoleAssignment.organization_id)
+                   & (Role.id == UserRoleAssignment.role_id))
+            .join(RolePermission, (RolePermission.organization_id == Role.organization_id)
+                   & (RolePermission.role_id == Role.id))
+            .join(Permission, Permission.id == RolePermission.permission_id)
+            .where(
+                UserRoleAssignment.organization_id == organization_id,
+                UserRoleAssignment.membership_id == membership_id,
+                UserRoleAssignment.status == "ACTIVE",
+                Role.status == "ACTIVE", Permission.code == code,
+                Permission.status == "ACTIVE",
+            ).distinct()
+        ).all()
+        if not facilities:
+            raise DocumentRetrievalGovernanceAuthorizationError(
+                f"The membership lacks {code} permission."
+            )
+        if None not in facilities:
+            scope = frozenset(facilities)
+            effective = scope if effective is None else effective.intersection(scope)
+    return effective
+
+
 def _get_latest_decision(
     db: Session,
     *,

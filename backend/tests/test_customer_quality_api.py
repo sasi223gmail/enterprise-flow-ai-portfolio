@@ -30,6 +30,11 @@ def principal():
     return SimpleNamespace(organization=SimpleNamespace(id=uuid4()), membership=SimpleNamespace(id=uuid4()))
 
 
+@pytest.fixture(autouse=True)
+def default_quality_scope(monkeypatch):
+    monkeypatch.setattr(api, "resolve_authorized_facility_scope", Mock(return_value=None))
+
+
 @pytest.fixture
 def client(db, principal):
     def override_db():
@@ -58,6 +63,25 @@ def test_standalone_assistant_works_without_sample_number(client, db, principal,
     assert generate.await_args.kwargs["customer_chunk_set_id"] is None
     assert generate.await_args.kwargs["before_generation"] == db.rollback
     db.commit.assert_not_called()
+
+
+
+def test_standalone_assistant_uses_facility_scope_for_general_questions(client, db, principal, monkeypatch):
+    facility_id = uuid4()
+    resolver = Mock(return_value=frozenset({facility_id}))
+    monkeypatch.setattr(api, "resolve_authorized_facility_scope", resolver)
+    monkeypatch.setattr(api, "create_embedding_gateway", Mock(return_value=Mock()))
+    monkeypatch.setattr(api, "create_ai_gateway", Mock(return_value=Mock()))
+    answer = AsyncMock(return_value=QualityRAGAnswer("See [S1].", "ANSWERED", (), "gemini", "test"))
+    monkeypatch.setattr(api, "answer_quality_question", answer)
+    response = client.post("/api/v1/quality/assistant", json={"question": "Explain the quality hold process."})
+    assert response.status_code == 200
+    resolver.assert_called_once_with(
+        db, organization_id=principal.organization.id,
+        membership_id=principal.membership.id,
+        permission_codes=("quality.inspections.read", DOCUMENTS_RAG_RETRIEVE.code),
+    )
+    assert answer.await_args.kwargs["authorized_facility_ids"] == frozenset({facility_id})
 
 
 def test_customer_context_scopes_retrieval_to_selected_customer_spec(client, db, monkeypatch):

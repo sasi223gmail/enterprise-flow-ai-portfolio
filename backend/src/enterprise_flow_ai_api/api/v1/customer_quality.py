@@ -30,6 +30,7 @@ from enterprise_flow_ai_api.models.mqt.customer_quality_specification import Cus
 from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import (
     DocumentRetrievalGovernanceAuthorizationError,
     _require_authorized_human,
+    resolve_authorized_facility_scope,
 )
 from enterprise_flow_ai_api.services.documents.quality_rag_service import (
     SPECIFICATION_QUESTION_PATTERN,
@@ -227,7 +228,11 @@ async def ask_standalone_quality_assistant(
             )
             facility_id = authorized_batch.facility_id
         else:
-            require_permission(db, principal=principal, permission_code="quality.inspections.read", facility_id=None)
+            authorized_facility_ids = resolve_authorized_facility_scope(
+                db, organization_id=principal.organization.id,
+                membership_id=principal.membership.id,
+                permission_codes=("quality.inspections.read", DOCUMENTS_RAG_RETRIEVE.code),
+            )
 
         context = None
         if sample_number or batch_number:
@@ -238,11 +243,12 @@ async def ask_standalone_quality_assistant(
             if context.batch_id != authorized_batch.id:
                 raise HTTPException(status_code=409, detail="Sample/batch context changed during resolution.")
 
-        _require_authorized_human(
-            db, organization_id=principal.organization.id,
-            membership_id=principal.membership.id,
-            permission_code=DOCUMENTS_RAG_RETRIEVE.code, facility_id=facility_id,
-        )
+        if facility_id is not None:
+            _require_authorized_human(
+                db, organization_id=principal.organization.id,
+                membership_id=principal.membership.id,
+                permission_code=DOCUMENTS_RAG_RETRIEVE.code, facility_id=facility_id,
+            )
         customer_chunk_set_id = None
         resolution = None
         resolved_product_code = request.product_code
@@ -371,6 +377,7 @@ async def ask_standalone_quality_assistant(
             quality_evidence=context.evidence if context else None,
             before_generation=db.rollback, customer_chunk_set_id=customer_chunk_set_id,
             additional_chunk_set_ids=context.coa_chunk_set_ids if context else (),
+            authorized_facility_ids=authorized_facility_ids if context is None else None,
         )
         return QualityAssistantQuestionResponse(
             answer=result.answer, status=result.status,

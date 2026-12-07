@@ -26,6 +26,7 @@ from enterprise_flow_ai_api.models.mqt.customer_quality_specification import (
 )
 from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import (
     _require_authorized_human,
+    resolve_authorized_facility_scope,
 )
 
 EMBEDDING_DIMENSIONS = 768
@@ -87,6 +88,7 @@ def retrieve_approved_document_chunks(
     limit: int = DEFAULT_RETRIEVAL_LIMIT,
     customer_chunk_set_id: UUID | None = None,
     additional_chunk_set_ids: tuple[UUID, ...] = (),
+    authorized_facility_ids: frozenset[UUID] | None = None,
 ) -> list[RetrievedDocumentChunk]:
     """Return nearest chunks whose exact source version is currently approved.
 
@@ -97,13 +99,22 @@ def retrieve_approved_document_chunks(
     vector = _validate_query(query_embedding, limit)
     set_organization_context(db, organization_id)
 
-    _require_authorized_human(
-        db,
-        organization_id=organization_id,
-        membership_id=membership_id,
-        permission_code=DOCUMENTS_RAG_RETRIEVE.code,
-        facility_id=facility_id,
+    document_scope = resolve_authorized_facility_scope(
+        db, organization_id=organization_id, membership_id=membership_id,
+        permission_codes=(DOCUMENTS_RAG_RETRIEVE.code,),
     )
+    if facility_id is not None:
+        _require_authorized_human(
+            db, organization_id=organization_id, membership_id=membership_id,
+            permission_code=DOCUMENTS_RAG_RETRIEVE.code, facility_id=facility_id,
+        )
+        effective_facility_ids = frozenset({facility_id})
+    elif authorized_facility_ids is None:
+        effective_facility_ids = document_scope
+    elif document_scope is None:
+        effective_facility_ids = authorized_facility_ids
+    else:
+        effective_facility_ids = authorized_facility_ids.intersection(document_scope)
 
     latest_sequence = (
         select(func.max(DocumentRetrievalDecision.decision_sequence))
@@ -223,12 +234,16 @@ def retrieve_approved_document_chunks(
         ).limit(MAX_RETRIEVAL_LIMIT)
 
     if facility_id is not None:
-        statement = statement.where(
-            or_(
-                DocumentChunkSet.facility_id.is_(None),
-                DocumentChunkSet.facility_id == facility_id,
-            )
-        )
+        statement = statement.where(or_(
+            DocumentChunkSet.facility_id.is_(None),
+            DocumentChunkSet.facility_id == facility_id,
+        ))
+    elif effective_facility_ids is not None:
+        statement = statement.where(or_(
+            DocumentChunkSet.facility_id.is_(None),
+            DocumentChunkSet.facility_id.in_(effective_facility_ids)
+            if effective_facility_ids else False,
+        ))
 
     rows = db.execute(statement).all()
     return [

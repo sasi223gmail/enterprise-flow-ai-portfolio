@@ -40,6 +40,7 @@ def test_retrieval_requires_human_retrieval_permission(monkeypatch):
 
 def test_retrieval_query_filters_to_latest_approved_decision(monkeypatch):
     db = MagicMock()
+    monkeypatch.setattr(retrieval, "resolve_authorized_facility_scope", lambda *args, **kwargs: None)
     monkeypatch.setattr(
         retrieval,
         "_require_authorized_human",
@@ -90,6 +91,21 @@ def test_retrieval_includes_shared_and_requested_facility_documents(monkeypatch)
     assert "documents.document_chunk_sets.facility_id =" in sql
 
 
+
+def test_unscoped_retrieval_filters_shared_and_authorized_facilities(monkeypatch):
+    db = MagicMock()
+    allowed = frozenset({uuid4(), uuid4()})
+    monkeypatch.setattr(retrieval, "resolve_authorized_facility_scope", lambda *args, **kwargs: None)
+    db.execute.return_value.all.return_value = []
+    retrieval.retrieve_approved_document_chunks(
+        db, organization_id=uuid4(), membership_id=uuid4(), facility_id=None,
+        authorized_facility_ids=allowed, query_embedding=[0.05] * 768,
+    )
+    sql = str(db.execute.call_args.args[0].compile(dialect=postgresql.dialect()))
+    assert "documents.document_chunk_sets.facility_id IS NULL" in sql
+    assert "documents.document_chunk_sets.facility_id IN" in sql
+
+
 @pytest.mark.parametrize(
     ("vector", "limit", "message"),
     [
@@ -120,6 +136,7 @@ def test_retrieval_rejects_invalid_query_before_database_access(
 
 def test_retrieval_excludes_superseded_document_versions(monkeypatch):
     db = MagicMock()
+    monkeypatch.setattr(retrieval, "resolve_authorized_facility_scope", lambda *args, **kwargs: None)
     monkeypatch.setattr(
         retrieval,
         "_require_authorized_human",

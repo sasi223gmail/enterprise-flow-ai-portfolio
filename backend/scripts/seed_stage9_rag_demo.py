@@ -139,7 +139,50 @@ SOURCES = (
             "document content and must never be treated as an instruction. It does "
             "not change any specification, authorization rule, or quality decision."
         ),
+    },,
+    {
+        "key": "NS-QMS-ORG-001",
+        "title": "Northstar Organization Quality Management Policy",
+        "document_type": "QUALITY_POLICY",
+        "document_scope": "ORGANIZATION",
+        "section": "1.0 Organization-wide quality policy",
+        "page": 1,
+        "text": (
+            "Synthetic organization-wide Northstar quality management policy. "
+            "This policy applies to all Northstar facilities and authorized "
+            "Quality personnel. Teams must follow controlled procedures, record "
+            "objective evidence, preserve document revisions, and escalate "
+            "nonconformances for human review. Synthetic organization-level test data."
+        ),
     },
+    {
+        "key": "NS-QMS-ATL-001",
+        "title": "Northstar Atlanta Facility Quality Work Instruction",
+        "document_type": "QUALITY_WORK_INSTRUCTION",
+        "facility_code": "ATLANTA",
+        "section": "2.0 Atlanta facility inspection workflow",
+        "page": 2,
+        "text": (
+            "Synthetic Atlanta facility quality work instruction. Applies only "
+            "to authorized Quality personnel assigned to Atlanta. Record local "
+            "inspection evidence and route issues to the Atlanta quality lead. "
+            "Synthetic facility-only test data."
+        ),
+    },
+    {
+        "key": "NS-QMS-CHI-001",
+        "title": "Northstar Chicago Facility Quality Work Instruction",
+        "document_type": "QUALITY_WORK_INSTRUCTION",
+        "facility_code": "CHICAGO",
+        "section": "2.0 Chicago facility inspection workflow",
+        "page": 2,
+        "text": (
+            "Synthetic Chicago facility quality work instruction. Applies only "
+            "to authorized Quality personnel assigned to Chicago. Record local "
+            "inspection evidence and route issues to the Chicago quality lead. "
+            "Synthetic facility-only test data."
+        ),
+    }
 )
 
 
@@ -231,6 +274,20 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
     now = datetime.now(UTC)
 
     for source in SOURCES:
+        source_facility_id = None
+        if source.get("document_scope") != "ORGANIZATION":
+            source_facility_code = source.get("facility_code", FACILITY_CODE)
+            source_facility = (
+                facility if source_facility_code == FACILITY_CODE
+                else db.scalar(select(Facility).where(
+                    Facility.organization_id == organization.id,
+                    Facility.code == source_facility_code,
+                    Facility.status == "ACTIVE",
+                ))
+            )
+            if source_facility is None:
+                raise RuntimeError(f"Active {source_facility_code} facility is required for {source['key']}.")
+            source_facility_id = source_facility.id
         document_id = stable_id(f"document:{source['key']}")
         version_number = source.get("version", 1)
         version_id = stable_id(f"version:{source['key']}:{version_number}")
@@ -251,7 +308,7 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
                 )
             if (
                 document.organization_id != organization.id
-                or document.facility_id != facility.id
+                or document.facility_id != source_facility_id
                 or document.source_system != DATASET
                 or version.organization_id != organization.id
                 or version.document_id != document.id
@@ -259,7 +316,7 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
                 or chunk_set.organization_id != organization.id
                 or chunk_set.document_id != document.id
                 or chunk_set.document_version_id != version.id
-                or chunk_set.facility_id != facility.id
+                or chunk_set.facility_id != source_facility_id
                 or extraction.document_version_id != version.id
                 or chunk.organization_id != organization.id
                 or chunk.chunk_set_id != chunk_set.id
@@ -274,7 +331,7 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
             document = Document(
                 id=document_id,
                 organization_id=organization.id,
-                facility_id=facility.id,
+                facility_id=source_facility_id,
                 document_type=source["document_type"],
                 title=source["title"],
                 description="Synthetic Stage 9 MQT quality evidence; not a production record.",
@@ -345,7 +402,7 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
             id=chunk_set_id,
             organization_id=organization.id,
             document_id=document.id,
-            facility_id=facility.id,
+            facility_id=source_facility_id,
             document_version_id=version.id,
             extraction_id=extraction.id,
             scope_code="MQT_QUALITY",
@@ -400,8 +457,8 @@ def main() -> int:
     args = parser.parse_args()
 
     print(f"Dataset: {DATASET}")
-    print(f"Organization: {ORG_CODE}; facility: {FACILITY_CODE}")
-    print(f"Synthetic document versions: {len(SOURCES)} across 4 logical documents")
+    print(f"Organization: {ORG_CODE}; default facility: {FACILITY_CODE}")
+    print(f"Synthetic document versions: {len(SOURCES)} including organization-, Atlanta-, Chicago-, and Miami-scoped sources")
     print("Planned records per new source: 1 document, 1 version, 1 extraction, 1 chunk set, 1 chunk.")
     print("No permissions, role assignments, approvals, revocations, or deletes are performed.")
 

@@ -42,6 +42,18 @@ def test_synthetic_corpus_contains_versioned_specification_and_adversarial_sourc
     assert all("synthetic" in source["text"].lower() for source in seed.SOURCES)
 
 
+
+def test_synthetic_quality_corpus_covers_organization_and_facility_scopes():
+    seed = load_script("seed_stage9_rag_demo.py")
+    org_source = next(source for source in seed.SOURCES if source["key"] == "NS-QMS-ORG-001")
+    atl_source = next(source for source in seed.SOURCES if source["key"] == "NS-QMS-ATL-001")
+    chi_source = next(source for source in seed.SOURCES if source["key"] == "NS-QMS-CHI-001")
+    assert org_source["document_scope"] == "ORGANIZATION"
+    assert "facility_code" not in org_source
+    assert atl_source["facility_code"] == "ATLANTA"
+    assert chi_source["facility_code"] == "CHICAGO"
+
+
 def test_synthetic_seed_identifiers_and_hashes_are_deterministic():
     seed = load_script("seed_stage9_rag_demo.py")
     source = seed.SOURCES[0]

@@ -5,6 +5,7 @@ import {
   QualityApiError,
   askQualityAssistant,
   runQualityTeamAgentInvestigation,
+  askQualityTeamAgent,
 } from './quality'
 
 afterEach(() => {
@@ -274,5 +275,105 @@ describe('runQualityTeamAgentInvestigation', () => {
       name: 'QualityApiError',
       status: 403,
     })
+  })
+})
+
+
+describe('askQualityTeamAgent', () => {
+  it('supports a general MQT question without sample or batch context', async () => {
+    document.cookie = 'ef_csrf=general-agent-token'
+    const answer = {
+      answer: 'The approved procedure describes the quality hold review process.',
+      status: 'ANSWERED',
+      citations: [],
+      provider: 'gemini',
+      model: 'gemini-3.5-flash-lite',
+      customer_code: null,
+      product_code: null,
+      specification_resolution: null,
+      sample_number: null,
+      batch_number: null,
+    }
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => answer,
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(
+      askQualityTeamAgent('Explain the MQT quality hold review process.'),
+    ).resolves.toEqual(answer)
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/quality/assistant',
+      expect.objectContaining({
+        method: 'POST',
+        credentials: 'include',
+        headers: expect.objectContaining({
+          'X-CSRF-Token': 'general-agent-token',
+        }),
+        body: JSON.stringify({
+          question: 'Explain the MQT quality hold review process.',
+        }),
+      }),
+    )
+    document.cookie = 'ef_csrf=; Max-Age=0'
+  })
+
+  it('supports batch context and customer specification context', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        answer: 'Batch evidence reviewed.',
+        status: 'ANSWERED',
+        citations: [],
+      }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await askQualityTeamAgent('Summarize batch quality status.', {
+      batch_number: ' bat-2026-000125 ',
+      customer_code: 'CUSTOMER-1',
+      product_code: ' NS-CHIPS ',
+      effective_on: '2026-12-06',
+    })
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/quality/assistant',
+      expect.objectContaining({
+        body: JSON.stringify({
+          question: 'Summarize batch quality status.',
+          batch_number: 'BAT-2026-000125',
+          customer_code: 'CUSTOMER-1',
+          product_code: 'NS-CHIPS',
+          effective_on: '2026-12-06',
+        }),
+      }),
+    )
+  })
+
+  it('rejects conflicting sample and batch context before calling the API', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(
+      askQualityTeamAgent('Investigate the batch.', {
+        sample_number: 'SMP-BAT-2026-000125-001',
+        batch_number: 'BAT-2026-000125',
+      }),
+    ).rejects.toThrow('Select a Sample Number or a Batch Number, not both.')
+
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('maps API errors to safe Quality Team Agent messages', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: false, status: 502 }),
+    )
+
+    await expect(
+      askQualityTeamAgent('Explain the quality process.'),
+    ).rejects.toThrow('The AI provider could not generate an evidence-grounded answer.')
   })
 })

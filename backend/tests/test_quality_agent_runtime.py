@@ -1,6 +1,7 @@
-"""Tests for the constrained Quality Team Agent runtime."""
+""""Tests for the constrained Quality Team Agent runtime."""
 
 import asyncio
+from typing import ClassVar
 
 import pytest
 
@@ -20,7 +21,7 @@ class FakeGateway:
 
 
 class FakeRegistry:
-    instances = []
+    instances: ClassVar[list["FakeRegistry"]] = []
 
     def __init__(self, db, principal):
         self.db = db
@@ -48,7 +49,7 @@ class FakeRegistry:
             "sample": {"sample_number": "SMP-001", "status": "FAILED"},
             "measurements": [
                 {"code": "PH", "result": "FAIL", "numeric_value": "5.2"}
-            ],
+n            ],
             "evidence_gaps": ["No approved quality-document evidence is available."],
         }
 
@@ -64,10 +65,14 @@ def test_runtime_executes_only_allowlisted_tool_and_returns_structured_evidence(
     monkeypatch.setattr(runtime, "QualityAssistantToolRegistry", FakeRegistry)
     gateway = FakeGateway(
         [
-            '{"tool_name":"get_quality_sample_investigation",'
-            '"arguments":{"sample_number":"SMP-001"}}',
-            '{"summary":"The sample is failed based on the recorded pH result.",'
-            '"key_findings":["The pH measurement is recorded as FAIL."]}',
+            (
+                '{"tool_name":"get_quality_sample_investigation",'
+                '"arguments":{"sample_number":"SMP-001"}}'
+            ),
+            (
+                '{"summary":"The sample is failed based on the recorded pH result.",'
+                '"key_findings":["The pH measurement is recorded as FAIL."]}'
+            ),
         ]
     )
     transaction_events = []
@@ -108,8 +113,10 @@ def test_runtime_rejects_unknown_model_requested_tool(monkeypatch):
     monkeypatch.setattr(runtime, "QualityAssistantToolRegistry", FakeRegistry)
     gateway = FakeGateway(
         [
-            '{"tool_name":"release_quality_hold",'
-            '"arguments":{"sample_number":"SMP-001"}}'
+            (
+                '{"tool_name":"release_quality_hold",'
+                '"arguments":{"sample_number":"SMP-001"}}'
+            )
         ]
     )
 
@@ -136,8 +143,10 @@ def test_runtime_rejects_model_attempt_to_change_server_selected_sample(
     monkeypatch.setattr(runtime, "QualityAssistantToolRegistry", FakeRegistry)
     gateway = FakeGateway(
         [
-            '{"tool_name":"get_quality_sample_investigation",'
-            '"arguments":{"sample_number":"SMP-OTHER"}}'
+            (
+                '{"tool_name":"get_quality_sample_investigation",'
+                '"arguments":{"sample_number":"SMP-OTHER"}}'
+            )
         ]
     )
 
@@ -162,8 +171,10 @@ def test_runtime_rejects_extra_model_supplied_scope_fields(monkeypatch):
     monkeypatch.setattr(runtime, "QualityAssistantToolRegistry", FakeRegistry)
     gateway = FakeGateway(
         [
-            '{"tool_name":"get_quality_sample_investigation",'
-            '"arguments":{"sample_number":"SMP-001","organization_id":"other"}}'
+            (
+                '{"tool_name":"get_quality_sample_investigation",'
+                '"arguments":{"sample_number":"SMP-001","organization_id":"other"}}'
+            )
         ]
     )
 
@@ -188,8 +199,10 @@ def test_runtime_rejects_invalid_final_summary(monkeypatch):
     monkeypatch.setattr(runtime, "QualityAssistantToolRegistry", FakeRegistry)
     gateway = FakeGateway(
         [
-            '{"tool_name":"get_quality_sample_investigation",'
-            '"arguments":{"sample_number":"SMP-001"}}',
+            (
+                '{"tool_name":"get_quality_sample_investigation",'
+                '"arguments":{"sample_number":"SMP-001"}}'
+            ),
             '{"summary":"   ","key_findings":[]}',
         ]
     )

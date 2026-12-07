@@ -427,12 +427,10 @@ The same Playwright file includes two additional standalone-workspace checks: ge
 ### 9.5 Acceptance not established by automated tests
 
 Automated unit/API tests and GitHub Actions do not establish:
-- A live Gemini/provider smoke test for the deployed environment.
-- A browser acceptance pass using the configured Microsoft Entra session.
 - A live PostgreSQL RLS/runtime-role privilege round trip.
 - A before/after database audit proving no MQT business rows changed during live agent use.
 
-These remain distinct release-acceptance gates.
+The user-reported Playwright run provides browser acceptance evidence, including live sample-context answering and insufficient-evidence abstention (Section 9.4.1). It does not replace the separate database-security and live non-mutation checks.
 
 ## 10. Release acceptance gates still open
 
@@ -441,7 +439,7 @@ The following are separate validation gates and must not be marked complete with
 | Gate | Current status | Evidence needed to close |
 |---|---|---|
 | Dedicated PostgreSQL RLS/privilege round trip | **Unverified** | Run the targeted integration checks against the explicitly approved dedicated test database using the intended runtime role; capture executed test results and role/ownership/grant assertions |
-| Live Gemini provider validation | **Pending** | Authorized smoke test using configured provider access; verify tool selection, summary generation, provider/model metadata, timeout and malformed-response handling |
+| Live Gemini/provider validation | **Basic browser smoke passed; extended validation pending** | TC-49/TC-50 exercised live sample-context answering and insufficient-evidence abstention; broader provider timeout/malformed-response checks remain covered by automated regression tests. |
 | Browser acceptance | **Passed (user-reported)** | Sign in as an authorized Quality Team user; run an in-scope sample; verify summary/findings/gaps and unauthorized/out-of-scope behavior |
 | MQT non-mutation acceptance | **Pending** | Compare relevant business records before and after agent use and demonstrate no inspection, measurement, disposition, approval, or hold mutation |
 | GitHub Actions | **Passed** | Stage 10 workflow run #190 on commit 134ab8548582dc37c7fbc7265d8cff1f27d75f22: backend and frontend jobs completed successfully, including Ruff, targeted backend tests, frontend tests, ESLint, TypeScript and production build |

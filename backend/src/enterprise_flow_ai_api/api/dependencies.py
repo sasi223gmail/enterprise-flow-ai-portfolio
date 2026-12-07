@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, or_, select, text
 from sqlalchemy.orm import Session
 
 from enterprise_flow_ai_api.core.permission_catalog import (
@@ -395,6 +395,14 @@ def get_current_principal(
             )
 
         resolved_user, membership, organization = matches[0]
+
+        # Establish transaction-local RLS context only after the active tenant
+        # membership has been resolved from the authenticated server session.
+        # SET LOCAL semantics prevent tenant context leaking through pooled connections.
+        db.execute(
+            text("SELECT set_config('app.organization_id', :organization_id, true)"),
+            {"organization_id": str(organization.id)},
+        )
 
         # Persist the idle-timeout refresh only after all access checks succeed.
         db.commit()

@@ -363,8 +363,6 @@ def test_sample_specification_question_uses_authorized_product_and_sampling_date
 def test_sample_specification_question_abstains_without_structured_requirements(
     client, db, monkeypatch
 ):
-    from datetime import date
-
     batch = SimpleNamespace(id=uuid4(), facility_id=uuid4(), batch_number="BAT-2026-000125")
     context = SimpleNamespace(
         batch_id=batch.id,

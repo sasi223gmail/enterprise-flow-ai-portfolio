@@ -285,26 +285,36 @@ The frontend does not send tenant, facility, or membership identifiers. The stan
 
 | Area | Repository path | Responsibility |
 |---|---|---|
-| API request/response and route | `backend/src/enterprise_flow_ai_api/api/v1/quality.py` | Request validation, pre-provider authorization, HTTP error mapping, response construction |
-| Agent runtime | `backend/src/enterprise_flow_ai_api/services/mqt/quality_agent_runtime.py` | Server-directed read-only tool execution and one-call evidence-grounded summary |
-| Tool registry | `backend/src/enterprise_flow_ai_api/services/mqt/quality_assistant_tools.py` | One-tool allow-list, typed input, authorization recheck, JSON-safe evidence mapping |
-| Existing investigation service | `backend/src/enterprise_flow_ai_api/services/mqt/quality_inspection_service.py` | Authoritative MQT sample investigation |
-| Auth and scope | `backend/src/enterprise_flow_ai_api/api/dependencies.py` | Authenticated principal and sample/facility authorization |
-| Session tenant context | `backend/src/enterprise_flow_ai_api/db/session.py`, `backend/src/enterprise_flow_ai_api/db/tenant_context.py` | Transaction-local organization context |
-| API client | `frontend/src/api/quality.ts` | Request, CSRF/session handling, typed response and error mapping |
-| Standalone agent workspace | `frontend/src/components/StandaloneQualityAssistant.tsx` | General MQT Q&A with optional server-authorized sample, batch, and customer/product context |
+| Sample-investigation API | backend/src/enterprise_flow_ai_api/api/v1/quality.py | Stage 10 sample-specific request/response, authorization, safe error mapping |
+| Unified assistant API | backend/src/enterprise_flow_ai_api/api/v1/customer_quality.py | General/sample/batch/customer-product question workflow, customer catalogue, deterministic specification resolution |
+| Agent runtime | backend/src/enterprise_flow_ai_api/services/mqt/quality_agent_runtime.py | Server-directed read-only sample tool execution and one-call evidence-grounded summary |
+| Tool registry | backend/src/enterprise_flow_ai_api/services/mqt/quality_assistant_tools.py | Fixed read-only tool allow-list, typed input, authorization recheck, JSON-safe evidence mapping |
+| Operational evidence context | backend/src/enterprise_flow_ai_api/services/mqt/quality_assistant_evidence_service.py | Authorized sample/batch evidence assembly and eligible batch-linked COA scope |
+| Customer specification resolver | backend/src/enterprise_flow_ai_api/services/mqt/customer_specification_service.py | Effective customer/product specification resolution and structured requirement lookup |
+| Governed document Q&A | backend/src/enterprise_flow_ai_api/services/documents/quality_rag_service.py | Approved-document retrieval, evidence-grounded answer generation, citation validation |
+| Existing investigation service | backend/src/enterprise_flow_ai_api/services/mqt/quality_inspection_service.py | Authoritative MQT sample investigation |
+| Auth and scope | backend/src/enterprise_flow_ai_api/api/dependencies.py | Authenticated principal and sample/batch facility authorization |
+| Session tenant context | backend/src/enterprise_flow_ai_api/db/session.py, backend/src/enterprise_flow_ai_api/db/tenant_context.py | Transaction-local organization context |
+| API client | frontend/src/api/quality.ts | Request, CSRF/session handling, typed response and error mapping |
+| Standalone agent workspace | frontend/src/components/StandaloneQualityAssistant.tsx | General MQT Q&A with optional server-authorized sample, batch, and customer/product context |
 
-Relevant tests:
+Relevant automated tests:
 
-- `backend/tests/test_quality_agent_runtime.py`
-- `backend/tests/test_quality_agent_api.py`
-- `backend/tests/test_quality_assistant_tools.py`
-- `backend/tests/test_document_rls_migration.py`
-- `backend/tests/integration/test_document_rls_migration_postgres.py`
-- `backend/tests/integration/test_database_security_postgres.py`
-- `frontend/src/api/quality.test.ts`
-- `frontend/src/components/QualityAssistant.test.tsx`
-- `frontend/src/App.test.tsx`
+- backend/tests/test_quality_agent_runtime.py
+- backend/tests/test_quality_agent_api.py
+- backend/tests/test_quality_assistant_tools.py
+- backend/tests/test_customer_quality_api.py
+- backend/tests/test_quality_rag_service.py
+- backend/tests/test_customer_specification_service.py
+- backend/tests/test_document_rls_migration.py
+- backend/tests/integration/test_document_rls_migration_postgres.py
+- backend/tests/integration/test_database_security_postgres.py
+- frontend/src/api/quality.test.ts
+- frontend/src/components/StandaloneQualityAssistant.test.tsx
+- frontend/src/components/QualityAssistant.test.tsx
+- frontend/src/App.test.tsx
+
+The Stage 10 workflow runs the six focused backend test modules listed above and the four frontend test files. PostgreSQL integration tests are separate security-validation coverage and are not included in the dedicated Stage 10 workflow.
 
 ## 9. Test coverage and validation
 

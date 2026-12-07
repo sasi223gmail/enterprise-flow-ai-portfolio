@@ -378,6 +378,16 @@ describe('askQualityTeamAgent', () => {
         product_code: 'NS-CHIPS',
       }),
     }))
+
+    await askQualityTeamAgent('What was the effective date?', {
+      effective_on: '2026-12-06',
+    })
+    expect(fetchMock.mock.calls[2][1]).toEqual(expect.objectContaining({
+      body: JSON.stringify({
+        question: 'What was the effective date?',
+        effective_on: '2026-12-06',
+      }),
+    }))
   })
 
   it('rejects conflicting sample and batch context before calling the API', async () => {

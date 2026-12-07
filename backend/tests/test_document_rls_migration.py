@@ -37,7 +37,9 @@ def test_downgrade_restores_all_revoked_retrieval_decision_privileges(
 
     migration.downgrade()
 
-    normalized = [" ".join(statement.split()).upper() for statement in statements]
+    normalized = [
+        " ".join(statement.split()).upper() for statement in statements
+    ]
     restore_grant = (
         "GRANT UPDATE, DELETE, TRUNCATE "
         "ON DOCUMENTS.DOCUMENT_RETRIEVAL_DECISIONS "
@@ -49,12 +51,22 @@ def test_downgrade_restores_all_revoked_retrieval_decision_privileges(
 def test_downgrade_removes_append_only_and_tenant_rls_controls(monkeypatch):
     migration = _load_migration()
     statements: list[str] = []
-    monkeypatch.setattr(migration.op, "execute", lambda statement: statements.append(str(statement)))
+    monkeypatch.setattr(
+        migration.op,
+        "execute",
+        lambda statement: statements.append(str(statement)),
+    )
 
     migration.downgrade()
 
     sql = "\n".join(statements).upper()
-    assert "DROP TRIGGER IF EXISTS TRG_DOCUMENT_RETRIEVAL_DECISIONS_APPEND_ONLY" in sql
-    assert "DROP FUNCTION IF EXISTS DOCUMENTS.REJECT_RETRIEVAL_DECISION_MUTATION()" in sql
+    assert (
+        "DROP TRIGGER IF EXISTS TRG_DOCUMENT_RETRIEVAL_DECISIONS_APPEND_ONLY"
+        in sql
+    )
+    assert (
+        "DROP FUNCTION IF EXISTS DOCUMENTS.REJECT_RETRIEVAL_DECISION_MUTATION()"
+        in sql
+    )
     assert "DROP POLICY IF EXISTS" in sql
     assert "DISABLE ROW LEVEL SECURITY" in sql

@@ -1,0 +1,71 @@
+name: Stage 10 Quality Team Agent validation
+
+on:
+  push:
+    branches:
+      - feature/stage-10-quality-assistant-tools
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Install Python
+        run: uv python install 3.12
+      - name: Install backend dependencies
+        run: uv sync --locked --group dev
+      - name: Lint Quality Team Agent implementation and tests
+        run: >
+          uv run ruff check
+          src/enterprise_flow_ai_api/services/mqt/quality_agent_runtime.py
+          src/enterprise_flow_ai_api/services/mqt/quality_assistant_tools.py
+          src/enterprise_flow_ai_api/api/v1/quality.py
+          src/enterprise_flow_ai_api/api/v1/customer_quality.py
+          tests/test_quality_agent_runtime.py
+          tests/test_quality_agent_api.py
+          tests/test_quality_assistant_tools.py
+          tests/test_customer_quality_api.py
+          tests/test_quality_rag_service.py
+      - name: Test Quality Team Agent and governed MQT question answering
+        run: >
+          uv run pytest
+          tests/test_quality_agent_runtime.py
+          tests/test_quality_agent_api.py
+          tests/test_quality_assistant_tools.py
+          tests/test_customer_quality_api.py
+          tests/test_quality_rag_service.py
+          -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Run frontend tests
+        run: npm test
+      - name: Run frontend lint
+        run: npm run lint
+      - name: Build frontend
+        run: npm run build

@@ -165,3 +165,75 @@ def test_retrieval_excludes_superseded_document_versions(monkeypatch):
     statement = db.execute.call_args.args[0]
     sql = str(statement.compile(dialect=postgresql.dialect()))
     assert "max(documents.document_versions.version_number)" in sql
+
+
+def test_unscoped_retrieval_includes_every_authorized_facility_and_no_others(monkeypatch):
+    db = MagicMock()
+    allowed_facilities = {uuid4(), uuid4(), uuid4()}
+    unauthorized_facility = uuid4()
+    monkeypatch.setattr(
+        retrieval,
+        "resolve_authorized_facility_scope",
+        lambda *args, **kwargs: frozenset(allowed_facilities),
+    )
+    monkeypatch.setattr(
+        retrieval,
+        "_require_authorized_human",
+        lambda *args, **kwargs: SimpleNamespace(id=uuid4()),
+    )
+    db.execute.return_value.all.return_value = []
+
+    retrieval.retrieve_approved_document_chunks(
+        db,
+        organization_id=uuid4(),
+        membership_id=uuid4(),
+        facility_id=None,
+        query_embedding=[0.06] * 768,
+    )
+
+    compiled = db.execute.call_args.args[0].compile(
+        dialect=postgresql.dialect(),
+        compile_kwargs={"render_postcompile": True},
+    )
+    assert "documents.document_chunk_sets.facility_id IS NULL" in str(compiled)
+    assert "documents.document_chunk_sets.facility_id IN" in str(compiled)
+    bound_values = set(compiled.params.values())
+    assert allowed_facilities.issubset(bound_values)
+    assert unauthorized_facility not in bound_values
+
+
+def test_operational_retrieval_is_limited_to_selected_facility_and_org_documents(monkeypatch):
+    db = MagicMock()
+    selected_facility = uuid4()
+    another_authorized_facility = uuid4()
+    monkeypatch.setattr(
+        retrieval,
+        "resolve_authorized_facility_scope",
+        lambda *args, **kwargs: frozenset(
+            {selected_facility, another_authorized_facility}
+        ),
+    )
+    authorize = MagicMock(return_value=SimpleNamespace(id=uuid4()))
+    monkeypatch.setattr(retrieval, "_require_authorized_human", authorize)
+    db.execute.return_value.all.return_value = []
+
+    retrieval.retrieve_approved_document_chunks(
+        db,
+        organization_id=uuid4(),
+        membership_id=uuid4(),
+        facility_id=selected_facility,
+        query_embedding=[0.07] * 768,
+    )
+
+    authorize.assert_called_once()
+    compiled = db.execute.call_args.args[0].compile(
+        dialect=postgresql.dialect(),
+        compile_kwargs={"render_postcompile": True},
+    )
+    sql = str(compiled)
+    assert "documents.document_chunk_sets.facility_id IS NULL" in sql
+    assert "documents.document_chunk_sets.facility_id =" in sql
+    bound_values = set(compiled.params.values())
+    assert selected_facility in bound_values
+    assert another_authorized_facility not in bound_values
+

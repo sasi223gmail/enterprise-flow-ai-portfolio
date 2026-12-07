@@ -7,8 +7,9 @@ Two-phase governance:
      requirements. It refuses to register until the exact source is approved.
 
 Dry runs do not connect to the database. Writes are restricted to the configured
-local development database enterpriseflow_portfolio_db and require an explicit
-environment opt-in. No approvals, role grants, deletes, or migrations occur.
+application test database (database_testdb_name) and require an explicit environment
+opt-in. Standard application database credentials are used. No approvals, role
+grants, deletes, or migrations occur.
 """
 from __future__ import annotations
 
@@ -55,7 +56,7 @@ from enterprise_flow_ai_api.models.platform.organization import Organization
 
 ORG_CODE = "NORTHSTAR"
 FACILITY_CODE = "MIAMI"
-EXPECTED_DATABASE = "enterpriseflow_portfolio_db"
+EXPECTED_DATABASE = "enterpriseflow_portfolio_test_db"
 DATASET = "NORTHSTAR_DARK70_SPEC_SYNTHETIC"
 SOURCE_KEY = "NS-DARK-70-SPEC-001"
 SPEC_NUMBER = SOURCE_KEY
@@ -103,21 +104,29 @@ def digest(value: str) -> str:
 
 def database_target():
     settings = get_settings()
-    password = settings.migration_password.get_secret_value()
+    password = settings.database_password.get_secret_value()
     if not password:
-        raise RuntimeError("EF_MIGRATION_PASSWORD is required.")
-    if settings.database_name != EXPECTED_DATABASE:
+        raise RuntimeError("EF_APP_PASSWORD is required.")
+    expected_database = settings.database_testdb_name.strip()
+    if not expected_database:
+        raise RuntimeError("DATABASE_TESTDB_NAME must be configured.")
+    if expected_database == settings.database_name:
         raise RuntimeError(
-            f"Refusing unexpected configured database {settings.database_name!r}; "
+            "Refusing to use the development database: DATABASE_TESTDB_NAME "
+            "must differ from DATABASE_NAME."
+        )
+    if expected_database != EXPECTED_DATABASE:
+        raise RuntimeError(
+            f"Refusing unexpected test database {expected_database!r}; "
             f"expected {EXPECTED_DATABASE!r}."
         )
     url = URL.create(
         "postgresql+psycopg",
-        username=settings.migration_user,
+        username=settings.database_user,
         password=password,
         host=settings.database_host,
         port=settings.database_port,
-        database=settings.database_name,
+        database=expected_database,
     )
     engine = create_engine(url, pool_pre_ping=True)
     try:
@@ -127,14 +136,15 @@ def database_target():
             read_only = connection.execute(text("SHOW transaction_read_only")).scalar_one()
     finally:
         engine.dispose()
-    if actual_db != EXPECTED_DATABASE:
-        raise RuntimeError(f"Refusing database {actual_db!r}.")
-    if actual_user != settings.migration_user:
+    if actual_db != expected_database:
+        raise RuntimeError(
+            f"Refusing database {actual_db!r}; expected test database {expected_database!r}."
+        )
+    if actual_user != settings.database_user:
         raise RuntimeError("Refusing unexpected database user.")
     if read_only != "off":
-        raise RuntimeError("Configured development database is read-only.")
+        raise RuntimeError("Configured test database is read-only.")
     return url, actual_db, actual_user
-
 
 async def embed_source() -> tuple[tuple[float, ...], str, str]:
     gateway = create_embedding_gateway()
@@ -469,10 +479,10 @@ def main() -> int:
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--seed-source", action="store_true")
     action.add_argument("--register", action="store_true")
-    parser.add_argument("--apply", action="store_true", help="Commit to the configured local development database.")
+    parser.add_argument("--apply", action="store_true", help="Commit to the configured application test database.")
     args = parser.parse_args()
 
-    print(f"Target: configured local development database ({EXPECTED_DATABASE})")
+    print(f"Target: configured application test database ({EXPECTED_DATABASE})")
     print(f"Product: NS-DARK-70; specification: {SPEC_NUMBER} revision {REVISION}")
     print("Synthetic requirements: " + ", ".join(item[0] for item in REQUIREMENTS))
     if not args.apply:

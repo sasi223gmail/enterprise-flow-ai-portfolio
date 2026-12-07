@@ -194,15 +194,21 @@ def seed_source(db: Session, organization, facility, membership) -> None:
             or document.facility_id != facility.id
             or document.source_system != DATASET
             or document.external_reference != SOURCE_KEY
+            or document.title != TITLE
             or version.document_id != document.id
             or version.version_number != 1
+            or version.sha256 != digest(TEXT)
             or chunk_set.document_version_id != version.id
+            or chunk_set.extraction_id != extraction.id
+            or chunk_set.status != "CHUNKED"
+            or chunk_set.embedding_status != "EMBEDDED"
             or extraction.document_version_id != version.id
             or chunk.chunk_set_id != chunk_set.id
+            or chunk.content_sha256 != digest(TEXT)
         ):
-            raise RuntimeError("Existing synthetic source has unexpected ownership or lineage.")
+            raise RuntimeError("Existing synthetic source has unexpected content, ownership, or lineage.")
         print(f"UNCHANGED source document {SOURCE_KEY} v1; chunk set {chunk_set.id}")
-        print(f"Current embedding status: {chunk_set.embedding_status}; approval is not changed.")
+        print("Existing source integrity verified; approval state is not changed.")
         return
     if document is not None:
         raise RuntimeError("Logical source document exists without the expected version; refusing overwrite.")
@@ -378,17 +384,25 @@ def register_specification(db: Session, organization, product) -> None:
             or existing.status != "APPROVED"
         ):
             raise RuntimeError("Specification number/revision already exists with different data.")
-        count = db.scalar(select(text("count(*)")).select_from(
-            CustomerQualitySpecificationRequirement
-        ).where(
+        actual = db.scalars(select(CustomerQualitySpecificationRequirement).where(
             CustomerQualitySpecificationRequirement.organization_id == organization.id,
             CustomerQualitySpecificationRequirement.specification_id == existing.id,
-        ))
-        if count != len(REQUIREMENTS):
-            raise RuntimeError(
-                "Existing specification has an unexpected requirement count; refusing mutation."
-            )
-        print(f"UNCHANGED {SPEC_NUMBER} revision {REVISION}; {count} requirements")
+        )).all()
+        actual_by_code = {row.requirement_code: row for row in actual}
+        expected_by_code = {row[0]: row for row in REQUIREMENTS}
+        if set(actual_by_code) != set(expected_by_code):
+            raise RuntimeError("Existing specification requirement codes differ; refusing mutation.")
+        for code, (_, _, minimum, maximum, unit, method) in expected_by_code.items():
+            row = actual_by_code[code]
+            if (
+                row.minimum_value != Decimal(minimum)
+                or row.maximum_value != Decimal(maximum)
+                or row.unit_of_measure_code != unit
+                or row.test_method_code != method
+                or not (row.source_snapshot or {}).get("synthetic")
+            ):
+                raise RuntimeError(f"Existing requirement {code} differs from this synthetic seed.")
+        print(f"UNCHANGED {SPEC_NUMBER} revision {REVISION}; {len(actual)} verified requirements")
         return
 
     spec = CustomerQualitySpecification(

@@ -76,7 +76,7 @@ The unified workspace sends questions to `POST /api/v1/quality/assistant`. The u
 
 For sample and batch questions, the application authorizes the record at its facility and assembles operational evidence from MQT tables. Batch evidence includes associated sample investigations and eligible batch-linked COA sources. For customer/product questions, the application resolves the effective specification deterministically and restricts retrieval to its selected approved source; it does not substitute a different customer's specification. For general questions without operational context, only authorized approved MQT document evidence can support factual answers.
 
-The response distinguishes `ANSWERED` from `INSUFFICIENT_EVIDENCE` and includes citations for retrieved document sources. A missing approved source must result in an explicit evidence limitation, not an invented requirement.
+The response distinguishes `ANSWERED` from `INSUFFICIENT_EVIDENCE`. Document citations are required when the answer relies on approved specifications, requirements, procedures, or other document-derived claims. An answer grounded only in an authorized sample or batch record may be returned without a document citation; the sample/batch identifiers and recorded evidence are its provenance. If a question asks for an approved limit or requirement, operational records alone are not sufficient. A missing approved source must result in an explicit evidence limitation, not an invented requirement.
 
 ## 3. How to ask questions
 

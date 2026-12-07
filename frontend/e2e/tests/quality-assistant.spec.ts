@@ -284,9 +284,11 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
         await expect(page.getByText(grounded.answer)).toBeVisible()
         await page.getByLabel('Your question $').fill('A second question')
         await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
-        await expect(page.getByText(grounded.answer)).toHaveCount(0)
+        // Conversation history retains the first answer while the next request is loading.
+        await expect(page.getByText(grounded.answer)).toHaveCount(1)
         await expect(page.getByRole('status')).toBeVisible()
-        await expect(page.getByText(grounded.answer)).toBeVisible()
+        // The second response is appended rather than replacing the first one.
+        await expect(page.getByText(grounded.answer)).toHaveCount(2)
         return
       }
 

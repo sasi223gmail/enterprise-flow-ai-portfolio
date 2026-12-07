@@ -250,7 +250,12 @@ async def ask_standalone_quality_assistant(
 
         # For sample/batch questions, the product and effective date come from
         # the authorized operational records, never from the question or model.
-        if context is not None:
+        specification_context_required = (
+            request.customer_code is not None
+            or request.product_code is not None
+            or SPECIFICATION_QUESTION_PATTERN.search(request.question) is not None
+        )
+        if context is not None and specification_context_required:
             product_evidence = context.evidence.get("product") or context.evidence.get("batch") or {}
             actual_product_code = product_evidence.get("product_code")
             if not actual_product_code:
@@ -376,7 +381,8 @@ async def ask_standalone_quality_assistant(
                 page_start=item.page_start, page_end=item.page_end, section_path=item.section_path,
             ) for item in result.citations],
             provider=result.provider, model=result.model,
-            customer_code=request.customer_code, product_code=request.product_code,
+            customer_code=request.customer_code or (resolved.customer_code if resolved else None),
+            product_code=resolved_product_code,
             specification_resolution=resolution, sample_number=sample_number,
             batch_number=batch_number or (context.batch_number if context else None),
         )

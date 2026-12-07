@@ -381,7 +381,7 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
     await expect(page.getByText('INSUFFICIENT EVIDENCE')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Approved document sources' })).toHaveCount(0)
   })
-
+})
 
 test.describe('Standalone Quality Team Agent workspace', () => {
   test('opens independently of Sample Investigation and answers a general question', async ({ page }) => {

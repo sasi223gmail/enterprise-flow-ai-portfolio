@@ -43,7 +43,7 @@ The standalone workspace is the user-facing entry point. The Sample Investigatio
 | Existing sample investigation | GET /api/v1/quality/samples/{sample_number}/investigation | Returns the deterministic investigation record |
 | Existing AI sample summary | POST /api/v1/quality/samples/{sample_number}/ai-summary | Generates a summary from the server-retrieved investigation |
 
-The unified endpoint accepts only the question and optional context fields. Sample and batch context cannot be selected together. Customer and product codes must be supplied together. The application detects sample/batch identifiers in the question and rejects conflicting selected context. For sample/batch specification questions, product identity and effective date are derived from authorized operational records, not from model output.
+The unified endpoint accepts only the question and optional context fields. The UI prevents entering sample and batch context together. The API can validate both when supplied directly and rejects them if the sample does not belong to the selected batch. Customer and product codes must be supplied together. The application detects sample/batch identifiers in the question and rejects conflicting selected context. For sample/batch specification questions, product identity and effective date are derived from authorized operational records, not from model output.
 
 The server resolves organization, membership, facility, operational records, customer specifications, and document-retrieval scope. The browser and model cannot supply tenant/facility IDs, document IDs, chunk IDs, chunk-set IDs, or arbitrary retrieval parameters. The model does not choose tools, issue queries, or steer database access.
 
@@ -149,7 +149,7 @@ Errors are mapped to safe API messages. The endpoint does not retry by broadenin
 
 The primary user-facing endpoint is POST /api/v1/quality/assistant. It requires an authenticated application session and the frontend CSRF header. The request model forbids additional fields.
 
-The question is required and limited to 2,000 characters. Sample Number, Batch Number, Customer code, Product code, and Effective date are optional context. Customer and product must be supplied together. Sample and batch cannot be selected together. Explicit blank sample/batch values are rejected. Identifiers detected in the question are checked against selected context; conflicts return HTTP 409.
+The question is required and limited to 2,000 characters. Sample Number, Batch Number, Customer code, Product code, and Effective date are optional context. Customer and product must be supplied together. The UI prevents selecting sample and batch together. If both are supplied directly to the API, the sample must belong to that batch. Explicit blank sample/batch values are rejected. Identifiers detected in the question are checked against selected context; conflicts return HTTP 409.
 
 The response contains answer, status (ANSWERED or INSUFFICIENT_EVIDENCE), citations, provider/model metadata when generated, and resolved customer/product/specification and sample/batch context where applicable. Citation entries identify source document, version, chunk, page range, and section path when available.
 

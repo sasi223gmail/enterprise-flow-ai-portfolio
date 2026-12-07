@@ -1,4 +1,4 @@
-"""Tests for the constrained Quality Team Agent runtime."""
+"""Tests for the server-directed Quality Team Agent runtime."""
 
 import asyncio
 from typing import ClassVar
@@ -29,20 +29,6 @@ class FakeRegistry:
         self.executed = []
         self.instances.append(self)
 
-    def public_schemas(self):
-        return [
-            {
-                "name": "get_quality_sample_investigation",
-                "read_only": True,
-                "input_schema": {
-                    "type": "object",
-                    "properties": {"sample_number": {"type": "string"}},
-                    "required": ["sample_number"],
-                    "additionalProperties": False,
-                },
-            }
-        ]
-
     def execute(self, name, arguments):
         self.executed.append((name, arguments))
         return {
@@ -59,20 +45,14 @@ def reset_registry_instances():
     FakeRegistry.instances.clear()
 
 
-def test_runtime_executes_only_allowlisted_tool_and_returns_structured_evidence(
-    monkeypatch,
-):
+def test_runtime_executes_server_selected_tool_and_uses_one_model_call(monkeypatch):
     monkeypatch.setattr(runtime, "QualityAssistantToolRegistry", FakeRegistry)
     gateway = FakeGateway(
         [
             (
-                '{"tool_name":"get_quality_sample_investigation",'
-                '"arguments":{"sample_number":"SMP-001"}}'
-            ),
-            (
                 '{"summary":"The sample is failed based on the recorded pH result.",'
                 '"key_findings":["The pH measurement is recorded as FAIL."]}'
-            ),
+            )
         ]
     )
     transaction_events = []
@@ -104,108 +84,83 @@ def test_runtime_executes_only_allowlisted_tool_and_returns_structured_evidence(
         )
     ]
     assert transaction_events == ["released"]
-    assert len(gateway.requests) == 2
-    assert "available_tools" in gateway.requests[0].prompt
-    assert "authorized_investigation_evidence" in gateway.requests[1].prompt
+    assert len(gateway.requests) == 1
+    assert "authorized_investigation_evidence" in gateway.requests[0].prompt
+    assert "selected_context" in gateway.requests[0].prompt
+    assert "available_tools" not in gateway.requests[0].prompt
 
 
-def test_runtime_rejects_unknown_model_requested_tool(monkeypatch):
-    monkeypatch.setattr(runtime, "QualityAssistantToolRegistry", FakeRegistry)
-    gateway = FakeGateway(
-        [
-            (
-                '{"tool_name":"release_quality_hold",'
-                '"arguments":{"sample_number":"SMP-001"}}'
-            )
-        ]
+def test_runtime_releases_read_transaction_before_calling_model(monkeypatch):
+    events = []
+
+    class OrderedRegistry(FakeRegistry):
+        def execute(self, name, arguments):
+            events.append("tool-executed")
+            return super().execute(name, arguments)
+
+    class OrderedGateway(FakeGateway):
+        async def generate(self, request):
+            events.append("model-called")
+            return await super().generate(request)
+
+    monkeypatch.setattr(runtime, "QualityAssistantToolRegistry", OrderedRegistry)
+    gateway = OrderedGateway(
+        ['{"summary":"Evidence reviewed.","key_findings":[]}']
     )
 
-    with pytest.raises(
-        runtime.QualityAgentRuntimeError,
-        match="invalid tool request",
-    ):
-        asyncio.run(
-            runtime.run_quality_team_agent_investigation(
-                object(),
-                principal=object(),
-                sample_number="SMP-001",
-                question="Release the hold.",
-                ai_gateway=gateway,
-            )
+    asyncio.run(
+        runtime.run_quality_team_agent_investigation(
+            object(),
+            principal=object(),
+            sample_number="SMP-001",
+            question="Summarize this sample.",
+            ai_gateway=gateway,
+            before_response=lambda: events.append("transaction-released"),
         )
+    )
 
-    assert FakeRegistry.instances[0].executed == []
+    assert events == [
+        "tool-executed",
+        "transaction-released",
+        "model-called",
+    ]
 
 
-def test_runtime_rejects_model_attempt_to_change_server_selected_sample(
+@pytest.mark.parametrize(
+    ("sample_number", "question"),
+    [
+        (" ", "Investigate this sample."),
+        ("SMP-001", " "),
+        ("S" * 256, "Investigate this sample."),
+        ("SMP-001", "Q" * 2001),
+    ],
+)
+def test_runtime_rejects_invalid_input_before_tool_or_model(
     monkeypatch,
+    sample_number,
+    question,
 ):
     monkeypatch.setattr(runtime, "QualityAssistantToolRegistry", FakeRegistry)
-    gateway = FakeGateway(
-        [
-            (
-                '{"tool_name":"get_quality_sample_investigation",'
-                '"arguments":{"sample_number":"SMP-OTHER"}}'
-            )
-        ]
-    )
+    gateway = FakeGateway([])
 
-    with pytest.raises(
-        runtime.QualityAgentRuntimeError,
-        match="outside the server-selected",
-    ):
+    with pytest.raises(runtime.QualityAgentRuntimeError):
         asyncio.run(
             runtime.run_quality_team_agent_investigation(
                 object(),
                 principal=object(),
-                sample_number="SMP-001",
-                question="Investigate this sample.",
+                sample_number=sample_number,
+                question=question,
                 ai_gateway=gateway,
             )
         )
 
-    assert FakeRegistry.instances[0].executed == []
-
-
-def test_runtime_rejects_extra_model_supplied_scope_fields(monkeypatch):
-    monkeypatch.setattr(runtime, "QualityAssistantToolRegistry", FakeRegistry)
-    gateway = FakeGateway(
-        [
-            (
-                '{"tool_name":"get_quality_sample_investigation",'
-                '"arguments":{"sample_number":"SMP-001","organization_id":"other"}}'
-            )
-        ]
-    )
-
-    with pytest.raises(
-        runtime.QualityAgentRuntimeError,
-        match="invalid tool request",
-    ):
-        asyncio.run(
-            runtime.run_quality_team_agent_investigation(
-                object(),
-                principal=object(),
-                sample_number="SMP-001",
-                question="Investigate this sample.",
-                ai_gateway=gateway,
-            )
-        )
-
-    assert FakeRegistry.instances[0].executed == []
+    assert FakeRegistry.instances == []
+    assert gateway.requests == []
 
 
 def test_runtime_rejects_invalid_final_summary(monkeypatch):
     monkeypatch.setattr(runtime, "QualityAssistantToolRegistry", FakeRegistry)
-    gateway = FakeGateway(
-        [
-            (
-                '{"tool_name":"get_quality_sample_investigation",'
-                '"arguments":{"sample_number":"SMP-001"}}'
-            ),
-            '{"summary":"   ","key_findings":[]}',
-        ]
-    )
+    gateway = FakeGateway(['{"summary":"   ","key_findings":[]}'])
 
     with pytest.raises(
         runtime.QualityAgentRuntimeError,
@@ -220,3 +175,40 @@ def test_runtime_rejects_invalid_final_summary(monkeypatch):
                 ai_gateway=gateway,
             )
         )
+
+    assert FakeRegistry.instances[0].executed == [
+        (
+            "get_quality_sample_investigation",
+            {"sample_number": "SMP-001"},
+        )
+    ]
+    assert len(gateway.requests) == 1
+
+
+def test_runtime_uses_exact_server_selected_sample_and_never_accepts_model_scope(
+    monkeypatch,
+):
+    monkeypatch.setattr(runtime, "QualityAssistantToolRegistry", FakeRegistry)
+    gateway = FakeGateway(
+        ['{"summary":"Reviewed.","key_findings":[]}']
+    )
+
+    asyncio.run(
+        runtime.run_quality_team_agent_investigation(
+            object(),
+            principal=object(),
+            sample_number=" smp-001 ",
+            question="Investigate this sample.",
+            ai_gateway=gateway,
+        )
+    )
+
+    assert FakeRegistry.instances[0].executed == [
+        (
+            "get_quality_sample_investigation",
+            {"sample_number": "SMP-001"},
+        )
+    ]
+    prompt = gateway.requests[0].prompt
+    assert "organization_id" not in prompt
+    assert "facility_id" not in prompt

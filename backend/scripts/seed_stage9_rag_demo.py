@@ -241,7 +241,7 @@ async def embed_source_chunks(
 
 
 def ensure_permission_catalogue(db: Session) -> None:
-    """Register Stage 9 permission definitions without granting them to roles."""
+    """Require pre-registered active permissions without changing the catalogue."""
     for definition in (
         DOCUMENTS_RAG_RETRIEVE,
         DOCUMENTS_RAG_APPROVE,
@@ -251,20 +251,15 @@ def ensure_permission_catalogue(db: Session) -> None:
             select(Permission).where(Permission.code == definition.code)
         )
         if permission is None:
-            db.add(
-                Permission(
-                    code=definition.code,
-                    name=definition.name,
-                    description=definition.description,
-                    status="ACTIVE",
-                )
+            raise RuntimeError(
+                f"Permission {definition.code} is not registered; "
+                "register it through the approved platform setup before seeding."
             )
-        elif permission.status != "ACTIVE":
+        if permission.status != "ACTIVE":
             raise RuntimeError(
                 f"Permission {definition.code} exists but is inactive; "
                 "refusing to reactivate it automatically."
             )
-    db.flush()
 
 
 def seed(db: Session, organization: Organization, facility: Facility, membership: OrganizationMembership):

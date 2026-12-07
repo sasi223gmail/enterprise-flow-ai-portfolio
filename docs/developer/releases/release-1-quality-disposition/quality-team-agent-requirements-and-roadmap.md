@@ -433,7 +433,7 @@ Unless separately approved:
 - Do not add or approve corpus content merely to make a test answer more complete.
 - Do not treat proposed priorities or roadmap phases as implementation authorization.
 
-## 15. Current outstanding work and delivery checklist
+## 14. Current outstanding work and delivery checklist
 
 The checklist below is the active planning view for the Quality Team Agent and governed MQT quality-document retrieval capability. Items are not implementation authorization.
 
@@ -476,11 +476,11 @@ The checklist below is the active planning view for the Quality Team Agent and g
 - Preserve tenant, facility, and permission boundaries.
 - Report historical test counts only with their associated commit and execution context; rerun checks before making current verification claims.
 
-## 14. Recommended next milestone
+## 15. Recommended next milestone
 
-The recommended next design milestone is **Phase B — Quality Knowledge Expansion**.
+The immediate next milestone is the **read-only eligibility review** for `NS-CHIPS-METHOD-001` and `NS-CHIPS-INJECTION-001`, followed by retrieval-path diagnosis only if either document is approved and otherwise eligible. Do not mutate document or governance state during this review.
 
-First prepare a synthetic, versioned Quality Investigation Procedure covering OOS, nonconformance, evidence requirements, root-cause analysis, CAPA, product hold, disposition, and release. Define expected test questions and source references. Review the document and governance plan before requesting explicit approval for corpus changes.
+After the retrieval findings are classified and the foundation validation is complete, the next knowledge-expansion milestone may be **Phase B — Quality Knowledge Expansion**: prepare a synthetic, versioned Quality Investigation Procedure covering OOS, nonconformance, evidence requirements, root-cause analysis, CAPA, product hold, disposition, and release. Define expected test questions and source references. Review the document and governance plan before requesting explicit approval for corpus changes.
 
 Maintain a separate implementation decision log so future discussions distinguish:
 

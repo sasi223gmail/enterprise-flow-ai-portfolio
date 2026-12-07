@@ -1,4 +1,4 @@
-# Stage 9 — Implementation Status, Architecture, and Validation Guide
+# Governed MQT Quality-Document Retrieval — Implementation Status, Architecture, and Validation Guide
 
 **Product area:** Manufacturing Quality (MQT)  
 **Capability:** Governed quality-document Retrieval-Augmented Generation (RAG)  
@@ -10,7 +10,7 @@
 
 ## 1. Executive summary
 
-Stage 9 adds a controlled way for the Quality Team Agent to find approved quality-document evidence and use it to explain MQT investigations. The capability is designed around traceable source versions, human approval, tenant/facility authorization, and explicit citations.
+Governed MQT Quality-Document Retrieval adds a controlled way for the Quality Team Agent to find approved quality-document evidence and use it to explain MQT investigations. The capability is designed around traceable source versions, human approval, tenant/facility authorization, and explicit citations.
 
 The initial use case is not a general company chatbot. It is a Quality user asking a question about a product, test method, specification, or quality procedure and receiving an answer grounded in approved MQT documents.
 
@@ -36,7 +36,7 @@ The original foundation snapshot contained the core document/version/extraction/
 - AI resolution of conflicting acceptance criteria.
 - Treating a document's contents as trusted instructions.
 - Customer PO, shipment, invoice, or COA automation; these remain a separately approved future backlog.
-- Mutations to the application database as part of Stage 9 validation. All new operational scripts target the isolated test database and require explicit opt-in.
+- Mutations to the application database as part of Governed MQT Quality-Document Retrieval validation. All new operational scripts target the isolated test database and require explicit opt-in.
 
 ## 3. Approved architecture decisions
 
@@ -146,7 +146,7 @@ The following files are present on the documented branch snapshot. This is the f
 - `backend/migrations/versions/e91c4a72b603_add_document_chunk_embedding_vector.py`
 - `backend/migrations/versions/f3a91c6d8e20_add_document_chunk_embedding_lifecycle.py`
 
-The original generated initial migration is not part of Stage 9 changes and must remain untouched.
+The original generated initial migration is not part of Governed MQT Quality-Document Retrieval changes and must remain untouched.
 
 ### 6.2 ORM models
 
@@ -264,7 +264,7 @@ Run from the repository root:
 ```bash
 cd /home/sasi/projects/enterprise-flow-ai-portfolio
 
-# Focused Stage 9 unit tests
+# Focused Governed MQT Quality-Document Retrieval unit tests
 cd backend
 uv run pytest -q \
   tests/test_document_extraction_model.py \
@@ -295,7 +295,7 @@ uv run ruff format --check <all changed Python files>
 uv run pytest -q
 ```
 
-The placeholders for changed Python files must be replaced with the exact changed paths. Run frontend checks only if Stage 9 changes the frontend: `npm run lint`, `npm run test -- --run`, and `npm run build`.
+The placeholders for changed Python files must be replaced with the exact changed paths. Run frontend checks only if Governed MQT Quality-Document Retrieval changes the frontend: `npm run lint`, `npm run test -- --run`, and `npm run build`.
 
 ### 8.5 Previously reported validation (historical, not a claim about this document commit)
 
@@ -308,7 +308,7 @@ For branch head `46df650`, the user reported:
 - TypeScript/Vite production build: passed.
 - GitHub Actions CI for the exact commit: successful.
 
-The user also reported that Ruff checks passed for the six Stage 9 changed files. Frontend lint was not confirmed in the validation output available for this record. These results predate the current documentation commit and do not test an API-level RAG flow, live Gemini calls, retrieval quality, or a production deployment.
+The user also reported that Ruff checks passed for the six Governed MQT Quality-Document Retrieval changed files. Frontend lint was not confirmed in the validation output available for this record. These results predate the current documentation commit and do not test an API-level RAG flow, live Gemini calls, retrieval quality, or a production deployment.
 
 ## 9. Database readiness and change control
 
@@ -331,11 +331,11 @@ The approved role policy is:
 
 The local bootstrap now provisions the separate governor role and its two permission links but does not assign that role to any user. The bootstrap still requires the operator to type `CREATE` before any database writes. No database changes have been made by this review.
 
-Do not reset the application database or modify its business data for Stage 9. The new migration, identity, MQT seed, synthetic RAG seed, governor-assignment and governance-decision scripts are restricted to the isolated test database and require explicit operator opt-in. Do not edit the generated initial migration.
+Do not reset the application database or modify its business data for Governed MQT Quality-Document Retrieval. The new migration, identity, MQT seed, synthetic RAG seed, governor-assignment and governance-decision scripts are restricted to the isolated test database and require explicit operator opt-in. Do not edit the generated initial migration.
 
 ## 10. Definition of done
 
-Stage 9 is complete only when all of the following are true:
+Governed MQT Quality-Document Retrieval is complete only when all of the following are true:
 
 - The full document lifecycle is accessible through controlled application workflows.
 - Document extraction and chunking are repeatable and version-aware.
@@ -352,7 +352,7 @@ Stage 9 is complete only when all of the following are true:
 
 ## 11. Recruiter and manager takeaway
 
-Stage 9 demonstrates more than a vector search prototype. It is an enterprise RAG engineering workstream that combines:
+Governed MQT Quality-Document Retrieval demonstrates more than a vector search prototype. It is an enterprise RAG engineering workstream that combines:
 
 - Domain scoping and requirements translation for manufacturing quality.
 - Versioned document and evidence lifecycle design.
@@ -362,7 +362,7 @@ Stage 9 demonstrates more than a vector search prototype. It is an enterprise RA
 - Resilient background processing with leases, retries, idempotency, and atomic persistence.
 - Quality-system safety boundaries, auditability, and test-driven verification.
 
-The important engineering outcome is controlled access to traceable evidence—not an LLM making quality decisions. The remaining API, grounded-answer, evaluation, and end-to-end work must be completed before Stage 9 is presented as a finished RAG capability.
+The important engineering outcome is controlled access to traceable evidence—not an LLM making quality decisions. The remaining API, grounded-answer, evaluation, and end-to-end work must be completed before Governed MQT Quality-Document Retrieval is presented as a finished RAG capability.
 
 
 ## Quality Team Agent orchestration and MQT integration
@@ -415,7 +415,7 @@ on `feature/stage-9-rag-orchestration`, stacked on
 No database, bootstrap, seed, approval, or revocation script has been executed
 by these GitHub changes.
 
-## 12. Isolated Stage 9 test database and end-to-end runbook
+## 12. Isolated Governed MQT Quality-Document Retrieval test database and end-to-end runbook
 
 All commands below run from the `backend` directory unless stated otherwise.
 They target only `enterpriseflow_portfolio_test_db`. Do not run
@@ -625,12 +625,12 @@ before and after agent requests.
 
 A browser run, live Gemini call, and real database mutation are operator
 actions; they must be recorded with the exact tested branch commit and test
-database. Do not report Stage 9 complete until those outputs are captured.
+database. Do not report Governed MQT Quality-Document Retrieval complete until those outputs are captured.
 
 
-## 13. Stage 9 implementation checklist — GitHub delivery snapshot
+## 13. Governed MQT Quality-Document Retrieval implementation checklist — GitHub delivery snapshot
 
-This checklist maps the requested implementation items 8–15 to the code and automated coverage present in the Stage 9 predecessor stack carried by the current Quality Team Agent feature branch. It is an implementation inventory, not a claim that the operator's local tests, live Gemini calls, or database acceptance have already been run.
+This checklist maps the requested implementation items 8–15 to the code and automated coverage present in the Governed MQT Quality-Document Retrieval predecessor stack carried by the current Quality Team Agent feature branch. It is an implementation inventory, not a claim that the operator's local tests, live Gemini calls, or database acceptance have already been run.
 
 | # | Implementation | GitHub implementation | Automated coverage / local acceptance |
 |---|---|---|---|
@@ -646,9 +646,9 @@ This checklist maps the requested implementation items 8–15 to the code and au
 ### Delivery boundary and what local testing still proves
 
 - The RAG services, sample/standalone Quality Team Agent integration, test-only synthetic corpus tooling, governance CLI, and automated test coverage are present in the GitHub feature stack.
-- Step 8 is implemented at the model/service/test-harness level. There is **not** a general-purpose document upload/extraction API or document-governor web workspace in this Stage 9 delivery. The supplied test runbook uses controlled test-database scripts and normalized synthetic extraction artifacts. Do not interpret this as a production document-management workflow.
+- Step 8 is implemented at the model/service/test-harness level. There is **not** a general-purpose document upload/extraction API or document-governor web workspace in this Governed MQT Quality-Document Retrieval delivery. The supplied test runbook uses controlled test-database scripts and normalized synthetic extraction artifacts. Do not interpret this as a production document-management workflow.
 - The current RAG security boundary is enforced by application-level authorization and tenant/facility-scoped queries. Database RLS and database-enforced append-only decision protection are not part of this delivery; the separate security review must address those controls before production use.
-- COA lifecycle, COA batch retrieval and COA-specific authorization are deferred to Release 6. Stage 9 acceptance must not expand into COA functionality.
+- COA lifecycle, COA batch retrieval and COA-specific authorization are deferred to Release 6. Governed MQT Quality-Document Retrieval acceptance must not expand into COA functionality.
 - The user/customer has no direct application access. Quality Team members own document registration, approval, revocation and all quality evidence.
 - Local validation, PostgreSQL integration execution, live Gemini provider calls, real browser acceptance and before/after MQT non-mutation evidence remain operator-run gates. No result is marked passing by this documentation update.
 

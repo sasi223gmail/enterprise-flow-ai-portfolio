@@ -280,12 +280,6 @@ export async function askQualityTeamAgent(
   if (normalizedSample && normalizedBatch) {
     throw new Error('Select a Sample Number or a Batch Number, not both.')
   }
-  if (context.customer_code && !context.product_code?.trim()) {
-    throw new Error('Enter a Product Code for the selected customer.')
-  }
-  if (context.product_code && !context.customer_code) {
-    throw new Error('Select a Customer for the Product Code.')
-  }
 
   const payload = {
     question: normalizedQuestion,

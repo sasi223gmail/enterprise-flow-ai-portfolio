@@ -366,7 +366,7 @@ The local React frontend is normally available at:
 - **Backend API:** `http://localhost:8000`
 - **Backend API documentation:** `http://localhost:8000/docs`
 
-Open the **Quality Team Agent** workspace for general MQT, batch, sample, and customer/product questions. The sample investigation view also provides an agent panel pre-scoped to the selected sample. The backend API documentation is useful for inspecting routes; it is not the conversational user interface.
+Use **Sample Investigation** to review the recorded sample, batch, measurement, nonconformance, hold, disposition, approval, and evidence-gap details. The Quality Team Agent is a separate workspace; open it when you want to ask general MQT questions or ask about a sample, batch, or customer/product context. For sample questions, provide the Sample Number in the agent workspace. The backend API documentation is useful for inspecting routes; it is not the conversational user interface.
 
 Suggested checks:
 

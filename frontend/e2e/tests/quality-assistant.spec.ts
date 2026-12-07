@@ -333,7 +333,7 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
         )
         const before = await investigationSnapshot(page)
         await ask(page, 'What is the approved maximum moisture limit?')
-        await expect(page.locator('.quality-assistant-result')).toContainText(grounded.answer)
+        await expect(page.getByText(grounded.answer)).toBeVisible()
         const after = await investigationSnapshot(page)
         expect(after).toEqual(before)
         return

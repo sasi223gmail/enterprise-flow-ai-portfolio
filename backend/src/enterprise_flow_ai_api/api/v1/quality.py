@@ -1,9 +1,10 @@
 """Quality inspection API routes."""
 
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from enterprise_flow_ai_api.ai.embedding_factory import create_embedding_gateway
@@ -61,6 +62,10 @@ from enterprise_flow_ai_api.services.documents.quality_rag_service import (
     QualityRAGError,
     answer_quality_question,
 )
+from enterprise_flow_ai_api.services.mqt.quality_agent_runtime import (
+    QualityAgentRuntimeError,
+    run_quality_team_agent_investigation,
+)
 from enterprise_flow_ai_api.services.mqt.quality_ai_summary_service import (
     generate_quality_sample_summary,
 )
@@ -84,6 +89,30 @@ from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     record_inspection_measurement,
     start_quality_inspection,
 )
+
+class QualityTeamAgentInvestigationRequest(BaseModel):
+    """A workforce user's request for one sample investigation."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    sample_number: str = Field(min_length=1, max_length=255)
+    question: str = Field(min_length=1, max_length=2000)
+
+
+class QualityTeamAgentInvestigationResponse(BaseModel):
+    """Summary and structured evidence returned by the constrained agent."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sample_number: str
+    tool_name: str
+    summary: str
+    key_findings: list[str]
+    evidence_gaps: list[str]
+    investigation: dict[str, Any]
+    provider: str
+    model: str
+
 
 router = APIRouter(prefix="/quality", tags=["Quality"])
 
@@ -643,6 +672,71 @@ async def create_quality_sample_ai_summary(
         db.rollback()
         raise
 
+
+
+@router.post(
+    "/agent/investigations",
+    response_model=QualityTeamAgentInvestigationResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def run_quality_team_agent(
+    request: QualityTeamAgentInvestigationRequest,
+    db: DatabaseSession,
+    principal: CurrentPrincipal,
+) -> QualityTeamAgentInvestigationResponse:
+    """Run the allow-listed, read-only Quality Team Agent investigation flow."""
+    try:
+        ai_gateway = create_ai_gateway()
+        result = await run_quality_team_agent_investigation(
+            db,
+            principal=principal,
+            sample_number=request.sample_number,
+            question=request.question,
+            ai_gateway=ai_gateway,
+            before_response=db.rollback,
+        )
+        return QualityTeamAgentInvestigationResponse(
+            sample_number=request.sample_number.strip().upper(),
+            tool_name=result.tool_name,
+            summary=result.summary,
+            key_findings=list(result.key_findings),
+            evidence_gaps=list(result.evidence_gaps),
+            investigation=result.investigation,
+            provider=result.provider,
+            model=result.model,
+        )
+    except HTTPException:
+        db.rollback()
+        raise
+    except QualityInspectionError as exc:
+        _raise_service_error(db, exc)
+    except AITimeoutError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail="The Quality Team Agent request timed out.",
+        ) from exc
+    except AIConfigurationError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The Quality Team Agent is not configured.",
+        ) from exc
+    except AIError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The Quality Team Agent could not complete the investigation.",
+        ) from exc
+    except QualityAgentRuntimeError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The Quality Team Agent returned an invalid tool or response payload.",
+        ) from exc
+    except Exception:
+        db.rollback()
+        raise
 
 
 @router.post(

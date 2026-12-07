@@ -397,17 +397,17 @@ A high-quality response should:
 
 ## 11. Capability summary
 
-| Capability | Governed Quality Document Knowledge | Authorized Sample Investigation |
-|---|---|---|
-| Main purpose | Find approved MQT document evidence | Read an authorized sample investigation |
-| Primary input | A natural-language question represented as an embedding by the application | One Sample Number |
-| Main data | Approved document chunks and provenance | Sample, batch, product, facility, measurements, nonconformance, hold, dispositions, approvals, evidence gaps |
-| Governance | Exact source version/chunk-set approval and revocation | Authenticated principal and `quality.inspections.read` authorization |
-| Retrieval | pgvector similarity over eligible 768-dimensional embeddings | Existing tenant/facility-authorized MQT investigation service |
-| Output | Relevant document evidence with provenance | Structured investigation evidence |
-| Writes | No agent-driven business-state writes | Read-only |
-| Arbitrary SQL or broad search | Not exposed | Not exposed |
-| Human quality decision | Remains with authorized human workflow | Remains with authorized human workflow |
+| Capability | Quality Team Agent coverage |
+|---|---|
+| General MQT questions | Authorized approved MQT document evidence; insufficient-evidence response when no source supports the answer |
+| Sample investigation | Tenant/facility-authorized MQT sample investigation and associated quality events |
+| Batch investigation | Authorized batch and associated sample evidence, plus eligible batch-linked COA sources |
+| Customer/product questions | Deterministically resolved, effective customer specification and its approved source |
+| Document citations | Document title, version, page/section and source provenance where retrieved |
+| Governance | Authenticated principal, facility authorization, document approval/revocation, and retrieval authorization |
+| Writes | No agent-driven MQT business-state writes |
+| Arbitrary SQL, shell, unrestricted browsing, or unrelated enterprise search | Not exposed |
+| Human quality decision | Remains with authorized human workflow |
 
 ## 12. Implementation notes for maintainers
 

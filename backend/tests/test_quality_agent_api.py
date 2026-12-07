@@ -7,11 +7,18 @@ from uuid import uuid4
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from enterprise_flow_ai_api.ai.exceptions import AIConfigurationError
+from enterprise_flow_ai_api.ai.exceptions import (
+    AIConfigurationError,
+    AIProviderError,
+    AITimeoutError,
+)
 from enterprise_flow_ai_api.api.dependencies import get_current_principal
 from enterprise_flow_ai_api.api.v1 import quality as quality_api
 from enterprise_flow_ai_api.db.session import get_db
 from enterprise_flow_ai_api.main import app
+from enterprise_flow_ai_api.services.mqt.quality_agent_runtime import (
+    QualityAgentRuntimeError,
+)
 
 
 @pytest.fixture
@@ -179,4 +186,82 @@ def test_agent_endpoint_propagates_sample_authorization_failure_safely(
     create_gateway.assert_not_called()
     run.assert_not_called()
     db.rollback.assert_called_once()
+    db.commit.assert_not_called()
+
+
+
+@pytest.mark.parametrize(
+    ("failure", "expected_status", "expected_detail"),
+    [
+        (
+            AIProviderError("private provider detail"),
+            502,
+            "The Quality Team Agent could not complete the investigation.",
+        ),
+        (
+            AITimeoutError("private timeout detail"),
+            504,
+            "The Quality Team Agent request timed out.",
+        ),
+        (
+            QualityAgentRuntimeError("private malformed tool response"),
+            502,
+            "The Quality Team Agent returned an invalid tool or response payload.",
+        ),
+    ],
+)
+def test_agent_endpoint_maps_provider_and_agent_protocol_failures_safely(
+    client,
+    db,
+    monkeypatch,
+    failure,
+    expected_status,
+    expected_detail,
+):
+    monkeypatch.setattr(
+        quality_api,
+        "authorize_quality_sample",
+        Mock(return_value=object()),
+    )
+    monkeypatch.setattr(
+        quality_api,
+        "create_ai_gateway",
+        Mock(return_value=object()),
+    )
+    run = Mock(side_effect=failure)
+    monkeypatch.setattr(quality_api, "run_quality_team_agent_investigation", run)
+
+    response = client.post(
+        "/api/v1/quality/agent/investigations",
+        json={"sample_number": "SMP-001", "question": "Investigate this sample."},
+    )
+
+    assert response.status_code == expected_status
+    assert response.json()["detail"] == expected_detail
+    assert "private" not in response.text
+    assert db.rollback.call_count == 2
+    db.commit.assert_not_called()
+
+
+def test_agent_endpoint_rejects_invalid_request_before_authorization_or_provider_call(
+    client,
+    db,
+    monkeypatch,
+):
+    authorize = Mock()
+    create_gateway = Mock()
+    run = Mock()
+    monkeypatch.setattr(quality_api, "authorize_quality_sample", authorize)
+    monkeypatch.setattr(quality_api, "create_ai_gateway", create_gateway)
+    monkeypatch.setattr(quality_api, "run_quality_team_agent_investigation", run)
+
+    response = client.post(
+        "/api/v1/quality/agent/investigations",
+        json={"sample_number": "SMP-001", "question": "   "},
+    )
+
+    assert response.status_code == 422
+    authorize.assert_not_called()
+    create_gateway.assert_not_called()
+    run.assert_not_called()
     db.commit.assert_not_called()

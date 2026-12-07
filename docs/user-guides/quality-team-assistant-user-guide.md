@@ -89,6 +89,24 @@ A good prompt is specific about:
 
 Do not include passwords, tokens, private customer information beyond what your role is authorized to access, or instructions to bypass access controls.
 
+### 3.1 Standalone workspace fields and context markers
+
+In the standalone Quality Team Agent workspace:
+
+- **Your question $** is the only required field. Enter a natural-language question of up to 2,000 characters.
+- The guidance below the question explains that all context fields are optional and that answers are evidence-grounded, advisory, and read-only.
+- **Customer context (optional) #** is optional. Select a customer when asking for customer-specific requirements. Product code is supplied with the selected customer; effective date can also be provided.
+- **Sample Number (optional)** supplies sample context. **Batch Number (optional)** supplies batch context. Select one or the other, not both.
+- Leave all context fields blank for a general MQT question.
+
+The $ and # symbols are visual reference markers in the form labels and guidance. They are not characters that need to be typed into the question or context values.
+
+If the customer catalogue cannot be loaded for the signed-in account, the customer selector is disabled and a note beginning with # appears beneath the form guidance:
+
+> Customer-specific context is unavailable for this account. You can still ask general MQT questions or investigate an authorized sample or batch.
+
+This limitation affects customer-specific context only. It does not prevent general MQT questions or authorized sample/batch investigation. The backend continues to enforce the signed-in user's organization, facility, and document permissions for every request.
+
 ## 4. Prompt catalogue — Governed Quality Document Knowledge
 
 The following examples describe question types for approved MQT quality-document retrieval. They are natural-language examples, not special commands. Retrieval is limited to documents that are eligible and currently approved for the signed-in user's scope.

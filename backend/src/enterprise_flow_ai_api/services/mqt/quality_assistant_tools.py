@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.orm import Session
 
@@ -220,6 +221,11 @@ class QualityAssistantToolRegistry:
                 "The requested assistant tool is not available."
             )
 
+        if not isinstance(arguments, dict):
+            raise InvalidQualityAssistantToolInputError(
+                "The assistant tool arguments must be an object."
+            )
+
         try:
             validated = definition.input_model.model_validate(arguments)
         except ValidationError as exc:
@@ -245,5 +251,4 @@ class QualityAssistantToolRegistry:
             organization_id=self._principal.organization.id,
             sample_number=request.sample_number,
         )
-        evidence = _investigation_payload(result)
-        return evidence
+        return jsonable_encoder(_investigation_payload(result))

@@ -218,17 +218,17 @@ Existing deterministic MQT rules and human approval workflows remain authoritati
 
 ## 7. Frontend behavior
 
-The sample investigation panel is implemented in:
+The **Sample Investigation** screen does not embed the Quality Team Agent. It remains focused on deterministic sample, batch, measurement, nonconformance, hold, disposition, approval, and evidence-gap records, together with its separate AI quality-summary action.
 
-- `frontend/src/components/QualityAssistant.tsx`
+The standalone Quality Team Agent workspace is implemented in:
+
+- `frontend/src/components/StandaloneQualityAssistant.tsx`
 - `frontend/src/api/quality.ts`
 
-The shared API helper is `askQualityTeamAgent(question, context)`. It sends questions to `/api/v1/quality/assistant` using `credentials: 'include'`, JSON content headers, and the `ef_csrf` cookie value in `X-CSRF-Token`. Context is optional and may include one sample, one batch, or an approved customer/product specification. The same helper is used by the general workspace and the sample-context panel.
+The shared API helper is `askQualityTeamAgent(question, context)`. It sends questions to `/api/v1/quality/assistant` using `credentials: 'include'`, JSON content headers, and the `ef_csrf` cookie value in `X-CSRF-Token`. The standalone workspace supports general MQT questions and optional sample, batch, or approved customer/product context. To ask about a sample, the user switches to the Quality Team Agent workspace and supplies the Sample Number there.
 
-The panel:
-
+The standalone workspace:
 - Labels the capability **Quality Team Agent**.
-- Uses the Sample Number supplied by the parent sample-investigation view.
 - Accepts questions up to 2,000 characters.
 - Supports general MQT questions and optional sample, batch, or customer/product context.
 - Disables submission while a request is running or the question is blank.
@@ -249,7 +249,7 @@ The frontend does not send tenant, facility, or membership identifiers.
 | Auth and scope | `backend/src/enterprise_flow_ai_api/api/dependencies.py` | Authenticated principal and sample/facility authorization |
 | Session tenant context | `backend/src/enterprise_flow_ai_api/db/session.py`, `backend/src/enterprise_flow_ai_api/db/tenant_context.py` | Transaction-local organization context |
 | API client | `frontend/src/api/quality.ts` | Request, CSRF/session handling, typed response and error mapping |
-| Sample panel | `frontend/src/components/QualityAssistant.tsx` | Question form, loading/error states, evidence summary rendering |
+| Standalone agent workspace | `frontend/src/components/StandaloneQualityAssistant.tsx` | General MQT Q&A with optional server-authorized sample, batch, and customer/product context |
 
 Relevant tests:
 
@@ -269,7 +269,7 @@ Relevant tests:
 
 The test suite covers the bounded server-side tool registry and strict input contracts, valid server-directed tool dispatch, rejection of unknown tools and extra tool arguments, authenticated scope derivation, malformed final summaries, single-call orchestration, API response structure, provider error mapping, and authorization rejection before provider calls. The general Quality Team Agent API tests cover general questions without sample context, customer specification scoping, sample/batch authorization, context mismatch rejection, and read-only transaction behavior. PostgreSQL integration tests cover organization isolation, runtime-role access, tenant context, and retrieval-decision protections when run against the explicitly configured integration database.
 
-Frontend tests cover the shared Quality Team Agent API helper, optional general/batch/customer context, and sample-context panel behavior.
+Frontend tests cover the shared Quality Team Agent API helper, optional general/batch/customer context, and standalone workspace behavior, including optional sample context.
 
 ### 9.2 Repository-owner-reported local results
 

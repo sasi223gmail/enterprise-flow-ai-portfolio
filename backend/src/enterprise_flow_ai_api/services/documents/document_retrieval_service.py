@@ -10,6 +10,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from enterprise_flow_ai_api.core.permission_catalog import DOCUMENTS_RAG_RETRIEVE
+from enterprise_flow_ai_api.db.tenant_context import set_organization_context
 from enterprise_flow_ai_api.models.documents.document import Document
 from enterprise_flow_ai_api.models.documents.document_extraction import (
     DocumentExtraction,
@@ -93,6 +94,7 @@ def retrieve_approved_document_chunks(
     extractions, completed MQT chunk sets, persisted embeddings, and the latest
     approval decision. The caller owns the transaction; this function never commits.
     """
+    set_organization_context(db, organization_id)
     vector = _validate_query(query_embedding, limit)
 
     _require_authorized_human(

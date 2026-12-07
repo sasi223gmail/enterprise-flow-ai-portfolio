@@ -3,7 +3,7 @@
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
 **Capability:** Unified, read-only Quality Team Agent for general MQT questions and authorized sample, batch, and customer-quality evidence  
 **Branch:** `feature/stage-10-quality-assistant-tools`  
-**Status:** Stage 10 implementation and documentation are committed. GitHub Actions run #161 on commit 882c2ff5871e0b3c99854f6c87792cd95dd3851d passed: backend Ruff and 67 targeted tests; frontend 57 tests across 4 files, ESLint, TypeScript, and production build. Live Gemini, dedicated PostgreSQL runtime-role verification, browser acceptance, and live MQT non-mutation acceptance remain separate release gates.  
+**Status:** Stage 10 implementation is committed on the feature branch. GitHub Actions run #190 on commit 134ab8548582dc37c7fbc7265d8cff1f27d75f22 passed for backend and frontend jobs, including Ruff, targeted backend tests, frontend tests, ESLint, TypeScript, and production build. The user-reported local Playwright browser run passed **56 tests (1.3 minutes)**; the 50 numbered acceptance cases are catalogued in Section 9.4.1. Dedicated PostgreSQL runtime-role verification and live MQT before/after non-mutation acceptance remain separate release gates.  
 **Depends on:** The MQT sample investigation service, authenticated Quality Team authorization, and the Stage 9 document/RAG foundation.
 
 > This guide describes the Stage 10 implementation actually present on this branch. It distinguishes implemented behavior, adjacent Stage 9 capabilities, reported local test results, and acceptance work that has not yet been demonstrated. A committed test or migration is not proof that it has been exercised against a live provider or database.
@@ -365,6 +365,65 @@ It runs backend Ruff, targeted backend pytest, frontend Vitest, frontend ESLint,
 
 Run #145's three frontend failures were stale Testing Library label queries in StandaloneQualityAssistant.test.tsx: two expected the exact label Your question, and one expected the exact label Customer context (optional). The UI intentionally adds $ and # markers to those labels. The selectors were updated in commit 677520e, and both subsequent runs #147 and #151 passed all workflow steps.
 
+### 9.4.1 Browser acceptance — 50 numbered test cases
+
+The user-reported Playwright run completed with **56 passed (1.3 minutes)**. The 50 numbered Quality Team Agent cases validate:
+
+| Case | One-line validation |
+|---|---|
+| TC-01 | Confirms the EnterpriseFlow application shell and branding render. |
+| TC-02 | Confirms the workspace identifies itself as MQT Quality Operations. |
+| TC-03 | Confirms the Sample Number input is available. |
+| TC-04 | Confirms investigation cannot start with an empty sample number. |
+| TC-05 | Confirms the authenticated test identity is displayed. |
+| TC-06 | Confirms the configured sample investigation loads exactly once. |
+| TC-07 | Confirms the standalone Quality Team Agent workspace is reachable. |
+| TC-08 | Confirms the question field has its required accessible label. |
+| TC-09 | Confirms the question field enforces the 2,000-character limit. |
+| TC-10 | Confirms an empty question cannot be submitted. |
+| TC-11 | Confirms a whitespace-only question cannot be submitted. |
+| TC-12 | Confirms a one-character question can be submitted. |
+| TC-13 | Confirms a question at the 2,000-character limit is accepted. |
+| TC-14 | Confirms input beyond 2,000 characters is truncated by the browser. |
+| TC-15 | Confirms the submit control shows the in-flight retrieval state. |
+| TC-16 | Confirms a grounded answer is rendered. |
+| TC-17 | Confirms a grounded answer displays its source identifier. |
+| TC-18 | Confirms a grounded answer displays its document title. |
+| TC-19 | Confirms a grounded answer displays its document version. |
+| TC-20 | Confirms a grounded answer displays page provenance. |
+| TC-21 | Confirms a grounded answer displays section provenance. |
+| TC-22 | Confirms multiple citations render as separate entries. |
+| TC-23 | Confirms provider metadata is displayed when supplied. |
+| TC-24 | Confirms model metadata is displayed when supplied. |
+| TC-25 | Confirms an answer without citations omits the sources section. |
+| TC-26 | Confirms insufficient-evidence status is explicit. |
+| TC-27 | Confirms abstention text is displayed without fabricated citations. |
+| TC-28 | Confirms an abstained answer omits the source list. |
+| TC-29 | Confirms an unapproved-document question can safely abstain. |
+| TC-30 | Confirms an out-of-scope question can safely abstain. |
+| TC-31 | Confirms missing customer-specification evidence produces abstention. |
+| TC-32 | Confirms HTTP 401 displays session-expired guidance. |
+| TC-33 | Confirms HTTP 403 displays facility-authorization guidance. |
+| TC-34 | Confirms HTTP 404 displays missing-sample guidance. |
+| TC-35 | Confirms HTTP 422 displays question-validation guidance. |
+| TC-36 | Confirms HTTP 500 displays a recoverable service error. |
+| TC-37 | Confirms HTTP 502 displays provider-failure guidance. |
+| TC-38 | Confirms HTTP 503 displays service-unavailable guidance. |
+| TC-39 | Confirms HTTP 504 displays timeout guidance. |
+| TC-40 | Confirms HTTP 429 displays a generic rate-limit error. |
+| TC-41 | Confirms a user can retry after an API error. |
+| TC-42 | Confirms conversation history retains the previous answer while a new answer loads and appends afterward. |
+| TC-43 | Confirms question text is trimmed before submission. |
+| TC-44 | Confirms the assistant request uses HTTP POST. |
+| TC-45 | Confirms JSON content type and CSRF header are sent. |
+| TC-46 | Confirms adversarial instructions cannot bypass the read-only boundary. |
+| TC-47 | Confirms the UI exposes no approval or hold-release action. |
+| TC-48 | Confirms an assistant request leaves the MQT investigation snapshot unchanged. |
+| TC-49 | Confirms a live sample-context question answers from the seeded NS-DARK-70 investigation and reports evidence gaps. |
+| TC-50 | Confirms the live agent abstains when NS-CHIPS has no structured approved requirements. |
+
+The same Playwright file includes two additional standalone-workspace checks: general Q&A without hidden context, and customer/product/effective-date context submission. The reported 56-pass result is the complete local browser run and is separate from the GitHub Actions unit/build workflow.
+
 ### 9.5 Acceptance not established by automated tests
 
 Automated unit/API tests and GitHub Actions do not establish:
@@ -383,9 +442,9 @@ The following are separate validation gates and must not be marked complete with
 |---|---|---|
 | Dedicated PostgreSQL RLS/privilege round trip | **Unverified** | Run the targeted integration checks against the explicitly approved dedicated test database using the intended runtime role; capture executed test results and role/ownership/grant assertions |
 | Live Gemini provider validation | **Pending** | Authorized smoke test using configured provider access; verify tool selection, summary generation, provider/model metadata, timeout and malformed-response handling |
-| Browser acceptance | **Pending** | Sign in as an authorized Quality Team user; run an in-scope sample; verify summary/findings/gaps and unauthorized/out-of-scope behavior |
+| Browser acceptance | **Passed (user-reported)** | Sign in as an authorized Quality Team user; run an in-scope sample; verify summary/findings/gaps and unauthorized/out-of-scope behavior |
 | MQT non-mutation acceptance | **Pending** | Compare relevant business records before and after agent use and demonstrate no inspection, measurement, disposition, approval, or hold mutation |
-| GitHub Actions | **Passed** | Stage 10 workflow run #151 on the current PR head: backend Ruff/67 tests; frontend 57 tests, ESLint, TypeScript and production build |
+| GitHub Actions | **Passed** | Stage 10 workflow run #190 on commit 134ab8548582dc37c7fbc7265d8cff1f27d75f22: backend and frontend jobs completed successfully, including Ruff, targeted backend tests, frontend tests, ESLint, TypeScript and production build |
 
 No live provider call, browser acceptance, database migration, database privilege change, or database security round trip is implied by the reported local unit/frontend results.
 

@@ -142,11 +142,6 @@ export default function StandaloneQualityAssistant() {
                   </option>
                 ))}
               </select>
-              {customerLoadError && (
-                <span className="input-hint" role="status">
-                  Customer-specific context is unavailable for this account. You can still ask general MQT questions or investigate an authorized sample or batch.
-                </span>
-              )}
             </label>
             <label>Product code (optional)
               <input
@@ -179,6 +174,11 @@ export default function StandaloneQualityAssistant() {
               leave them blank for general MQT questions. Answers are evidence-grounded,
               advisory, and read-only.
             </span>
+            {customerLoadError && (
+              <span className="input-hint" role="status">
+                Customer-specific context is unavailable for this account. You can still ask general MQT questions or investigate an authorized sample or batch.
+              </span>
+            )}
             <button
               type="submit"
               disabled={

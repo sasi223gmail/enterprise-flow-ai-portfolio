@@ -31,6 +31,10 @@ def main() -> int:
     args = parser.parse_args()
 
     settings = get_settings()
+    if settings.database_user == settings.migration_user:
+        parser.error("Application and migration database roles must be distinct.")
+    if settings.database_testdb_name == settings.database_name:
+        parser.error("The configured test database must differ from the application database.")
     if not settings.migration_password.get_secret_value():
         parser.error("The migration database password is not configured.")
 

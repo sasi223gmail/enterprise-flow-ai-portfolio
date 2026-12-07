@@ -62,9 +62,9 @@ AI output is a proposal, not an authority. Generated code, explanations, and rec
 - Disposition proposals are separated from assigned human approval decisions.
 - The authenticated principal supplies organization and actor context; clients cannot nominate arbitrary tenant or reviewer identities.
 - The Sample Number investigation API returns explicit evidence gaps rather than inventing unavailable evidence.
-- The AI assistant is expected to use authorized application tools rather than query PostgreSQL directly.
+- The AI agent is expected to use authorized application tools rather than query PostgreSQL directly.
 
-These examples describe engineering boundaries reflected in the project design and implementation documentation. They do not imply that the complete AI assistant and RAG experience is already finished.
+These examples describe engineering boundaries reflected in the project design and implementation documentation. They do not imply that the complete AI agent and RAG experience is already finished.
 
 ## Learning and professional development
 

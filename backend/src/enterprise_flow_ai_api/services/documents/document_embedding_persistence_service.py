@@ -9,6 +9,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from enterprise_flow_ai_api.db.tenant_context import set_organization_context
 from enterprise_flow_ai_api.models.documents.document_rag import (
     DocumentChunk,
     DocumentChunkSet,
@@ -63,6 +64,8 @@ def persist_document_chunk_embeddings(
         raise DocumentEmbeddingPersistenceConflictError(
             "Only 768-dimensional document retrieval embeddings are supported."
         )
+
+    set_organization_context(db, organization_id)
 
     chunk_set = db.scalar(
         select(DocumentChunkSet)

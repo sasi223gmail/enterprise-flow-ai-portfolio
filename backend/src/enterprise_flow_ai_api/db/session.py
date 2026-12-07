@@ -1,5 +1,11 @@
-from sqlalchemy import URL, MetaData, create_engine
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy import URL, MetaData, create_engine, event, text
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    sessionmaker,
+)
+from sqlalchemy.orm import (
+    Session as SQLAlchemySession,
+)
 
 from enterprise_flow_ai_api.core.config import get_settings
 
@@ -26,6 +32,24 @@ SessionLocal = sessionmaker(
     autoflush=False,
     autocommit=False,
 )
+
+
+@event.listens_for(SQLAlchemySession, "after_begin")
+def _apply_transaction_tenant_context(
+    session: SQLAlchemySession,
+    transaction,
+    connection,
+) -> None:
+    """Reapply the session's tenant context after every transaction boundary."""
+    organization_id = session.info.get("organization_id")
+    if organization_id is not None:
+        connection.execute(
+            text(
+                "SELECT set_config("
+                "'app.organization_id', :organization_id, true)"
+            ),
+            {"organization_id": str(organization_id)},
+        )
 
 
 class Base(DeclarativeBase):

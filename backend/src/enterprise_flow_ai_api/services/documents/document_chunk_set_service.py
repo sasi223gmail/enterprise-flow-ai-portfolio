@@ -12,6 +12,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from enterprise_flow_ai_api.db.tenant_context import set_organization_context
 from enterprise_flow_ai_api.models.documents.document import Document
 from enterprise_flow_ai_api.models.documents.document_extraction import (
     DocumentExtraction,
@@ -130,6 +131,7 @@ def start_chunk_set_processing(
     chunk_set_id: UUID,
 ) -> DocumentChunkSet:
     """Start processing only when the exact source is eligible."""
+    set_organization_context(db, organization_id)
     chunk_set = _get_locked_chunk_set(
         db,
         organization_id=organization_id,
@@ -150,6 +152,7 @@ def complete_chunk_set(
     chunk_set_id: UUID,
 ) -> DocumentChunkSet:
     """Complete processing only when at least one chunk is persisted."""
+    set_organization_context(db, organization_id)
     chunk_set = _get_locked_chunk_set(
         db,
         organization_id=organization_id,
@@ -191,6 +194,7 @@ def fail_chunk_set(
             "A non-empty error code is required."
         )
 
+    set_organization_context(db, organization_id)
     chunk_set = _get_locked_chunk_set(
         db,
         organization_id=organization_id,
@@ -214,6 +218,7 @@ def cancel_chunk_set(
     chunk_set_id: UUID,
 ) -> DocumentChunkSet:
     """Cancel a pending or processing chunk set."""
+    set_organization_context(db, organization_id)
     chunk_set = _get_locked_chunk_set(
         db,
         organization_id=organization_id,
@@ -274,6 +279,7 @@ def persist_and_complete_chunk_set(
                 "A generated chunk has an invalid page range."
             )
 
+    set_organization_context(db, organization_id)
     chunk_set = _get_locked_chunk_set(
         db,
         organization_id=organization_id,

@@ -127,3 +127,44 @@ def test_customer_global_and_northstar_product_precedence_levels(
     assert resolved.specification is expected_spec
     assert resolved.resolution_level == expected_level
     assert resolved.fallback_required is (expected_level.startswith("NORTHSTAR"))
+
+def test_northstar_product_resolver_requires_exact_product_and_returns_requirements():
+    from enterprise_flow_ai_api.services.mqt.customer_specification_service import (
+        resolve_northstar_product_specification,
+    )
+
+    org_id, product_id, spec_id = uuid4(), uuid4(), uuid4()
+    product = SimpleNamespace(id=product_id, product_code="NS-DARK-70")
+    spec = SimpleNamespace(id=spec_id)
+    requirement = SimpleNamespace(requirement_code="MOISTURE")
+
+    class FakeScalars:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def all(self):
+            return self.rows
+
+    class FakeDB:
+        def __init__(self):
+            self.scalars_calls = 0
+
+        def scalar(self, statement):
+            return product
+
+        def scalars(self, statement):
+            self.scalars_calls += 1
+            return FakeScalars([spec] if self.scalars_calls == 1 else [requirement])
+
+    resolved = resolve_northstar_product_specification(
+        FakeDB(),
+        organization_id=org_id,
+        product_code="NS-DARK-70",
+        effective_on=date(2026, 2, 10),
+    )
+
+    assert resolved.specification is spec
+    assert resolved.requirements == (requirement,)
+    assert resolved.product_code == "NS-DARK-70"
+    assert resolved.resolution_level == "NORTHSTAR_PRODUCT"
+    assert resolved.fallback_required

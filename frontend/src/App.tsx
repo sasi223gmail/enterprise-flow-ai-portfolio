@@ -11,7 +11,6 @@ import type {
   QualitySampleInvestigation,
   InspectionStatus,
 } from './types/quality'
-import QualityAssistant from './components/QualityAssistant'
 import StandaloneQualityAssistant from './components/StandaloneQualityAssistant'
 import './App.css'
 
@@ -407,7 +406,7 @@ function App() {
         </a>
 	<nav className="workspace-nav" aria-label="Quality workspaces">
           <button type="button" className={activeWorkspace === 'investigation' ? 'active' : ''} onClick={() => setActiveWorkspace('investigation')}>Sample Investigation</button>
-          <button type="button" className={activeWorkspace === 'assistant' ? 'active' : ''} onClick={() => setActiveWorkspace('assistant')}>MQT Quality Assistant</button>
+          <button type="button" className={activeWorkspace === 'assistant' ? 'active' : ''} onClick={() => setActiveWorkspace('assistant')}>Quality Team Agent</button>
         </nav>
         <div className="topbar-right">
           <span className="environment-label">Manufacturing intelligence</span>
@@ -436,7 +435,7 @@ function App() {
         <div className="page-heading">
           <div>
             <span className="eyebrow">MQT · QUALITY OPERATIONS</span>
-            <h1>{activeWorkspace === 'investigation' ? 'Sample Investigation' : 'MQT Quality Assistant'}</h1>
+            <h1>{activeWorkspace === 'investigation' ? 'Sample Investigation' : 'Quality Team Agent'}</h1>
             <p>
               {activeWorkspace === 'investigation'
                 ? 'Investigate sample results, manufacturing context, quality events and supporting evidence.'
@@ -540,9 +539,6 @@ function App() {
               </div>
             )}
           </section>
-        )}
-        {activeWorkspace === "investigation" && investigation && (
-          <QualityAssistant sampleNumber={investigation.sample.sample_number} />
         )}
         {activeWorkspace === "assistant" && <StandaloneQualityAssistant />}
         {activeWorkspace === "investigation" && investigation && <InvestigationView data={investigation} />}

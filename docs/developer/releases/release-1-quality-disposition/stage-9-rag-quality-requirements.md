@@ -7,7 +7,7 @@
 
 ## 1. Purpose and business outcome
 
-Stage 9 establishes a controlled, evidence-grounded retrieval capability for Manufacturing Quality (MQT). It allows authorized users and the Quality Team Assistant to find relevant, approved quality-document evidence while preserving tenant boundaries, document-version traceability, human governance, and deterministic MQT business rules.
+Stage 9 establishes a controlled, evidence-grounded retrieval capability for Manufacturing Quality (MQT). It allows authorized users and the Quality Team Agent to find relevant, approved quality-document evidence while preserving tenant boundaries, document-version traceability, human governance, and deterministic MQT business rules.
 
 The initial RAG corpus is deliberately limited to MQT quality documents. It is not a general enterprise knowledge search service and must not retrieve finance, procurement, HR, or unrelated business documents.
 
@@ -233,7 +233,7 @@ The LLM must not receive unrestricted database access. It must use authorized ap
 
 ## 6. Evidence-grounded answer requirements
 
-The assistant must:
+The agent must:
 
 - Ground quality-document claims in retrieved, approved evidence.
 - Cite the supporting document and preserve page/section provenance where available.
@@ -354,7 +354,7 @@ The association must preserve organization-scoped referential integrity and docu
 
 ### 8.6 Chatbot business-reference search identifiers
 
-The Quality Team Assistant and future business chatbots should accept human-readable business identifiers as search inputs. These identifiers are lookup keys, not authorization credentials. A successful identifier match must still pass organization, facility, document eligibility, and user-permission checks before associated records or document evidence are returned.
+The Quality Team Agent and future business chatbots should accept human-readable business identifiers as search inputs. These identifiers are lookup keys, not authorization credentials. A successful identifier match must still pass organization, facility, document eligibility, and user-permission checks before associated records or document evidence are returned.
 
 #### 8.6.1 Identifiers already defined in the repository
 
@@ -485,7 +485,7 @@ The following are remaining verification tasks, not permission to bypass approva
 3. Add a dedicated provisioning test proving the intended role-permission graph and that no governor user assignment is created.
 4. Add PostgreSQL-backed concurrency tests for competing embedding claims and concurrent governance decisions. Existing unit tests and row-locking code are not a substitute for this database-level evidence.
 5. Demonstrate a live Gemini embedding call and a complete controlled MQT document lifecycle after an approved quality document is available.
-6. Retrieval API, query embedding/answer orchestration, citation validation, abstention, prompt-injection defenses, and the sample-scoped Quality Assistant API/UI are implemented on `feature/stage-9-rag-orchestration`. Authored backend/frontend test cases and local execution remain pending operator validation; live Gemini and populated-corpus end-to-end evaluation are still open.
+6. Retrieval API, query embedding/answer orchestration, citation validation, abstention, prompt-injection defenses, and the sample-scoped Quality Team Agent API/UI are implemented on `feature/stage-9-rag-orchestration`. Authored backend/frontend test cases and local execution remain pending operator validation; live Gemini and populated-corpus end-to-end evaluation are still open.
 7. Validate the production-order test-plan and COA requirements against the existing MQT entity inventory before proposing schema changes.
 
 Do not claim the full RAG retrieval path or deployment readiness is complete until the applicable end-to-end gates pass.

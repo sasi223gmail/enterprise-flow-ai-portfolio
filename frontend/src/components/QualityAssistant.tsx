@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import {
-  askQualityAssistant,
-  type QualityAssistantAnswer,
+  askQualityTeamAgent,
+  type QualityTeamAgentAnswer,
   QualityApiError,
 } from '../api/quality'
 
@@ -13,7 +13,7 @@ export default function QualityAssistant({
   sampleNumber,
 }: QualityAssistantProps) {
   const [question, setQuestion] = useState('')
-  const [answer, setAnswer] = useState<QualityAssistantAnswer | null>(null)
+  const [answer, setAnswer] = useState<QualityTeamAgentAnswer | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -24,13 +24,15 @@ export default function QualityAssistant({
     setAnswer(null)
 
     try {
-      const result = await askQualityAssistant(sampleNumber, question)
+      const result = await askQualityTeamAgent(question, {
+        sample_number: sampleNumber,
+      })
       setAnswer(result)
     } catch (err) {
       setError(
         err instanceof QualityApiError || err instanceof Error
           ? err.message
-          : 'Unable to answer the quality question.',
+          : 'Unable to complete the quality question.',
       )
     } finally {
       setLoading(false)
@@ -41,10 +43,11 @@ export default function QualityAssistant({
     <section className="panel quality-assistant-panel" aria-labelledby="quality-assistant-title">
       <div className="section-heading">
         <div>
-          <h2 id="quality-assistant-title">MQT Quality Assistant</h2>
+          <h2 id="quality-assistant-title">Ask Quality Team Agent</h2>
           <p>
-            Ask questions using this sample's authorized evidence and approved
-            MQT quality documents. Answers are advisory and read-only.
+            Ask any question about this sample, its batch, recorded quality events,
+            or applicable approved procedures. The agent combines authorized
+            operational evidence with governed quality-document sources.
           </p>
         </div>
       </div>
@@ -55,17 +58,17 @@ export default function QualityAssistant({
           id="quality-assistant-question"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
-          placeholder="e.g. Which approved procedure explains how to investigate this failed test?"
+          placeholder="e.g. Summarize the sample results, applicable requirements, and any evidence gaps."
           rows={3}
           maxLength={2000}
           required
         />
         <div className="quality-assistant-actions">
           <span className="input-hint">
-            Answers require approved, facility-authorized document evidence.
+            Sample context: {sampleNumber}. Answers are evidence-grounded and read-only.
           </span>
           <button type="submit" disabled={loading || !question.trim()}>
-            {loading ? 'Searching approved evidence…' : 'Ask Quality Assistant'}
+            {loading ? 'Reviewing authorized evidence…' : 'Ask Quality Team Agent'}
           </button>
         </div>
       </form>
@@ -79,15 +82,15 @@ export default function QualityAssistant({
       {loading && (
         <div className="loading-panel quality-assistant-loading" role="status">
           <span className="spinner" />
-          Retrieving approved documents and preparing a grounded answer…
+          Retrieving authorized operational and approved document evidence…
         </div>
       )}
 
       {answer && (
         <div className="quality-assistant-result" aria-live="polite">
           <div className="quality-assistant-result-heading">
-            <strong>Answer</strong>
-            <span className={answer.status === 'ANSWERED' ? 'assistant-status-answered' : 'assistant-status-abstained'}>
+            <strong>Quality Team Agent response</strong>
+            <span className={answer.status === 'ANSWERED' ? 'assistant-status-answered' : 'status-badge status-warning'}>
               {answer.status === 'ANSWERED' ? 'SOURCE-GROUNDED' : 'INSUFFICIENT EVIDENCE'}
             </span>
           </div>
@@ -95,17 +98,18 @@ export default function QualityAssistant({
 
           {answer.citations.length > 0 && (
             <div className="quality-assistant-citations">
-              <h3>Sources</h3>
+              <h3>Approved document sources</h3>
               <ol>
-                {answer.citations.map((citation) => (
+                {answer.citations.map(citation => (
                   <li key={citation.source_id}>
-                    <strong>[{citation.source_id}] {citation.document_title}</strong>
+                    <strong>{citation.document_title}</strong>
                     <span>Version {citation.document_version}</span>
                     {citation.page_start != null && (
                       <span>
-                        {citation.page_end != null && citation.page_end !== citation.page_start
-                          ? `Pages ${citation.page_start}–${citation.page_end}`
-                          : `Page ${citation.page_start}`}
+                        Page {citation.page_start}
+                        {citation.page_end && citation.page_end !== citation.page_start
+                          ? `–${citation.page_end}`
+                          : ''}
                       </span>
                     )}
                     {citation.section_path && <span>{citation.section_path}</span>}
@@ -124,7 +128,7 @@ export default function QualityAssistant({
       )}
 
       <p className="quality-assistant-disclaimer">
-        The assistant cannot change inspection results, approve dispositions,
+        The agent cannot change inspection results, approve dispositions,
         or release quality holds. Human quality governance remains authoritative.
       </p>
     </section>

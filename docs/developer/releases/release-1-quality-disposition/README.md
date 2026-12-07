@@ -20,9 +20,9 @@ An AI-assisted quality disposition application combining:
 - Human-reviewed disposition recommendations.
 - Approval-controlled quality-hold release.
 
-## Quality Team Assistant
+## Quality Team Agent
 
-The conversational assistant is intended to answer questions such as:
+The conversational agent is intended to answer questions such as:
 
 - What measurements were recorded for this batch?
 - Which mandatory tests passed or failed?
@@ -120,7 +120,7 @@ The API tests cover successful proposal and decision responses, principal-derive
 
 The Quality API now exposes `GET /samples/{sample_number}/investigation` under `/api/v1/quality`. The route accepts the human-readable Sample Number, resolves it within the authenticated organization, derives the associated batch and facility, and requires `quality.inspections.read` at that facility. It calls the read-only investigation service and returns sample details, frozen inspection/customer requirement snapshots, batch/product/facility/plan context, ordered measurements, nonconformance and quality hold details, disposition history, approval requests/assignments, and explicit evidence gaps.
 
-Unknown and cross-organization Sample Numbers return the same not-found behavior. Tenant and actor identity are derived from the authenticated principal, not supplied by the client. Successful reads do not commit; authorization and service failures roll back. The AI assistant is not yet connected to this endpoint and must use this authorized application boundary rather than direct database access.
+Unknown and cross-organization Sample Numbers return the same not-found behavior. Tenant and actor identity are derived from the authenticated principal, not supplied by the client. Successful reads do not commit; authorization and service failures roll back. The AI agent is not yet connected to this endpoint and must use this authorized application boundary rather than direct database access.
 
 COA evidence remains explicitly unavailable because no verified COA model/source is currently present. No database migration was required.
 
@@ -185,7 +185,7 @@ Verification after commit `4234e30`:
 
 ## Stage 9 completion and Release 6 handoff
 
-**Stage 9 implementation status: Complete for the agreed scope.** The delivered scope includes the standalone MQT Quality Assistant, customer-specification governance framework and resolver, governed MQT RAG controls, and read-only sample/batch operational evidence. The typed batch-to-document association schema is a foundation only; Stage 9 does not claim a complete COA document lifecycle or positive COA retrieval.
+**Stage 9 implementation status: Complete for the agreed scope.** The delivered scope includes the standalone Quality Team Agent, customer-specification governance framework and resolver, governed MQT RAG controls, and read-only sample/batch operational evidence. The typed batch-to-document association schema is a foundation only; Stage 9 does not claim a complete COA document lifecycle or positive COA retrieval.
 
 All deferred document-lifecycle requirements—including internal document source registration, source-system/document generation integration, complete version and revision lifecycle, extraction and processing, versioned chunk/embedding lifecycle integration, human approval and revocation, approved-content retrieval lifecycle, audit history/governance workspace, customer source-document onboarding/content validation, and COA registration/ingestion/approval/retrieval—are consolidated under [Release 6](../release-6-internal-quality-document-generation-governance/README.md). Release 6 remains proposed and requires further discussion and explicit implementation approval.
 
@@ -201,3 +201,9 @@ These are Release 1 product validation and delivery activities. They do not reop
 ## Demonstration
 
 The end-to-end scenario, screenshots, architecture details, evaluation results, and deployment information will be added after implementation and verification.
+
+
+## Quality Team Agent implementation stages
+
+- [Stage 9 — MQT quality-document RAG foundation](stage-9-rag-quality-requirements.md)
+- [Stage 10 — Authorized Quality Team Agent Tools](stage-10-quality-assistant-tools.md)

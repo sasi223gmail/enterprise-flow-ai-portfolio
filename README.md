@@ -43,22 +43,22 @@ The current main branch includes a substantial manufacturing quality application
 - Sample and production-batch investigation evidence.
 - Customer-specific product specification resolution with controlled fallback and customer isolation.
 - PostgreSQL/pgvector quality-document RAG foundation and governed retrieval.
-- A standalone MQT Quality Assistant workspace with evidence-grounded responses, citation validation, and insufficient-evidence abstention.
+- A standalone Quality Team Agent workspace with evidence-grounded responses, citation validation, and insufficient-evidence abstention.
 - React frontend, FastAPI backend, automated tests, and CI workflows.
 
-The Quality Assistant supports investigation; it does not independently approve dispositions, release quality holds, or bypass authorized human decisions.
+The Quality Team Agent supports investigation; it does not independently approve dispositions, release quality holds, or bypass authorized human decisions.
 
 ## Agentic AI direction
 
 EnterpriseFlow AI is being developed toward an agentic enterprise platform in which AI agents can understand business context, retrieve authorized evidence, coordinate application capabilities, and support multi-step workflows under explicit permissions and governance.
 
-The implemented Quality Assistant and RAG orchestration provide a foundation for this direction. Broader autonomous and multi-agent workflows remain an evolving roadmap, not a claim that every planned agent capability is already delivered.
+The implemented Quality Team Agent and RAG orchestration provide a foundation for this direction. Broader autonomous and multi-agent workflows remain an evolving roadmap, not a claim that every planned agent capability is already delivered.
 
 ## Release roadmap
 
 | Release | Application | Business team | Status |
 |---|---|---|---|
-| 1 | Manufacturing Quality Disposition and Quality Assistant | Quality | In development |
+| 1 | Manufacturing Quality Disposition and Quality Team Agent | Quality | In development |
 | 2 | Corrective Action Management | Quality / Manufacturing | Planned |
 | 3 | Material and Batch Genealogy Investigation | Quality / Production | Planned |
 | 4 | Customer Payment Reconciliation | Finance | Planned |

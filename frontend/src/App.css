@@ -829,8 +829,9 @@ td small {
 .standalone-assistant { display: grid; gap: 18px; }
 .assistant-context-panel textarea, .assistant-context-panel input, .assistant-context-panel select { width: 100%; box-sizing: border-box; border: 1px solid #cbd7e4; border-radius: 7px; padding: 11px 12px; color: #172b42; background: #fff; font: inherit; font-size: 13px; }
 .assistant-context-panel form > label { display: block; margin: 15px 0 8px; color: #33475e; font-size: 12px; font-weight: 700; }
-.assistant-context-grid { display: grid; grid-template-columns: 1.2fr 1fr .8fr; gap: 14px; }
-.assistant-context-grid label { display: grid; gap: 7px; color: #33475e; font-size: 11px; font-weight: 700; }
+.assistant-context-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.assistant-context-grid label { display: grid; min-width: 0; gap: 7px; color: #33475e; font-size: 11px; font-weight: 700; }
+.assistant-context-grid input, .assistant-context-grid select { width: 100%; min-width: 0; height: 40px; box-sizing: border-box; }
 .assistant-context-grid input:disabled { background: #f2f5f8; color: #8795a4; }
 .assistant-form-actions { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 12px; }
 .assistant-form-actions button { border: 0; border-radius: 7px; padding: 12px 18px; background: #176fc2; color: white; font-size: 12px; font-weight: 700; cursor: pointer; }
@@ -848,3 +849,81 @@ td small {
 .quality-assistant-citations li { display: grid; gap: 4px; color: #526a82; font-size: 11px; }
 .quality-assistant-citations li strong { color: #2d435b; }
 @media (max-width: 760px) { .topbar { height: auto; min-height: 68px; flex-wrap: wrap; padding: 14px 20px; } .workspace-nav { order: 3; width: 100%; } .workspace-nav button { flex: 1; } .assistant-context-grid { grid-template-columns: 1fr; } .assistant-form-actions { align-items: stretch; flex-direction: column; } }
+
+
+/* Quality Team Agent contextual help */
+.agent-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.agent-help-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  padding: 3px 5px;
+  background: transparent;
+  color: #176fc2;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.agent-help-trigger span {
+  display: inline-grid;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 11px;
+}
+.agent-help-trigger:hover { color: #105a9f; text-decoration: underline; }
+.agent-help-panel {
+  margin: -3px 0 18px;
+  padding: 17px 19px;
+  border: 1px solid #cbdced;
+  border-radius: 8px;
+  background: #f7faff;
+  color: #40566d;
+}
+.agent-help-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #243d57;
+  font-size: 13px;
+}
+.agent-help-heading button {
+  border: 0;
+  background: transparent;
+  color: #667b90;
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+}
+.agent-help-panel > p {
+  margin: 9px 0 13px;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.agent-help-topics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 18px;
+}
+.agent-help-topics div { display: grid; gap: 3px; }
+.agent-help-topics strong { color: #2d4a68; font-size: 11px; }
+.agent-help-topics span { color: #687d91; font-size: 10px; line-height: 1.55; }
+.agent-help-panel .agent-help-footnote {
+  margin: 13px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid #dce7f1;
+  color: #6b7e91;
+  font-size: 10px;
+}
+@media (max-width: 600px) {
+  .agent-help-topics { grid-template-columns: 1fr; }
+}

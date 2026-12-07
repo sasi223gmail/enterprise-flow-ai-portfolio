@@ -1,13 +1,13 @@
-# Stage 9 — Customer Quality Specifications and MQT Quality Assistant Workspace
+# Stage 9 — Customer Quality Specifications and Quality Team Agent Workspace
 
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
-**Scope:** MQT quality evidence and the Quality Assistant user experience  
-**Status:** Stage 9 implementation scope complete. Customer specification governance and the standalone MQT Quality Assistant workspace are implemented; schema migrations are applied to application and test databases; synthetic customer master data is seeded in the test database only; customer limit values remain unseeded; no governed COA is registered. The typed batch-to-document association schema is a foundation only; COA registration, ingestion, governance approval, and positive retrieval are deferred to Release 6. Full authenticated browser acceptance is explicitly deferred by project-owner decision and is non-blocking for Stage 9 completion.  
+**Scope:** MQT quality evidence and the Quality Team Agent user experience  
+**Status:** Stage 9 implementation scope complete. Customer specification governance and the standalone Quality Team Agent workspace are implemented; schema migrations are applied to application and test databases; synthetic customer master data is seeded in the test database only; customer limit values remain unseeded; no governed COA is registered. The typed batch-to-document association schema is a foundation only; COA registration, ingestion, governance approval, and positive retrieval are deferred to Release 6. Full authenticated browser acceptance is explicitly deferred by project-owner decision and is non-blocking for Stage 9 completion.  
 **Target branch:** `feature/stage-9-customer-specs-workspace`
 
 ## 1. Purpose
 
-Extend the MQT Quality Assistant with governed customer-specific quality specifications and provide it as a dedicated application page alongside the existing Sample Investigation page.
+Extend the Quality Team Agent with governed customer-specific quality specifications and provide it as a dedicated application page alongside the existing Sample Investigation page.
 
 This document records the business requirements. It does not authorize database mutations, migrations, production/customer data ingestion, or treating proposed synthetic values as real customer specifications.
 
@@ -24,7 +24,7 @@ Use the following stable customer identifiers and recognizable chocolate-industr
 
 **Demo-data disclaimer:** These are synthetic customer master records for portfolio demonstration only. Their presence does not imply that Northstar Chocolate Manufacturing Group has a commercial relationship, approved specification, contract, or customer endorsement from any named company. Do not use actual customer documents, confidential requirements, logos, or claims of customer approval.
 
-Customer IDs are business identifiers. Generate them from the first four alphanumeric characters of the customer display name (uppercase), followed by a two-digit sequence beginning at 01 (for example, MARS01, THEH01, FERR01, MOND01). Do not substitute database UUIDs in user-facing screens or assistant responses.
+Customer IDs are business identifiers. Generate them from the first four alphanumeric characters of the customer display name (uppercase), followed by a two-digit sequence beginning at 01 (for example, MARS01, THEH01, FERR01, MOND01). Do not substitute database UUIDs in user-facing screens or agent responses.
 
 ## 3. Customer-specific specification requirements
 
@@ -53,9 +53,9 @@ Preserve the current demo evidence as distinct sources:
 - Approved internal Quality Specification Revision 2: moisture range 0.0–2.3%.
 - Operational inspection-plan snapshot: moisture range 0.0–2.5%.
 
-If both apply to the question and their limits differ, the assistant must identify the discrepancy, cite both source records and their provenance, explain their distinct scopes, and flag the conflict for authorized human review. It must not silently select a winner, rewrite a frozen inspection snapshot, or infer precedence from retrieval rank.
+If both apply to the question and their limits differ, the agent must identify the discrepancy, cite both source records and their provenance, explain their distinct scopes, and flag the conflict for authorized human review. It must not silently select a winner, rewrite a frozen inspection snapshot, or infer precedence from retrieval rank.
 
-Customer-specific requirements must be retrieved only when the customer is explicitly identified in the question or reliably established by authorized operational context. The assistant must never select an arbitrary customer's specification merely because it exists in the corpus.
+Customer-specific requirements must be retrieved only when the customer is explicitly identified in the question or reliably established by authorized operational context. The agent must never select an arbitrary customer's specification merely because it exists in the corpus.
 
 If no approved customer specification exists for the identified customer/product/effective date, say so and abstain from inventing a customer limit. An internal specification is not a substitute for a missing customer-specific requirement.
 
@@ -73,9 +73,9 @@ If no approved customer specification exists for the identified customer/product
 The application must expose two distinct Quality workspaces:
 
 1. **Sample Investigation** — the existing Sample Number lookup and read-only investigation evidence experience.
-2. **MQT Quality Assistant** — a separate, standalone conversational quality Q&A page.
+2. **Quality Team Agent** — a separate, standalone conversational quality Q&A page.
 
-The MQT Quality Assistant page must:
+The Quality Team Agent page must:
 
 - Be reachable through primary application navigation independently of Sample Investigation.
 - Provide a question input and conversation/answer history without requiring a Sample Number.
@@ -87,7 +87,7 @@ The MQT Quality Assistant page must:
 - Provide a clear path to Sample Investigation when a question requires a particular sample's operational evidence.
 - Reuse the existing backend-managed Entra session, API client, authorization boundary, and design system; do not add a second authentication mechanism.
 
-The existing sample-scoped assistant capability may continue to be used from Sample Investigation, but the dedicated page must not be only a renamed or embedded sample-only panel. Its request contract must support a question without a sample number while preserving tenant/facility authorization and approved-source filtering.
+The existing sample-scoped agent capability may continue to be used from Sample Investigation, but the dedicated page must not be only a renamed or embedded sample-only panel. Its request contract must support a question without a sample number while preserving tenant/facility authorization and approved-source filtering.
 
 ## 6. Acceptance criteria
 
@@ -99,8 +99,8 @@ The existing sample-scoped assistant capability may continue to be used from Sam
 - [x] Unscoped retrieval excludes customer-specific specifications; customer-scoped retrieval is restricted to the selected customer and internal sources.
 - [x] Missing applicable customer specification does not cause an invented customer requirement.
 - [ ] Customer source-document onboarding, approved customer-content ingestion, live effective-date behavior against customer source documents, and full source lifecycle acceptance are deferred to Release 6.- [ ] Internal spec versus inspection-plan conflicts are cited and surfaced, not silently resolved.
-- [ ] The navigation exposes separate Sample Investigation and MQT Quality Assistant pages.
-- [ ] The standalone assistant can answer a general MQT quality question without a Sample Number.
+- [ ] The navigation exposes separate Sample Investigation and Quality Team Agent pages.
+- [ ] The standalone agent can answer a general MQT quality question without a Sample Number.
 - [ ] Citations, authorization, abstention, conflict handling, and page navigation have automated tests.
 - [ ] Live provider and browser acceptance are recorded separately from mock-based automated tests.
 
@@ -135,11 +135,11 @@ uv run python scripts/register_customer_quality_specification.py \
 The command is dry-run by default. Add `--apply` only after reviewing the target, source version, approval, and effective dates. For a customer-wide specification, use `--scope GLOBAL` and omit `--product-code`. The command inserts no requirement limits; it registers the provenance and applicability of an already governed source.
 
 
-## 8. Expanded MQT Quality Assistant: sample, batch, laboratory and COA evidence
+## 8. Expanded Quality Team Agent: sample, batch, laboratory and COA evidence
 
-**Stage 9 implementation boundary:** Sample and batch operational evidence is implemented as read-only, authorization-checked MQT database evidence. The typed batch-to-document association schema is also implemented. COA registration, ingestion, extraction, embedding, governance approval/revocation, and positive COA retrieval are deferred; they are future requirements, not completed Stage 9 capabilities or acceptance claims. Do not claim that the assistant currently retrieves approved COAs.
+**Stage 9 implementation boundary:** Sample and batch operational evidence is implemented as read-only, authorization-checked MQT database evidence. The typed batch-to-document association schema is also implemented. COA registration, ingestion, extraction, embedding, governance approval/revocation, and positive COA retrieval are deferred; they are future requirements, not completed Stage 9 capabilities or acceptance claims. Do not claim that the agent currently retrieves approved COAs.
 
-The standalone MQT Quality Assistant supports general quality questions and authorized sample/batch operational evidence.
+The standalone Quality Team Agent supports general quality questions and authorized sample/batch operational evidence.
 
 ### 8.1 Operational database is authoritative
 
@@ -162,9 +162,9 @@ The typed `documents.document_production_batches` association schema with purpos
 
 ### 8.3 Request context and authorization
 
-The assistant request may include a sample number, a batch number, or both when the sample belongs to the supplied batch. If the identifiers appear in the natural-language question, the API also extracts the known sample/batch identifier formats and resolves them inside the authenticated organization. The resulting batch facility is used for every operational read and document retrieval authorization. Multiple different sample or batch identifiers in one question are rejected as ambiguous. A request without a sample or batch context remains an organization-scoped general MQT question.
+The agent request may include a sample number, a batch number, or both when the sample belongs to the supplied batch. If the identifiers appear in the natural-language question, the API also extracts the known sample/batch identifier formats and resolves them inside the authenticated organization. The resulting batch facility is used for every operational read and document retrieval authorization. Multiple different sample or batch identifiers in one question are rejected as ambiguous. A request without a sample or batch context remains an organization-scoped general MQT question.
 
-The assistant must not use customer COA/specification documents in a general question. Customer-scoped specification retrieval remains separately controlled by explicit customer and product context. COA evidence is restricted to the selected batch.
+The agent must not use customer COA/specification documents in a general question. Customer-scoped specification retrieval remains separately controlled by explicit customer and product context. COA evidence is restricted to the selected batch.
 
 ### 8.4 Answer and safety behavior
 
@@ -173,7 +173,7 @@ The assistant must not use customer COA/specification documents in a general que
 - If operational DB and COA content conflict, present both with provenance and flag the discrepancy; do not silently decide which is correct.
 - State missing test results, incomplete inspections, and missing operational source fields explicitly. COA absence/eligibility behavior is part of the deferred Release 6 scope.
 - A batch status of production-released does not itself mean all quality inspections passed or that a quality hold is released.
-- The assistant is read-only and cannot change measurements, inspection status, nonconformance, dispositions, approval workflows or holds.
+- The agent is read-only and cannot change measurements, inspection status, nonconformance, dispositions, approval workflows or holds.
 
 ### 8.5 Acceptance status and future COA criteria
 
@@ -189,19 +189,19 @@ The assistant must not use customer COA/specification documents in a general que
 **Moved to Release 6:** All COA registration, ingestion, extraction, chunking, embedding, human approval/revocation, batch-specific retrieval, absence/ineligibility handling, and COA end-to-end tests are now Release 6 requirements. The Stage 9 implementation boundary is limited to the typed batch-document association schema; it does not claim COA lifecycle or retrieval functionality.
 
 
-### 8.6 Assistant request-context integrity
+### 8.6 agent request-context integrity
 
-The standalone assistant treats the explicit sample/batch fields and identifiers present in the natural-language question as one request context. Blank explicit sample/batch fields are rejected with HTTP 422. If an explicit field conflicts with the identifier in the question, the API returns HTTP 409 before operational evidence assembly or retrieval. Identifier parsing is case-insensitive and normalizes valid sample/batch IDs to uppercase before authorization and evidence lookup. A batch identifier embedded inside the sample-number format is not treated as a separately selected batch, so a sample-only question stays sample-scoped; batch-level evidence is assembled only when a distinct batch context is supplied. This prevents a question about one record from silently being answered with evidence selected for another record.
+The standalone agent treats the explicit sample/batch fields and identifiers present in the natural-language question as one request context. Blank explicit sample/batch fields are rejected with HTTP 422. If an explicit field conflicts with the identifier in the question, the API returns HTTP 409 before operational evidence assembly or retrieval. Identifier parsing is case-insensitive and normalizes valid sample/batch IDs to uppercase before authorization and evidence lookup. A batch identifier embedded inside the sample-number format is not treated as a separately selected batch, so a sample-only question stays sample-scoped; batch-level evidence is assembled only when a distinct batch context is supplied. This prevents a question about one record from silently being answered with evidence selected for another record.
 
 Automated API tests cover sample-context facility authorization, batch-context facility authorization and COA scoping, mismatched sample/batch relationships, explicit-field versus question conflicts, and the read-only request boundary. Live local API/browser validation remains a separate operator acceptance check.
 
 ### 8.6 Batch-to-document association foundation
 
-The schema supports a typed batch-to-document association. The future operational registration workflow, COA ingestion/governance, and verification of eligible COA retrieval are Release 6 requirements. Do not treat the presence of the association schema or a dry-run registration script as evidence that a governed COA is available to the assistant.
+The schema supports a typed batch-to-document association. The future operational registration workflow, COA ingestion/governance, and verification of eligible COA retrieval are Release 6 requirements. Do not treat the presence of the association schema or a dry-run registration script as evidence that a governed COA is available to the agent.
 
 ## 9. Stage 9 completion statement
 
-The Stage 9 implementation scope described in this document is complete. The implemented customer-specification framework, governed MQT RAG foundation/retrieval controls, standalone Quality Assistant, and read-only sample/batch evidence are not pending implementation work.
+The Stage 9 implementation scope described in this document is complete. The implemented customer-specification framework, governed MQT RAG foundation/retrieval controls, standalone Quality Team Agent, and read-only sample/batch evidence are not pending implementation work.
 
 The only Stage 9 validation deferral is the full authenticated browser acceptance run, which the project owner has explicitly chosen to postpone until the local Entra/Ubuntu Chromium session issue resolves. It is non-blocking for progression to the next planned stage. No other implementation item is carried forward from this Stage 9 scope.
 

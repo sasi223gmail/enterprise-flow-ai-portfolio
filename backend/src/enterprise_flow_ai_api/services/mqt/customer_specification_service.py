@@ -199,3 +199,87 @@ def resolve_customer_specification(
         resolution_level="NORTHSTAR_SOURCE_REQUIRED",
         fallback_required=True,
     )
+
+
+def resolve_northstar_product_specification(
+    db: Session,
+    *,
+    organization_id: UUID,
+    product_code: str,
+    effective_on: date,
+) -> ResolvedCustomerSpecification:
+    """Resolve only the Northstar default for the exact product and effective date.
+
+    This path is used when an authorized sample/batch has no customer identity.
+    It deliberately does not select a specification by semantic similarity.
+    """
+    from enterprise_flow_ai_api.models.mqt.mqt_references import ProductReference
+
+    product = db.scalar(
+        select(ProductReference).where(
+            ProductReference.organization_id == organization_id,
+            ProductReference.product_code == product_code,
+            ProductReference.status == "ACTIVE",
+        )
+    )
+    if product is None:
+        raise CustomerSpecificationNotFoundError(
+            "Product was not found or is inactive."
+        )
+
+    matches = db.scalars(
+        select(CustomerQualitySpecification)
+        .where(
+            CustomerQualitySpecification.organization_id == organization_id,
+            CustomerQualitySpecification.customer_id.is_(None),
+            CustomerQualitySpecification.is_northstar_default.is_(True),
+            CustomerQualitySpecification.scope_code == "PRODUCT",
+            CustomerQualitySpecification.product_reference_id == product.id,
+            CustomerQualitySpecification.status == "APPROVED",
+            CustomerQualitySpecification.effective_from <= effective_on,
+            (
+                CustomerQualitySpecification.effective_to.is_(None)
+                | (CustomerQualitySpecification.effective_to >= effective_on)
+            ),
+            _currently_approved_source_exists(),
+        )
+        .order_by(
+            CustomerQualitySpecification.effective_from.desc(),
+            CustomerQualitySpecification.revision.desc(),
+        )
+    ).all()
+    if len(matches) > 1:
+        raise CustomerSpecificationAmbiguousError(
+            "Multiple effective Northstar product specifications match."
+        )
+
+    spec = matches[0] if matches else None
+    requirements = (
+        tuple(
+            db.scalars(
+                select(CustomerQualitySpecificationRequirement)
+                .where(
+                    CustomerQualitySpecificationRequirement.organization_id
+                    == organization_id,
+                    CustomerQualitySpecificationRequirement.specification_id
+                    == spec.id,
+                )
+                .order_by(
+                    CustomerQualitySpecificationRequirement.requirement_code
+                )
+            ).all()
+        )
+        if spec is not None
+        else ()
+    )
+    return ResolvedCustomerSpecification(
+        customer_code="NORTHSTAR_DEFAULT",
+        customer_name="Northstar default",
+        product_code=product.product_code,
+        specification=spec,
+        requirements=requirements,
+        resolution_level=(
+            "NORTHSTAR_PRODUCT" if spec is not None else "NORTHSTAR_SOURCE_REQUIRED"
+        ),
+        fallback_required=True,
+    )

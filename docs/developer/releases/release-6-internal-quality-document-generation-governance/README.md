@@ -9,7 +9,7 @@
 
 ## 1. Purpose
 
-Release 6 is the single destination for document-related requirements deliberately parked from Release 1 / Stage 9. It covers the internal quality-document lifecycle end to end: internal source registration, source-system integration and document generation, version/revision control, extraction and processing, versioned chunks and embeddings, human approval/revocation, approved-content retrieval, audit history, and a governance workspace. It also covers the deferred onboarding and lifecycle of approved customer quality sources needed by the MQT Quality Assistant.
+Release 6 is the single destination for document-related requirements deliberately parked from Release 1 / Stage 9. It covers the internal quality-document lifecycle end to end: internal source registration, source-system integration and document generation, version/revision control, extraction and processing, versioned chunks and embeddings, human approval/revocation, approved-content retrieval, audit history, and a governance workspace. It also covers the deferred onboarding and lifecycle of approved customer quality sources needed by the Quality Team Agent.
 
 Release 6 is a planning record only. Nothing in this document authorizes implementation, migrations, database mutations, production/customer document ingestion, synthetic requirement seeding, or deployment.
 
@@ -18,7 +18,7 @@ Release 6 is a planning record only. Nothing in this document authorizes impleme
 - Generate trusted quality documents directly from authoritative MQT operational data.
 - Support controlled customer quality-source onboarding where explicitly approved.
 - Preserve document identity, version, provenance, governance decisions, and audit history.
-- Make only eligible, approved, authorized document content available to RAG and the MQT Quality Assistant.
+- Make only eligible, approved, authorized document content available to RAG and the Quality Team Agent.
 - Keep document approval separate from sample inspection, quality disposition approval, and production/batch release.
 
 ## 3. Parked requirements consolidated from Stage 9
@@ -89,7 +89,7 @@ Proposed controls and capabilities:
 - Human review and approval, rejection, supersession, and revocation workflows.
 - Append-only audit history for generation, edits/revisions, review decisions, approvals, revocations, and access.
 - Private artifact storage with access controls, retention, backup, and recovery requirements.
-- Generated-document lifecycle integration with approved RAG retrieval and the MQT Quality Assistant.
+- Generated-document lifecycle integration with approved RAG retrieval and the Quality Team Agent.
 
 Document approval must not approve a sample, disposition, quality hold release, or production batch. Those remain separate MQT workflows and controls.
 

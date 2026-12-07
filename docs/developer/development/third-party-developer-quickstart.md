@@ -20,7 +20,7 @@ The current implementation includes:
 - Gemini text generation and embedding configuration.
 - Microsoft Entra ID OIDC authentication with backend-managed sessions.
 - Organization- and facility-aware authorization.
-- MQT quality sample/batch investigation and a standalone Quality Assistant workspace.
+- MQT quality sample/batch investigation and a standalone Quality Team Agent workspace.
 - Customer-specific specification resolution and governed quality-document retrieval.
 
 The broader agentic enterprise platform, additional business domains, and autonomous multi-agent workflows are evolving capabilities. Do not assume every roadmap item is implemented.
@@ -167,7 +167,7 @@ Recommended reading order:
 2. [Developer documentation index](../README.md)
 3. [Human–AI engineering workflow](../collaboration/human-ai-engineering-workflow.md)
 4. [Stage 9 implementation and validation guide](../releases/release-1-quality-disposition/stage-9-implementation-and-validation.md)
-5. [Customer specifications and Quality Assistant workspace](../releases/release-1-quality-disposition/stage-9-customer-specs-and-assistant-workspace.md)
+5. [Customer specifications and Quality Team Agent workspace](../releases/release-1-quality-disposition/stage-9-customer-specs-and-assistant-workspace.md)
 
 Before changing a business workflow, identify its API boundary, authorization dependency, application service, data model, audit behavior, and relevant tests. Keep business-critical transitions deterministic and preserve human approval controls.
 

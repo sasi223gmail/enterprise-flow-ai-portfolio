@@ -1,8 +1,8 @@
 {
-  "name": "enterprise-flow-stage9-e2e",
+  "name": "enterprise-flow-stage10-e2e",
   "private": true,
   "version": "1.0.0",
-  "description": "Playwright browser acceptance suite for the Stage 9 MQT Quality Assistant",
+  "description": "Playwright browser acceptance suite for the Stage 10 MQT Quality Team Agent",
   "scripts": {
     "test": "playwright test",
     "test:headed": "playwright test --headed",

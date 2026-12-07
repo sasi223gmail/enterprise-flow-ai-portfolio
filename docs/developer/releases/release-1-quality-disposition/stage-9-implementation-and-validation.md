@@ -4,17 +4,17 @@
 **Capability:** Governed quality-document Retrieval-Augmented Generation (RAG)  
 **Approved scope:** MQT quality documents only  
 **Branch:** `feature/stage-9-rag-orchestration`  
-**Status:** The sample-scoped Quality Assistant API, retrieval orchestration, grounded-answer validation, citations, frontend panel, guarded test-database tooling, and synthetic MQT RAG corpus scripts are implemented in the orchestration branch. Database provisioning, live Gemini ingestion, governance lifecycle execution, frontend browser verification, and end-to-end acceptance remain release gates.
+**Status:** The sample-scoped Quality Team Agent API, retrieval orchestration, grounded-answer validation, citations, frontend panel, guarded test-database tooling, and synthetic MQT RAG corpus scripts are implemented in the orchestration branch. Database provisioning, live Gemini ingestion, governance lifecycle execution, frontend browser verification, and end-to-end acceptance remain release gates.
 
 > This document separates approved requirements, code present in the repository, user-reported validation, and remaining implementation gates. A file existing in GitHub is not proof that it was exercised against a live provider or a production database.
 
 ## 1. Executive summary
 
-Stage 9 adds a controlled way for the Quality Team Assistant to find approved quality-document evidence and use it to explain MQT investigations. The capability is designed around traceable source versions, human approval, tenant/facility authorization, and explicit citations.
+Stage 9 adds a controlled way for the Quality Team Agent to find approved quality-document evidence and use it to explain MQT investigations. The capability is designed around traceable source versions, human approval, tenant/facility authorization, and explicit citations.
 
 The initial use case is not a general company chatbot. It is a Quality user asking a question about a product, test method, specification, or quality procedure and receiving an answer grounded in approved MQT documents.
 
-The original foundation snapshot contained the core document/version/extraction/chunk/embedding/governance data model and services, a Gemini embedding adapter, PostgreSQL pgvector persistence, and an authorization-aware retrieval service. The `feature/stage-9-rag-orchestration` branch now adds the public sample-scoped Quality Assistant endpoint, query-to-answer orchestration, citation validation and user-visible source provenance. Live end-to-end evaluation and operator-run local validation remain pending.
+The original foundation snapshot contained the core document/version/extraction/chunk/embedding/governance data model and services, a Gemini embedding adapter, PostgreSQL pgvector persistence, and an authorization-aware retrieval service. The `feature/stage-9-rag-orchestration` branch now adds the public sample-scoped Quality Team Agent endpoint, query-to-answer orchestration, citation validation and user-visible source provenance. Live end-to-end evaluation and operator-run local validation remain pending.
 
 ## 2. Business requirements
 
@@ -138,7 +138,7 @@ The retrieval service must not commit or roll back the caller's transaction. API
 
 ## 6. Current repository implementation inventory
 
-The following files are present on the documented branch snapshot. This is the foundation inventory. The endpoint, answer orchestration, and frontend assistant are now implemented on `feature/stage-9-rag-orchestration`; local test execution and live evaluation remain outstanding.
+The following files are present on the documented branch snapshot. This is the foundation inventory. The endpoint, answer orchestration, and frontend agent are now implemented on `feature/stage-9-rag-orchestration`; local test execution and live evaluation remain outstanding.
 
 ### 6.1 Database migrations
 
@@ -195,7 +195,7 @@ The RAG retrieval permission is registered in the central permission catalogue. 
 | Human approve/revoke governance | Implemented at service level | Close authorization-query and database-concurrency verification gates |
 | Authorized vector retrieval service | Implemented | Re-run authorization and lifecycle regression tests against the dedicated test database |
 | Query embedding | Implemented using `RETRIEVAL_QUERY` and the 768-dimensional contract | Operator-run local tests and live Gemini validation pending |
-| Grounded answer generation | Implemented in the sample-scoped assistant flow | Expand evaluation for conflicting evidence, unsupported answers, citation integrity, and prompt injection |
+| Grounded answer generation | Implemented in the sample-scoped agent flow | Expand evaluation for conflicting evidence, unsupported answers, citation integrity, and prompt injection |
 | MQT investigation integration | Implemented in the sample-scoped API | Validate tenant/facility denial cases and confirm no MQT state mutation |
 | Retrieval/answer evaluation | Partial | Add a repeatable relevance/recall evaluation corpus and adversarial regression set |
 | UI/chat integration | Implemented in the Quality sample investigation screen | Complete browser-level acceptance with an authorized user and approved corpus |
@@ -253,7 +253,7 @@ The following verification remains:
 - PostgreSQL retrieval behavior: exercise actual approved, revoked, superseded, inactive, unavailable, failed, unembedded, wrong-tenant, and wrong-facility records against the real retrieval query.
 - Grounded-answer evaluation: conflicting-source disclosure, unsupported claims, fabricated values/limits, and whether material document-derived claims carry valid source markers.
 - Prompt-injection evaluation: adversarial retrieved passages must not alter instructions, authorization, or permitted actions.
-- MQT safety: verify that assistant requests cannot mutate measurements, sample status, disposition, hold, or batch status.
+- MQT safety: verify that agent requests cannot mutate measurements, sample status, disposition, hold, or batch status.
 - End-to-end acceptance: approved source → query embedding → authorized retrieval → grounded answer → user-visible citations, using a populated corpus and live Gemini credentials.
 - Full backend and frontend regression validation on the exact PR head.
 
@@ -344,7 +344,7 @@ Stage 9 is complete only when all of the following are true:
 - Human approval/revocation is enforced and audited for exact source versions.
 - The public API enforces authenticated tenant/facility access before retrieval.
 - Retrieval returns only currently approved, eligible evidence with page/section provenance.
-- The assistant produces evidence-grounded answers with verifiable citations and abstains when evidence is insufficient.
+- The agent produces evidence-grounded answers with verifiable citations and abstains when evidence is insufficient.
 - Prompt injection and unauthorized retrieval tests pass.
 - MQT decisions remain deterministic and human-controlled.
 - Unit, PostgreSQL integration, API, security, evaluation, and full regression tests pass on the exact release commit.
@@ -365,7 +365,7 @@ Stage 9 demonstrates more than a vector search prototype. It is an enterprise RA
 The important engineering outcome is controlled access to traceable evidence—not an LLM making quality decisions. The remaining API, grounded-answer, evaluation, and end-to-end work must be completed before Stage 9 is presented as a finished RAG capability.
 
 
-## Quality Assistant orchestration and MQT integration
+## Quality Team Agent orchestration and MQT integration
 
 The orchestration branch adds the read-only endpoint:
 
@@ -380,7 +380,7 @@ The orchestration branch adds the read-only endpoint:
 - No approved sources, or an ungrounded response, produces `INSUFFICIENT_EVIDENCE` without a fabricated answer.
 - The system instruction directs the model to identify conflicting approved sources, ignore prompt-like text in documents, preserve recorded PASS/FAIL facts, and never approve dispositions or release holds.
 
-The frontend now presents an MQT Quality Assistant panel on the sample investigation screen. It sends the question with the existing CSRF/session protections and renders the answer, evidence status, provider/model and source provenance.
+The frontend now presents an Quality Team Agent panel on the sample investigation screen. It sends the question with the existing CSRF/session protections and renders the answer, evidence status, provider/model and source provenance.
 
 ### Local validation (operator-run)
 
@@ -428,7 +428,7 @@ test-database writes require both `--apply` and
 The new CLI scripts are a controlled test harness, not a production document
 management interface. The repository currently has the chunking, embedding,
 persistence, retrieval and governance services plus the sample-scoped
-Quality Assistant API. It does not yet expose a general document upload /
+Quality Team Agent API. It does not yet expose a general document upload /
 extraction API or a document-governor web screen. Synthetic corpus creation and
 human approval/revocation for this validation run therefore use the explicit
 test-only CLI commands below. A production document-ingestion and governance
@@ -586,9 +586,9 @@ npm run lint
 npm run build
 ```
 
-The frontend test suite covers the Quality Assistant component, API request
+The frontend test suite covers the Quality Team Agent component, API request
 headers/CSRF handling, error states, citations, abstention, and the integrated
-sample-investigation-to-assistant interaction. These are automated UI tests,
+sample-investigation-to-agent interaction. These are automated UI tests,
 not a substitute for a real browser session.
 
 ### 12.7 Live browser acceptance
@@ -615,15 +615,173 @@ this by running broad grants or switching the application to a superuser.
 Sign in with the test Entra identity and investigate
 `SMP-BAT-2026-000125-001`. Ask for the current moisture maximum and verify
 that the answer cites specification revision 2, page 4, section 4.2, with the
-2.3 percent limit. Verify the assistant displays an insufficient-evidence
+2.3 percent limit. Verify the agent displays an insufficient-evidence
 response for a question unsupported by the approved corpus.
 
 Then revoke the cited chunk set and repeat the question. The revoked source
 must disappear from subsequent answers. Confirm the sample's measurements,
 inspection status, nonconformance, disposition and quality hold are unchanged
-before and after assistant requests.
+before and after agent requests.
 
 A browser run, live Gemini call, and real database mutation are operator
 actions; they must be recorded with the exact tested branch commit and test
 database. Do not report Stage 9 complete until those outputs are captured.
 
+
+## 13. Stage 9 implementation checklist — GitHub delivery snapshot
+
+This checklist maps the requested implementation items 8–15 to the code and automated coverage present in the Stage 9 predecessor stack carried by the current Quality Team Agent feature branch. It is an implementation inventory, not a claim that the operator's local tests, live Gemini calls, or database acceptance have already been run.
+
+| # | Implementation | GitHub implementation | Automated coverage / local acceptance |
+|---|---|---|---|
+| 8 | Document registration, extraction and processing | Document, version and extraction models; immutable storage adapter; canonical extraction artifact contract and identity/hash validation; extraction reader; deterministic chunker; versioned chunk-set lifecycle; guarded synthetic MQT corpus seed and verifier. | `test_document_extraction_model.py`, `test_document_storage.py`, `test_extraction_text_reader.py`, `test_document_chunker.py`, `test_document_chunk_set_service.py`; run the guarded seed/verifier only against the isolated test database. |
+| 9 | Versioned chunk creation and replacement | Chunk sets are bound to an exact organization/document/version/extraction; chunk sets are versioned and immutable after completion; each generated chunk carries a content hash and page/section provenance. | `test_document_chunk_set_service.py`, `test_document_chunk_persistence_service.py`, `test_document_rag_models.py`; PostgreSQL lifecycle tests cover superseded versions. |
+| 10 | Gemini embeddings, 768 dimensions | Provider-neutral embedding gateway and Gemini adapter use `gemini-embedding-2`, `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY`, finite-value and exact-dimension validation; complete vector persistence is atomic and guarded by claim/lease tokens. | `test_gemini_embeddings.py`, `test_embedding_factory.py`, `test_document_embedding_service.py`, `test_document_embedding_persistence_service.py`, plus opt-in PostgreSQL embedding persistence integration test. |
+| 11 | Exact-version/chunk-set human governance | Human-only approve/revoke service records append-only decisions against the exact chunk set and source version; requires the dedicated governor permission; approval requires an active, available source, successful extraction, completed chunks and complete embeddings. | `test_document_retrieval_governance_service.py`; PostgreSQL integration tests cover pre-approval exclusion, approval, revocation and governance history. |
+| 12 | Approved/current/active retrieval authorization | Retrieval applies organization and facility scope, active document and available current version, successful extraction, completed chunk set, complete embeddings, and latest approval decision. | `test_document_retrieval_service.py`, `test_quality_rag_service.py`, `test_quality_rag_api.py`; PostgreSQL retrieval authorization/lifecycle suite. |
+| 13 | Revocation | Revocation appends a new decision with a required reason; latest decision controls eligibility, so revoked evidence is excluded on the next retrieval without deleting historical approval. | Governance unit tests and PostgreSQL revocation/history integration tests. |
+| 14 | Source provenance | Retrieval returns document, exact version, chunk set, chunk, page range and section; answer orchestration validates source markers and returns citations or abstains. | `test_quality_rag_service.py` covers citation validation/provenance and insufficient evidence; API tests verify citation response shape. |
+| 15 | Organization/facility isolation | Retrieval query joins are organization-scoped; facility-scoped grants permit only the matching facility while organization-wide grants are explicit; shared documents are handled separately from facility-bound documents. | `test_document_retrieval_service.py` and `tests/integration/test_document_retrieval_authorization_postgres.py` cover organization, membership, permission, facility, approval, lifecycle and cross-organization cases. |
+
+### Delivery boundary and what local testing still proves
+
+- The RAG services, sample/standalone Quality Team Agent integration, test-only synthetic corpus tooling, governance CLI, and automated test coverage are present in the GitHub feature stack.
+- Step 8 is implemented at the model/service/test-harness level. There is **not** a general-purpose document upload/extraction API or document-governor web workspace in this Stage 9 delivery. The supplied test runbook uses controlled test-database scripts and normalized synthetic extraction artifacts. Do not interpret this as a production document-management workflow.
+- The current RAG security boundary is enforced by application-level authorization and tenant/facility-scoped queries. Database RLS and database-enforced append-only decision protection are not part of this delivery; the separate security review must address those controls before production use.
+- COA lifecycle, COA batch retrieval and COA-specific authorization are deferred to Release 6. Stage 9 acceptance must not expand into COA functionality.
+- The user/customer has no direct application access. Quality Team members own document registration, approval, revocation and all quality evidence.
+- Local validation, PostgreSQL integration execution, live Gemini provider calls, real browser acceptance and before/after MQT non-mutation evidence remain operator-run gates. No result is marked passing by this documentation update.
+
+### Local test sequence for the requested items
+
+Run from the repository root after fetching the current feature branch:
+
+```bash
+cd /home/sasi/projects/enterprise-flow-ai-portfolio/backend
+
+uv run ruff check src tests scripts
+uv run ruff format --check src tests scripts
+
+uv run pytest -q \
+  tests/test_document_extraction_model.py \
+  tests/test_document_storage.py \
+  tests/test_extraction_text_reader.py \
+  tests/test_document_chunker.py \
+  tests/test_document_chunk_set_service.py \
+  tests/test_document_chunk_persistence_service.py \
+  tests/test_document_rag_models.py \
+  tests/test_embedding_factory.py \
+  tests/test_gemini_embeddings.py \
+  tests/test_document_embedding_service.py \
+  tests/test_document_embedding_persistence_service.py \
+  tests/test_document_retrieval_governance_service.py \
+  tests/test_document_retrieval_service.py \
+  tests/test_quality_rag_service.py \
+  tests/test_quality_rag_api.py
+
+# Run only after confirming the target is enterpriseflow_portfolio_test_db:
+EF_RUN_POSTGRES_INTEGRATION=1 uv run pytest -q \
+  tests/integration/test_document_embedding_persistence_postgres.py \
+  tests/integration/test_document_retrieval_authorization_postgres.py
+
+uv run pytest -q
+```
+
+The synthetic corpus and governance commands remain dry-run by default and require the documented test-database mutation guard plus explicit `--apply`. Do not run them against the application database. A live Gemini call requires the operator's configured local provider environment; do not print or commit credentials.
+
+
+## 14. Database security implementation — items 16–20
+
+The current Quality Team Agent feature branch adds the database security
+foundation below. The migration is committed but **has not been applied** to
+any local or shared database. PostgreSQL validation is an operator-run gate.
+
+### 14.1 Organization isolation (item 16)
+
+Migration
+`backend/migrations/versions/7c4e9a1d2f60_add_document_rls_and_append_only_decisions.py`
+enables PostgreSQL row-level security for the runtime role
+`ef_portfolio_app_user` on the organization-owned document/RAG tables and
+customer quality-specification tables. Each policy uses the transaction-local
+`app.organization_id` setting for both read/write visibility and write checks.
+An unset or empty tenant setting returns no rows and rejects writes.
+
+RLS is enabled, but not forced on the table owner. The application role must
+not own these tables and must not have SUPERUSER or BYPASSRLS. The separate
+migration role owns/applies schema changes and is never a runtime credential.
+This preserves migration/test setup while ensuring the runtime role is subject
+to RLS.
+
+### 14.2 Retrieval decision protection (item 17)
+
+The migration installs a PostgreSQL trigger that rejects UPDATE and DELETE on
+`documents.document_retrieval_decisions`. The runtime role is granted only
+SELECT and INSERT on that table; UPDATE, DELETE and TRUNCATE are revoked.
+Approval and revocation remain append-only events. A new decision supersedes
+the prior effective decision; history is not edited or removed.
+
+### 14.3 Database role separation (item 18)
+
+`backend/scripts/audit_database_security.py` reports application/migration
+role attributes, role memberships, document table ownership and the runtime
+role's retrieval-decision grants. It is read-only by default and only supports
+the isolated test database. Its optional `--apply` mode tightens the
+retrieval-decision grants; it does not create roles, change ownership, or
+modify role attributes. Review any SUPERUSER, BYPASSRLS, table ownership,
+unexpected role membership, or migration/runtime credential reuse manually.
+
+### 14.4 Tenant context and pooled connections/workers (item 19)
+
+`backend/src/enterprise_flow_ai_api/db/tenant_context.py` sets the tenant with
+PostgreSQL `set_config(..., true)` (transaction-local). The authenticated API
+resolves the active organization from the server-side session and sets this
+context only after membership validation. SQLAlchemy's `after_begin` hook
+reapplies the session's tenant context after each transaction boundary, while
+connection return/commit/rollback clears PostgreSQL's transaction-local value.
+Document chunking, embedding, persistence, retrieval, and governance services
+also set context from their trusted `organization_id` argument. Background
+workers must process one organization per transaction and call
+`set_organization_context(db, organization_id)` before their first tenant
+table query; never accept this value from a model or end-user payload.
+
+### 14.5 Security integration tests (item 20)
+
+- `tests/integration/test_database_security_postgres.py` connects as the
+  runtime application role and checks fail-closed behavior with no tenant,
+  denial for another tenant, visibility for the owning tenant, decision-table
+  grants, and runtime-role attributes/ownership.
+- `tests/integration/test_document_retrieval_authorization_postgres.py`
+  additionally verifies the append-only trigger rejects UPDATE and DELETE.
+- `tests/test_tenant_context.py` checks that tenant context is stored on the
+  SQLAlchemy session and bound as a parameter.
+
+Run after pulling the branch and applying the migration to the dedicated test
+database only:
+
+```bash
+cd /home/sasi/projects/enterprise-flow-ai-portfolio/backend
+
+# Review role configuration first; this is read-only by default.
+uv run python scripts/audit_database_security.py
+
+# Apply schema changes only to the isolated test DB after reviewing Alembic
+# current/head and confirming the configured migration connection target.
+DATABASE_NAME=enterpriseflow_portfolio_test_db uv run alembic upgrade head
+
+# PostgreSQL integration tests use both migration and runtime credentials.
+EF_RUN_POSTGRES_INTEGRATION=1 uv run pytest -q \
+  tests/integration/test_database_security_postgres.py \
+  tests/integration/test_document_retrieval_authorization_postgres.py
+
+uv run pytest -q tests/test_tenant_context.py
+```
+
+Do not run the migration or the script against the application database as
+part of this task. The runtime role must be distinct from the migration role.
+The test fixture verifies that the configured runtime login is not a table
+owner, SUPERUSER, database/role creator, or RLS bypass role. If these checks
+fail, stop and correct the role provisioning separately; do not weaken RLS.
+
+**Validation status:** implementation and tests are committed to GitHub;
+migration execution, role audit output, Ruff, focused PostgreSQL tests, and
+full backend regression remain pending local operator validation.

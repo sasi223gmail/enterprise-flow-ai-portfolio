@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import QualityAssistant from './QualityAssistant'
-import { askQualityAssistant, QualityApiError } from '../api/quality'
-import type { QualityAssistantAnswer } from '../api/quality'
+import { askQualityTeamAgent, QualityApiError } from '../api/quality'
+import type { QualityTeamAgentAnswer } from '../api/quality'
 
 vi.mock('../api/quality', () => ({
-  askQualityAssistant: vi.fn(),
+  askQualityTeamAgent: vi.fn(),
   QualityApiError: class QualityApiError extends Error {
     public readonly status: number
 
@@ -17,60 +17,61 @@ vi.mock('../api/quality', () => ({
   },
 }))
 
-const mockedAskQualityAssistant = vi.mocked(askQualityAssistant)
+const mockedAskAgent = vi.mocked(askQualityTeamAgent)
 const sampleNumber = 'SMP-BAT-2026-000125-001'
 
-const groundedAnswer: QualityAssistantAnswer = {
-  sample_number: sampleNumber,
-  answer: 'The approved procedure describes the inspection criteria [S1].',
+const answer: QualityTeamAgentAnswer = {
+  answer: 'The sample is recorded as PASSED. Its measurements meet the recorded plan criteria.',
   status: 'ANSWERED',
-  citations: [
-    {
-      source_id: 'S1',
-      document_id: 'document-1',
-      document_title: 'MQT Quality Standard',
-      document_version: 2,
-      chunk_id: 'chunk-1',
-      chunk_set_id: 'chunk-set-1',
-      page_start: 4,
-      page_end: 5,
-      section_path: '3.2 Acceptance criteria',
-    },
-  ],
+  citations: [{
+    source_id: 'S1',
+    document_id: 'doc-1',
+    document_title: 'MQT Inspection Procedure',
+    document_version: 2,
+    chunk_id: 'chunk-1',
+    chunk_set_id: 'set-1',
+    page_start: 4,
+    page_end: 4,
+    section_path: 'Inspection / Acceptance',
+  }],
   provider: 'gemini',
   model: 'gemini-3.5-flash-lite',
+  customer_code: null,
+  product_code: null,
+  specification_resolution: null,
+  sample_number: sampleNumber,
+  batch_number: 'BAT-2026-000125',
 }
 
 beforeEach(() => {
   vi.resetAllMocks()
 })
 
-describe('MQT Quality Assistant', () => {
-  it('submits a question and renders the grounded answer and source citation', async () => {
-    mockedAskQualityAssistant.mockResolvedValue(groundedAnswer)
+describe('Quality Team Agent sample conversation', () => {
+  it('uses the unified agent endpoint with sample context and renders grounded answer', async () => {
+    mockedAskAgent.mockResolvedValue(answer)
     render(<QualityAssistant sampleNumber={sampleNumber} />)
 
     fireEvent.change(screen.getByLabelText('Your quality question'), {
-      target: { value: 'Which procedure applies?' },
+      target: { value: 'Summarize results and applicable requirements.' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Assistant' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
 
-    expect(await screen.findByText(groundedAnswer.answer)).toBeInTheDocument()
-    expect(screen.getByText('[S1] MQT Quality Standard')).toBeInTheDocument()
+    expect(await screen.findByText(answer.answer)).toBeInTheDocument()
+    expect(screen.getByText('MQT Inspection Procedure')).toBeInTheDocument()
     expect(screen.getByText('Version 2')).toBeInTheDocument()
-    expect(screen.getByText('Pages 4–5')).toBeInTheDocument()
-    expect(screen.getByText('3.2 Acceptance criteria')).toBeInTheDocument()
-    expect(mockedAskQualityAssistant).toHaveBeenCalledWith(
-      sampleNumber,
-      'Which procedure applies?',
+    expect(screen.getByText('Provider: gemini · Model: gemini-3.5-flash-lite')).toBeInTheDocument()
+    expect(mockedAskAgent).toHaveBeenCalledWith(
+      'Summarize results and applicable requirements.',
+      { sample_number: sampleNumber },
     )
   })
 
-  it('clearly displays an insufficient-evidence response without citations', async () => {
-    mockedAskQualityAssistant.mockResolvedValue({
-      ...groundedAnswer,
-      answer: 'No approved document evidence is available for this question.',
+  it('shows insufficient-evidence status without inventing citations', async () => {
+    mockedAskAgent.mockResolvedValue({
+      ...answer,
       status: 'INSUFFICIENT_EVIDENCE',
+      answer: 'No approved source was available to verify that requirement.',
       citations: [],
       provider: null,
       model: null,
@@ -78,39 +79,78 @@ describe('MQT Quality Assistant', () => {
     render(<QualityAssistant sampleNumber={sampleNumber} />)
 
     fireEvent.change(screen.getByLabelText('Your quality question'), {
-      target: { value: 'What is the required limit?' },
+      target: { value: 'What is the approved customer limit?' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Assistant' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
 
-    expect(
-      await screen.findByText('INSUFFICIENT EVIDENCE'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('No approved document evidence is available for this question.'),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Sources' })).not.toBeInTheDocument()
+    expect(await screen.findByText('No approved source was available to verify that requirement.')).toBeInTheDocument()
+    expect(screen.getByText('INSUFFICIENT EVIDENCE')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Approved document sources' })).not.toBeInTheDocument()
   })
 
   it('displays authorization and service errors', async () => {
-    mockedAskQualityAssistant.mockRejectedValue(
-      new QualityApiError('You do not have permission to retrieve approved quality documents for this sample.', 403),
+    mockedAskAgent.mockRejectedValue(
+      new QualityApiError('You do not have permission to access the requested quality evidence.', 403),
     )
     render(<QualityAssistant sampleNumber={sampleNumber} />)
 
     fireEvent.change(screen.getByLabelText('Your quality question'), {
-      target: { value: 'Which document applies?' },
+      target: { value: 'Investigate this sample.' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Assistant' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'You do not have permission to retrieve approved quality documents',
+      'You do not have permission to access the requested quality evidence.',
     )
   })
 
   it('does not submit a blank question', () => {
     render(<QualityAssistant sampleNumber={sampleNumber} />)
-    expect(
-      screen.getByRole('button', { name: 'Ask Quality Assistant' }),
-    ).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Ask Quality Team Agent' })).toBeDisabled()
+  })
+
+  it('shows a pending state and prevents duplicate submissions', async () => {
+    let resolveRequest!: (value: QualityTeamAgentAnswer) => void
+    mockedAskAgent.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRequest = resolve
+      }),
+    )
+    render(<QualityAssistant sampleNumber={sampleNumber} />)
+
+    fireEvent.change(screen.getByLabelText('Your quality question'), {
+      target: { value: 'Why is this sample marked passed?' },
+    })
+    const submitButton = screen.getByRole('button', { name: 'Ask Quality Team Agent' })
+    fireEvent.click(submitButton)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Retrieving authorized operational')
+    expect(submitButton).toBeDisabled()
+    expect(mockedAskAgent).toHaveBeenCalledTimes(1)
+
+    resolveRequest(answer)
+    expect(await screen.findByText(answer.answer)).toBeInTheDocument()
+    expect(submitButton).toBeEnabled()
+  })
+
+  it('allows a retry after a failed request', async () => {
+    mockedAskAgent
+      .mockRejectedValueOnce(new Error('Temporary provider failure.'))
+      .mockResolvedValueOnce(answer)
+    render(<QualityAssistant sampleNumber={sampleNumber} />)
+
+    fireEvent.change(screen.getByLabelText('Your quality question'), {
+      target: { value: 'Investigate this sample.' },
+    })
+    const submitButton = screen.getByRole('button', { name: 'Ask Quality Team Agent' })
+    fireEvent.click(submitButton)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Temporary provider failure.')
+    expect(screen.queryByText(answer.answer)).not.toBeInTheDocument()
+
+    fireEvent.click(submitButton)
+    expect(await screen.findByText(answer.answer)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(mockedAskAgent).toHaveBeenCalledTimes(2)
   })
 })

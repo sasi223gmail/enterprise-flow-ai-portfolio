@@ -12,6 +12,7 @@ from enterprise_flow_ai_api.core.permission_catalog import (
     DOCUMENTS_RAG_REVOKE,
     get_permission_definition,
 )
+from enterprise_flow_ai_api.db.tenant_context import set_organization_context
 from enterprise_flow_ai_api.models.documents.document import Document
 from enterprise_flow_ai_api.models.documents.document_extraction import (
     DocumentExtraction,
@@ -285,6 +286,7 @@ def approve_document_retrieval(
     reason: str | None = None,
 ) -> DocumentRetrievalDecision:
     """Approve an eligible chunk set for retrieval."""
+    set_organization_context(db, organization_id)
     chunk_set = _get_locked_chunk_set(
         db,
         organization_id=organization_id,
@@ -344,6 +346,7 @@ def revoke_document_retrieval(
             "A non-empty reason is required to revoke retrieval approval."
         )
 
+    set_organization_context(db, organization_id)
     chunk_set = _get_locked_chunk_set(
         db,
         organization_id=organization_id,

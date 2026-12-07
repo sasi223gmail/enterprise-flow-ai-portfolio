@@ -5,7 +5,6 @@ import App from './App'
 import {
   generateSampleAISummary,
   getSampleInvestigation,
-  askQualityAssistant,
   QualityApiError,
 } from './api/quality'
 import type { QualitySampleAISummary } from './api/quality'
@@ -15,7 +14,6 @@ import { getSession } from './api/session'
 vi.mock('./api/quality', () => ({
   getSampleInvestigation: vi.fn(),
   generateSampleAISummary: vi.fn(),
-  askQualityAssistant: vi.fn(),
   QualityApiError: class QualityApiError extends Error {
     public readonly status: number
 
@@ -34,7 +32,6 @@ vi.mock('./api/session', () => ({
 const mockedGetSession = vi.mocked(getSession)
 const mockedGetSampleInvestigation = vi.mocked(getSampleInvestigation)
 const mockedGenerateSampleAISummary = vi.mocked(generateSampleAISummary)
-const mockedAskQualityAssistant = vi.mocked(askQualityAssistant)
 
 const sampleNumber = 'SMP-BAT-2026-000125-001'
 
@@ -468,60 +465,18 @@ describe('Sample Investigation screen', () => {
     })
   })
 
-  it('completes the sample investigation to Quality Assistant interaction', async () => {
+  it('does not embed the Quality Team Agent in Sample Investigation', async () => {
     mockedGetSampleInvestigation.mockResolvedValue(sampleInvestigation)
-    mockedAskQualityAssistant.mockResolvedValue({
-      sample_number: sampleNumber,
-      answer: 'Revision 2 sets the moisture maximum at 2.3 percent [S1].',
-      status: 'ANSWERED',
-      citations: [
-        {
-          source_id: 'S1',
-          document_id: 'synthetic-spec',
-          document_title: 'Northstar Semi-Sweet Chocolate Chips — Quality Specification',
-          document_version: 2,
-          chunk_id: 'synthetic-chunk',
-          chunk_set_id: 'synthetic-chunk-set',
-          page_start: 4,
-          page_end: 4,
-          section_path: '4.2 Finished-product acceptance criteria — Revision 2',
-        },
-      ],
-      provider: 'gemini',
-      model: 'gemini-3.5-flash-lite',
-    })
 
     render(<App />)
-
     fireEvent.change(screen.getByLabelText('Sample Number'), {
       target: { value: sampleNumber },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Investigate sample' }))
 
     expect(await screen.findByText('BAT-2026-000125')).toBeInTheDocument()
-
-    fireEvent.change(screen.getByLabelText('Your quality question'), {
-      target: { value: 'What is the current moisture maximum?' },
-    })
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Ask Quality Assistant' }),
-    )
-
-    expect(
-      await screen.findByText(
-        'Revision 2 sets the moisture maximum at 2.3 percent [S1].',
-      ),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        '[S1] Northstar Semi-Sweet Chocolate Chips — Quality Specification',
-      ),
-    ).toBeInTheDocument()
-    expect(screen.getByText('Version 2')).toBeInTheDocument()
-    expect(mockedAskQualityAssistant).toHaveBeenCalledWith(
-      sampleNumber,
-      'What is the current moisture maximum?',
-    )
+    expect(screen.queryByLabelText('Your quality question')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Quality Team Agent' })).toBeInTheDocument()
   })
 
 })

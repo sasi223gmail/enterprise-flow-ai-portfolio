@@ -654,7 +654,7 @@ def test_standalone_sample_assistant_performs_no_quality_or_disposition_writes(
 
 
 def test_standalone_assistant_denies_missing_required_quality_permission(
-    client, db, monkeypatch
+    client, db, principal, monkeypatch
 ):
     resolver = Mock(
         side_effect=api.DocumentRetrievalGovernanceAuthorizationError(
@@ -678,12 +678,8 @@ def test_standalone_assistant_denies_missing_required_quality_permission(
     assert "documents.rag.retrieve" in response.json()["detail"]
     resolver.assert_called_once_with(
         db,
-        organization_id=client.app.dependency_overrides[
-            get_current_principal
-        ]().organization.id,
-        membership_id=client.app.dependency_overrides[
-            get_current_principal
-        ]().membership.id,
+        organization_id=principal.organization.id,
+        membership_id=principal.membership.id,
         permission_codes=("quality.inspections.read", DOCUMENTS_RAG_RETRIEVE.code),
     )
     embedding_factory.assert_not_called()

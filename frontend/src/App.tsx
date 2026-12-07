@@ -11,7 +11,6 @@ import type {
   QualitySampleInvestigation,
   InspectionStatus,
 } from './types/quality'
-import QualityAssistant from './components/QualityAssistant'
 import StandaloneQualityAssistant from './components/StandaloneQualityAssistant'
 import './App.css'
 
@@ -540,9 +539,6 @@ function App() {
               </div>
             )}
           </section>
-        )}
-        {activeWorkspace === "investigation" && investigation && (
-          <QualityAssistant sampleNumber={investigation.sample.sample_number} />
         )}
         {activeWorkspace === "assistant" && <StandaloneQualityAssistant />}
         {activeWorkspace === "investigation" && investigation && <InvestigationView data={investigation} />}

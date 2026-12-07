@@ -1,4 +1,4 @@
-# Stage 9 — Completion and Production Readiness Gates
+# Governed MQT Quality-Document Retrieval — Completion and Production Readiness Gates
 
 **Audience:** Developers, technical reviewers, and release owners  
 **Scope:** MQT Quality Team Agent — governed quality-document RAG and AI orchestration  
@@ -7,7 +7,7 @@
 
 ## 1. Purpose and current decision
 
-Stage 9 adds retrieval-augmented generation (RAG) to the MQT Quality Team Agent. The intended capability is to retrieve approved quality evidence and produce traceable, source-grounded answers while enforcing organization, facility, document-status, and version boundaries.
+Governed MQT Quality-Document Retrieval adds retrieval-augmented generation (RAG) to the MQT Quality Team Agent. The intended capability is to retrieve approved quality evidence and produce traceable, source-grounded answers while enforcing organization, facility, document-status, and version boundaries.
 
 The approved design direction is:
 
@@ -20,7 +20,7 @@ The approved design direction is:
 
 The testing-environment regression and browser suites have been reported passing. That is a significant validation milestone, but it does not by itself establish production readiness. Database non-mutation, retrieval-governance, authorization, operational readiness, and release approvals remain separate gates.
 
-**Current decision:** Keep Stage 9 in the testing environment until all mandatory gates below are evidenced and approved. Do not apply Stage 9 migrations to the production database or deploy the feature to production based only on the test counts.
+**Current decision:** Keep Governed MQT Quality-Document Retrieval in the testing environment until all mandatory gates below are evidenced and approved. Do not apply Governed MQT Quality-Document Retrieval migrations to the production database or deploy the feature to production based only on the test counts.
 
 ## 2. Validation evidence recorded
 
@@ -37,7 +37,7 @@ The following results were reported from the current feature branch:
 
 The Vitest configuration was adjusted to exclude the Playwright `e2e/**` suite so the two test runners execute independently.
 
-These are recorded test-run results, not a substitute for rerunning CI against the exact release candidate. The 19 skipped backend tests must be reviewed to determine whether any are relevant to Stage 9 acceptance.
+These are recorded test-run results, not a substitute for rerunning CI against the exact release candidate. The 19 skipped backend tests must be reviewed to determine whether any are relevant to Governed MQT Quality-Document Retrieval acceptance.
 
 ## 3. Completion gates
 
@@ -149,7 +149,7 @@ Capture snapshots, execute representative agent queries, then compare the protec
 
 Required activities:
 
-- Review the Stage 9 foundation and orchestration pull requests.
+- Review the Governed MQT Quality-Document Retrieval foundation and orchestration pull requests.
 - Confirm dependency order and target branches.
 - Verify CI against the exact candidate commit.
 - Review all migration scripts and configuration changes.
@@ -188,7 +188,7 @@ Production readiness includes capacity, performance, pgvector indexing, Gemini q
 
 A production migration can affect availability and data integrity. It requires reviewed scripts, a tested recovery strategy, an approved deployment sequence, monitoring, ownership, and a rollback or forward-fix plan.
 
-**Therefore:** Do not migrate the production database or deploy Stage 9 to production solely because the current test suites pass. Production migration is a separate change requiring its own evidence and approval.
+**Therefore:** Do not migrate the production database or deploy Governed MQT Quality-Document Retrieval to production solely because the current test suites pass. Production migration is a separate change requiring its own evidence and approval.
 
 ## 5. Recommended release sequence
 
@@ -248,10 +248,10 @@ Production deployment must remain blocked until all mandatory items have evidenc
 
 ## 7. Final engineering recommendation
 
-Stage 9 has reached a strong testing milestone: 668 backend tests passed with 19 skipped, 36 frontend tests passed, 51 Playwright tests passed, and frontend lint/build checks passed in the reported run.
+Governed MQT Quality-Document Retrieval has reached a strong testing milestone: 668 backend tests passed with 19 skipped, 36 frontend tests passed, 51 Playwright tests passed, and frontend lint/build checks passed in the reported run.
 
 The remaining work is not to add features indiscriminately. It is to close the database-safety, governance, authorization, and release-readiness evidence gaps.
 
-**Decision record:** Continue Stage 9 validation in the testing environment. Production database migration and production deployment remain on hold until all mandatory gates are verified, documented, and explicitly approved.
+**Decision record:** Continue Governed MQT Quality-Document Retrieval validation in the testing environment. Production database migration and production deployment remain on hold until all mandatory gates are verified, documented, and explicitly approved.
 
 This separation demonstrates disciplined enterprise engineering, responsible AI governance, traceable quality evidence, and controlled production change management.

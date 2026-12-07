@@ -403,3 +403,33 @@ def test_sample_specification_question_abstains_without_structured_requirements(
     assert "NS-DARK-70" in response.json()["answer"]
     answer.assert_not_awaited()
     db.commit.assert_not_called()
+
+def test_sample_specification_request_rejects_a_different_product(client, db, monkeypatch):
+    batch = SimpleNamespace(id=uuid4(), facility_id=uuid4(), batch_number="BAT-2026-000125")
+    context = SimpleNamespace(
+        batch_id=batch.id,
+        batch_number=batch.batch_number,
+        facility_id=batch.facility_id,
+        coa_chunk_set_ids=(),
+        evidence={
+            "sample": {"sampled_at": "2026-02-10T09:30:00"},
+            "batch": {"batch_number": batch.batch_number},
+            "product": {"product_code": "NS-DARK-70"},
+        },
+    )
+    monkeypatch.setattr(api, "authorize_quality_sample", Mock(return_value=batch))
+    monkeypatch.setattr(api, "build_quality_assistant_evidence_context", Mock(return_value=context))
+    resolve = Mock()
+    monkeypatch.setattr(api, "resolve_customer_specification", resolve)
+
+    response = client.post("/api/v1/quality/assistant", json={
+        "question": "Compare this sample with the approved specification.",
+        "sample_number": "SMP-BAT-2026-000125-001",
+        "customer_code": "MARS01",
+        "product_code": "NS-CHIPS",
+    })
+
+    assert response.status_code == 409
+    assert "does not match the product recorded" in response.json()["detail"]
+    resolve.assert_not_called()
+    db.commit.assert_not_called()

@@ -171,7 +171,7 @@ export default function StandaloneQualityAssistant() {
           <div className="assistant-form-actions">
             <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
               <span className="input-hint">
-                Only the question is required. All context fields are optional. Leave them blank for general MQT questions. Answers are evidence-grounded, advisory, and read-only.
+                $ Only the question is required. All context fields are optional. Leave them blank for general MQT questions. Answers are evidence-grounded, advisory, and read-only.
               </span>
               {customerLoadError && (
                 <span className="input-hint" role="status">

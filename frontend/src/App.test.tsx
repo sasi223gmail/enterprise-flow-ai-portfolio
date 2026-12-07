@@ -5,17 +5,15 @@ import App from './App'
 import {
   generateSampleAISummary,
   getSampleInvestigation,
-  askQualityTeamAgent,
   QualityApiError,
 } from './api/quality'
-import type { QualitySampleAISummary, QualityTeamAgentAnswer } from './api/quality'
+import type { QualitySampleAISummary } from './api/quality'
 import type { QualitySampleInvestigation } from './types/quality'
 import { getSession } from './api/session'
 
 vi.mock('./api/quality', () => ({
   getSampleInvestigation: vi.fn(),
   generateSampleAISummary: vi.fn(),
-  askQualityTeamAgent: vi.fn(),
   QualityApiError: class QualityApiError extends Error {
     public readonly status: number
 
@@ -34,7 +32,6 @@ vi.mock('./api/session', () => ({
 const mockedGetSession = vi.mocked(getSession)
 const mockedGetSampleInvestigation = vi.mocked(getSampleInvestigation)
 const mockedGenerateSampleAISummary = vi.mocked(generateSampleAISummary)
-const mockedAskQualityTeamAgent = vi.mocked(askQualityTeamAgent)
 
 const sampleNumber = 'SMP-BAT-2026-000125-001'
 
@@ -468,46 +465,18 @@ describe('Sample Investigation screen', () => {
     })
   })
 
-  it('completes the sample investigation to Quality Team Agent interaction', async () => {
+  it('does not embed the Quality Team Agent in Sample Investigation', async () => {
     mockedGetSampleInvestigation.mockResolvedValue(sampleInvestigation)
-    const agentAnswer: QualityTeamAgentAnswer = {
-      answer: 'The sample failed the customer color requirement based on its recorded measurement.',
-      status: 'ANSWERED',
-      citations: [],
-      provider: 'gemini',
-      model: 'gemini-3.5-flash-lite',
-      customer_code: null,
-      product_code: null,
-      specification_resolution: null,
-      sample_number: sampleNumber,
-      batch_number: 'BAT-2026-000125',
-    }
-    mockedAskQualityTeamAgent.mockResolvedValue(agentAnswer)
 
     render(<App />)
-
     fireEvent.change(screen.getByLabelText('Sample Number'), {
       target: { value: sampleNumber },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Investigate sample' }))
 
     expect(await screen.findByText('BAT-2026-000125')).toBeInTheDocument()
-
-    fireEvent.change(screen.getByLabelText('Your quality question'), {
-      target: { value: 'Why did this sample fail?' },
-    })
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Ask Quality Team Agent' }),
-    )
-
-    expect(await screen.findByText(agentAnswer.answer)).toBeInTheDocument()
-    expect(
-      screen.getByText('Provider: gemini · Model: gemini-3.5-flash-lite'),
-    ).toBeInTheDocument()
-    expect(mockedAskQualityTeamAgent).toHaveBeenCalledWith(
-      'Why did this sample fail?',
-      { sample_number: sampleNumber },
-    )
+    expect(screen.queryByLabelText('Your quality question')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Quality Team Agent' })).toBeInTheDocument()
   })
 
 })

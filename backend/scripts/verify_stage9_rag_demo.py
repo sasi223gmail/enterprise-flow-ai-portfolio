@@ -97,11 +97,12 @@ def main() -> int:
                     )
                 ).all()
                 keys = {document.external_reference for document in documents}
-                if keys != EXPECTED:
-                    raise RuntimeError(
-                        f"Synthetic source set mismatch. Found {sorted(keys)}; "
-                        f"expected {sorted(EXPECTED)}."
-                    )
+                missing_sources = EXPECTED - keys
+                unexpected_sources = keys - EXPECTED
+                if missing_sources:
+                    print(f"Missing synthetic sources: {sorted(missing_sources)}")
+                if unexpected_sources:
+                    print(f"Unexpected synthetic sources: {sorted(unexpected_sources)}")
 
                 document_ids = {document.id for document in documents}
                 versions = db.scalars(
@@ -130,7 +131,7 @@ def main() -> int:
                     )
                 ).all()
 
-                permission_codes = {
+                active_permission_codes = {
                     permission.code
                     for permission in db.scalars(
                         select(Permission).where(
@@ -144,11 +145,14 @@ def main() -> int:
                         )
                     ).all()
                 }
-                spec_document = next(
-                    document
-                    for document in documents
-                    if document.external_reference == "NS-CHIPS-SPEC-001"
-                )
+                documents_by_reference = {
+                    document.external_reference: document for document in documents
+                }
+                spec_document = documents_by_reference.get("NS-CHIPS-SPEC-001")
+                org_policy = documents_by_reference.get("NS-QMS-ORG-001")
+                atlanta_policy = documents_by_reference.get("NS-QMS-ATL-001")
+                chicago_policy = documents_by_reference.get("NS-QMS-CHI-001")
+                miami_coa = documents_by_reference.get("NS-CHIPS-COA-001")
                 document_scope_by_reference = {
                     document.external_reference: document.facility_id
                     for document in documents
@@ -161,11 +165,12 @@ def main() -> int:
                         if document.id == chunk_set.document_id
                     )
                     for chunk_set in chunk_sets
+                    if any(document.id == chunk_set.document_id for document in documents)
                 )
                 spec_versions = sorted(
-                        version.version_number
-                        for version in versions
-                        if version.document_id == spec_document.id
+                    version.version_number
+                    for version in versions
+                    if spec_document is not None and version.document_id == spec_document.id
                 )
                 decisions_are_scoped = all(
                     decision.chunk_set_id in chunk_set_ids
@@ -173,18 +178,26 @@ def main() -> int:
                     for decision in decisions
                 )
                 checks = {
-                    "logical documents": len(documents) == 7,
+                    "logical documents": len(documents) == 7 and not missing_sources and not unexpected_sources,
                     "document scope policy": (
-                        document_scope_by_reference.get("NS-QMS-ORG-001") is None
-                        and document_scope_by_reference.get("NS-QMS-ATL-001") == facilities["ATLANTA"].id
-                        and document_scope_by_reference.get("NS-QMS-CHI-001") == facilities["CHICAGO"].id
-                        and document_scope_by_reference.get("NS-CHIPS-COA-001") == facilities["MIAMI"].id
+                        org_policy is not None
+                        and org_policy.facility_id is None
+                        and atlanta_policy is not None
+                        and facilities.get("ATLANTA") is not None
+                        and atlanta_policy.facility_id == facilities["ATLANTA"].id
+                        and chicago_policy is not None
+                        and facilities.get("CHICAGO") is not None
+                        and chicago_policy.facility_id == facilities["CHICAGO"].id
+                        and miami_coa is not None
+                        and facilities.get("MIAMI") is not None
+                        and miami_coa.facility_id == facilities["MIAMI"].id
                         and all(
                             document.facility_id == facilities["MIAMI"].id
                             for document in documents
                             if document.external_reference not in {
                                 "NS-QMS-ORG-001", "NS-QMS-ATL-001", "NS-QMS-CHI-001"
                             }
+                            and facilities.get("MIAMI") is not None
                         )
                     ),
                     "chunk-set scope matches source document": chunk_scope_matches_document,
@@ -199,7 +212,7 @@ def main() -> int:
                     ),
                     "chunks": len(chunks) == 8 and all(c.embedding is not None and len(c.embedding) == 768 for c in chunks),
                     "governance decisions reference this corpus": decisions_are_scoped,
-                    "RAG permission catalogue is registered": permission_codes == {
+                    "RAG permission catalogue is registered and active": active_permission_codes == {
                         DOCUMENTS_RAG_RETRIEVE.code,
                         DOCUMENTS_RAG_APPROVE.code,
                         DOCUMENTS_RAG_REVOKE.code,

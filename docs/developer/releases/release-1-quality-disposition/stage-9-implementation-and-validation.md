@@ -627,3 +627,64 @@ A browser run, live Gemini call, and real database mutation are operator
 actions; they must be recorded with the exact tested branch commit and test
 database. Do not report Stage 9 complete until those outputs are captured.
 
+
+## 13. Stage 9 implementation checklist — GitHub delivery snapshot
+
+This checklist maps the requested implementation items 8–15 to the code and automated coverage present in the Stage 9 predecessor stack carried by the current Quality Team Agent feature branch. It is an implementation inventory, not a claim that the operator's local tests, live Gemini calls, or database acceptance have already been run.
+
+| # | Implementation | GitHub implementation | Automated coverage / local acceptance |
+|---|---|---|---|
+| 8 | Document registration, extraction and processing | Document, version and extraction models; immutable storage adapter; canonical extraction artifact contract and identity/hash validation; extraction reader; deterministic chunker; versioned chunk-set lifecycle; guarded synthetic MQT corpus seed and verifier. | `test_document_extraction_model.py`, `test_document_storage.py`, `test_extraction_text_reader.py`, `test_document_chunker.py`, `test_document_chunk_set_service.py`; run the guarded seed/verifier only against the isolated test database. |
+| 9 | Versioned chunk creation and replacement | Chunk sets are bound to an exact organization/document/version/extraction; chunk sets are versioned and immutable after completion; each generated chunk carries a content hash and page/section provenance. | `test_document_chunk_set_service.py`, `test_document_chunk_persistence_service.py`, `test_document_rag_models.py`; PostgreSQL lifecycle tests cover superseded versions. |
+| 10 | Gemini embeddings, 768 dimensions | Provider-neutral embedding gateway and Gemini adapter use `gemini-embedding-2`, `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY`, finite-value and exact-dimension validation; complete vector persistence is atomic and guarded by claim/lease tokens. | `test_gemini_embeddings.py`, `test_embedding_factory.py`, `test_document_embedding_service.py`, `test_document_embedding_persistence_service.py`, plus opt-in PostgreSQL embedding persistence integration test. |
+| 11 | Exact-version/chunk-set human governance | Human-only approve/revoke service records append-only decisions against the exact chunk set and source version; requires the dedicated governor permission; approval requires an active, available source, successful extraction, completed chunks and complete embeddings. | `test_document_retrieval_governance_service.py`; PostgreSQL integration tests cover pre-approval exclusion, approval, revocation and governance history. |
+| 12 | Approved/current/active retrieval authorization | Retrieval applies organization and facility scope, active document and available current version, successful extraction, completed chunk set, complete embeddings, and latest approval decision. | `test_document_retrieval_service.py`, `test_quality_rag_service.py`, `test_quality_rag_api.py`; PostgreSQL retrieval authorization/lifecycle suite. |
+| 13 | Revocation | Revocation appends a new decision with a required reason; latest decision controls eligibility, so revoked evidence is excluded on the next retrieval without deleting historical approval. | Governance unit tests and PostgreSQL revocation/history integration tests. |
+| 14 | Source provenance | Retrieval returns document, exact version, chunk set, chunk, page range and section; answer orchestration validates source markers and returns citations or abstains. | `test_quality_rag_service.py` covers citation validation/provenance and insufficient evidence; API tests verify citation response shape. |
+| 15 | Organization/facility isolation | Retrieval query joins are organization-scoped; facility-scoped grants permit only the matching facility while organization-wide grants are explicit; shared documents are handled separately from facility-bound documents. | `test_document_retrieval_service.py` and `tests/integration/test_document_retrieval_authorization_postgres.py` cover organization, membership, permission, facility, approval, lifecycle and cross-organization cases. |
+
+### Delivery boundary and what local testing still proves
+
+- The RAG services, sample/standalone Quality Team Agent integration, test-only synthetic corpus tooling, governance CLI, and automated test coverage are present in the GitHub feature stack.
+- Step 8 is implemented at the model/service/test-harness level. There is **not** a general-purpose document upload/extraction API or document-governor web workspace in this Stage 9 delivery. The supplied test runbook uses controlled test-database scripts and normalized synthetic extraction artifacts. Do not interpret this as a production document-management workflow.
+- The current RAG security boundary is enforced by application-level authorization and tenant/facility-scoped queries. Database RLS and database-enforced append-only decision protection are not part of this delivery; the separate security review must address those controls before production use.
+- COA lifecycle, COA batch retrieval and COA-specific authorization are deferred to Release 6. Stage 9 acceptance must not expand into COA functionality.
+- The user/customer has no direct application access. Quality Team members own document registration, approval, revocation and all quality evidence.
+- Local validation, PostgreSQL integration execution, live Gemini provider calls, real browser acceptance and before/after MQT non-mutation evidence remain operator-run gates. No result is marked passing by this documentation update.
+
+### Local test sequence for the requested items
+
+Run from the repository root after fetching the current feature branch:
+
+```bash
+cd /home/sasi/projects/enterprise-flow-ai-portfolio/backend
+
+uv run ruff check src tests scripts
+uv run ruff format --check src tests scripts
+
+uv run pytest -q \
+  tests/test_document_extraction_model.py \
+  tests/test_document_storage.py \
+  tests/test_extraction_text_reader.py \
+  tests/test_document_chunker.py \
+  tests/test_document_chunk_set_service.py \
+  tests/test_document_chunk_persistence_service.py \
+  tests/test_document_rag_models.py \
+  tests/test_embedding_factory.py \
+  tests/test_gemini_embeddings.py \
+  tests/test_document_embedding_service.py \
+  tests/test_document_embedding_persistence_service.py \
+  tests/test_document_retrieval_governance_service.py \
+  tests/test_document_retrieval_service.py \
+  tests/test_quality_rag_service.py \
+  tests/test_quality_rag_api.py
+
+# Run only after confirming the target is enterpriseflow_portfolio_test_db:
+EF_RUN_POSTGRES_INTEGRATION=1 uv run pytest -q \
+  tests/integration/test_document_embedding_persistence_postgres.py \
+  tests/integration/test_document_retrieval_authorization_postgres.py
+
+uv run pytest -q
+```
+
+The synthetic corpus and governance commands remain dry-run by default and require the documented test-database mutation guard plus explicit `--apply`. Do not run them against the application database. A live Gemini call requires the operator's configured local provider environment; do not print or commit credentials.

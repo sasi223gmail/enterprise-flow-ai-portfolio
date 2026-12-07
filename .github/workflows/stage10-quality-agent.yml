@@ -30,6 +30,7 @@ jobs:
       - name: Lint Quality Team Agent implementation and tests
         run: >
           uv run ruff check
+          scripts/seed_northstar_dark70_specification.py
           src/enterprise_flow_ai_api/services/mqt/quality_agent_runtime.py
           src/enterprise_flow_ai_api/services/mqt/quality_assistant_tools.py
           src/enterprise_flow_ai_api/services/mqt/customer_specification_service.py

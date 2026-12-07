@@ -43,7 +43,7 @@ describe('Standalone Quality Team Agent workspace', () => {
     mockedAskAgent.mockResolvedValue(answer)
     render(<StandaloneQualityAssistant />)
 
-    fireEvent.change(screen.getByLabelText('Your question'), {
+    fireEvent.change(screen.getByLabelText(/Your question/), {
       target: { value: 'Explain the MQT quality hold review process.' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
@@ -65,7 +65,7 @@ describe('Standalone Quality Team Agent workspace', () => {
     fireEvent.change(screen.getByLabelText('Batch Number (optional)'), {
       target: { value: 'BAT-2026-000125' },
     })
-    fireEvent.change(screen.getByLabelText('Your question'), {
+    fireEvent.change(screen.getByLabelText(/Your question/), {
       target: { value: 'Summarize batch status and associated quality results.' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
@@ -85,10 +85,10 @@ describe('Standalone Quality Team Agent workspace', () => {
     render(<StandaloneQualityAssistant />)
     await screen.findByRole('option', { name: /Mars Foods/ })
 
-    fireEvent.change(screen.getByLabelText('Customer context (optional)'), {
+    fireEvent.change(screen.getByLabelText(/Customer context \(optional\)/), {
       target: { value: 'MARS01' },
     })
-    fireEvent.change(screen.getByLabelText('Your question'), {
+    fireEvent.change(screen.getByLabelText(/Your question/), {
       target: { value: 'What customer requirements apply?' },
     })
 

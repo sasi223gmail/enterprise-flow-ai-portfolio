@@ -20,6 +20,7 @@ This directory contains public engineering documentation for EnterpriseFlow AI. 
 - [Stage 9 — Implementation, Architecture, and Validation Guide](releases/release-1-quality-disposition/stage-9-implementation-and-validation.md) — implementation details, architecture, source/test inventory, validation commands, and engineering gates.
 - [Stage 9 — Customer Specifications and MQT Quality Assistant Workspace](releases/release-1-quality-disposition/stage-9-customer-specs-and-assistant-workspace.md) — synthetic customer IDs/names, customer-specific specification governance, conflict handling, and standalone Quality Assistant workspace requirements.
 - [Stage 9 — Completion and Production Readiness Gates](releases/release-1-quality-disposition/stage-9-completion-and-production-readiness.md) — completion gates, validation evidence, database non-mutation and governance checks, and release approval checklist.
+- [Release 7 — Production Database Architecture and Deployment Strategy](releases/release-7-production-database-architecture-and-deployment/README.md) — Azure PostgreSQL target architecture, Development/Staging/Production isolation, Alembic governance, security, reference-data deployment, CI/CD, backup/recovery, and production readiness gates. Planning only; no deployment is authorized.
 
 ## Portfolio and leadership overview
 

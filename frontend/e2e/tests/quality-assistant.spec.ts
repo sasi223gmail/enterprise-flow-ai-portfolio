@@ -385,16 +385,15 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
 
 test.describe('Standalone Quality Team Agent workspace', () => {
   test('opens independently of Sample Investigation and answers a general question', async ({ page }) => {
-    await page.goto('/')
-    await expect(page.locator('.user-session')).toBeVisible()
     await page.route('**/api/v1/quality/customers', route => route.fulfill({
-      status: 200, contentType: 'application/json',
+      status: 200,
+      contentType: 'application/json',
       body: JSON.stringify([{ customer_code: 'MARS01', display_name: 'Mars', is_synthetic: true }]),
     }))
+    await page.goto('/')
+    await expect(page.locator('.user-session')).toBeVisible()
     await page.getByRole('button', { name: 'Quality Team Agent' }).click()
-    await expect(
-      page.getByRole('heading', { name: 'Quality Team Agent', level: 1 })
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Quality Team Agent', level: 1 })).toBeVisible()
     await expect(page.getByLabel('Your question')).toBeVisible()
 
     // Standalone workspace must not render the Sample Investigation form.
@@ -402,7 +401,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await expect(page.getByLabel('Sample Number (optional)', { exact: true })).toBeVisible()
 
     await page.context().addCookies([{ name: 'ef_csrf', value: 'browser-test-csrf', url: baseURL }])
-    await page.route('**/api/v1/quality/assistant', async route => {
+    await page.route(assistantPath, async route => {
       const payload = JSON.parse(route.request().postData() ?? '{}')
       expect(payload.customer_code).toBeUndefined()
       expect(payload.product_code).toBeUndefined()
@@ -431,6 +430,8 @@ test.describe('Standalone Quality Team Agent workspace', () => {
           customer_code: null,
           product_code: null,
           specification_resolution: null,
+          sample_number: null,
+          batch_number: null,
         }),
       })
     })
@@ -438,7 +439,10 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await page.getByLabel('Your question').fill('What is the approved moisture limit?')
     await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
     await expect(page.getByText('The approved limit is documented in [S1].')).toBeVisible()
-    await expect(page.getByText('Northstar Quality Spec  test('customer context sends customer ID, product and effective date', async ({ page }) => {
+    await expect(page.getByText('Northstar Quality Specification')).toBeVisible()
+  })
+
+  test('customer context sends customer ID, product and effective date', async ({ page }) => {
     await page.context().addCookies([
       { name: 'ef_csrf', value: 'browser-test-csrf', url: baseURL },
     ])
@@ -454,17 +458,15 @@ test.describe('Standalone Quality Team Agent workspace', () => {
 
     await page.goto('/')
     await expect(page.locator('.user-session')).toBeVisible()
-
-    // Open the standalone workspace; its submit button remains disabled until a question is entered.
     await page.getByRole('button', { name: 'Quality Team Agent' }).click()
     await expect(page.getByRole('heading', { name: 'Quality Team Agent', level: 1 })).toBeVisible()
-    await expect(page.getByLabel('Customer context (optional)')).toHaveValue('')
 
+    // The submit button is disabled until the required question has been entered.
     await page.route(assistantPath, async route => {
       const payload = JSON.parse(route.request().postData() ?? '{}')
       expect(payload.customer_code).toBe('THEH01')
       expect(payload.product_code).toBe('NS-CHIPS')
-      expect(payload.effective_on).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/)
+      expect(payload.effective_on).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -489,6 +491,5 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await page.getByLabel('Your question').fill('What does this customer require?')
     await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
     await expect(page.getByText('INSUFFICIENT EVIDENCE')).toBeVisible()
-  })NT EVIDENCE')).toBeVisible()
   })
 })

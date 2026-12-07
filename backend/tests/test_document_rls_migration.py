@@ -29,7 +29,11 @@ def test_downgrade_restores_all_revoked_retrieval_decision_privileges(
 ):
     migration = _load_migration()
     statements: list[str] = []
-    monkeypatch.setattr(migration.op, "execute", lambda statement: statements.append(str(statement)))
+    monkeypatch.setattr(
+        migration.op,
+        "execute",
+        lambda statement: statements.append(str(statement)),
+    )
 
     migration.downgrade()
 

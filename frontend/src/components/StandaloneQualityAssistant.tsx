@@ -160,7 +160,6 @@ export default function StandaloneQualityAssistant() {
                 type="date"
                 value={effectiveOn}
                 onChange={event => setEffectiveOn(event.target.value)}
-                disabled={!customerCode}
               />
             </label>
           </div>
@@ -184,7 +183,7 @@ export default function StandaloneQualityAssistant() {
               type="submit"
               disabled={
                 loading ||
-                !question.trim() ||
+                !question.trim()
               }
             >
               {loading ? 'Reviewing authorized evidence…' : 'Ask Quality Team Agent'}

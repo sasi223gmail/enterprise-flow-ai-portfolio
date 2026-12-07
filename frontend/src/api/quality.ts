@@ -237,3 +237,98 @@ export async function runQualityTeamAgentInvestigation(
   return (await response.json()) as QualityTeamAgentInvestigation
 }
 
+
+
+export interface QualityTeamAgentContext {
+  sample_number?: string
+  batch_number?: string
+  customer_code?: string
+  product_code?: string
+  effective_on?: string
+}
+
+export interface QualityTeamAgentAnswer {
+  answer: string
+  status: 'ANSWERED' | 'INSUFFICIENT_EVIDENCE'
+  citations: QualityAssistantCitation[]
+  provider: string | null
+  model: string | null
+  customer_code: string | null
+  product_code: string | null
+  specification_resolution: string | null
+  sample_number: string | null
+  batch_number: string | null
+}
+
+/**
+ * Ask the unified, read-only Quality Team Agent.
+ *
+ * Context is optional: questions may be general MQT questions, or be scoped
+ * to one authorized sample, batch, or governed customer specification.
+ */
+export async function askQualityTeamAgent(
+  question: string,
+  context: QualityTeamAgentContext = {},
+): Promise<QualityTeamAgentAnswer> {
+  const normalizedQuestion = question.trim()
+  const normalizedSample = context.sample_number?.trim().toUpperCase()
+  const normalizedBatch = context.batch_number?.trim().toUpperCase()
+
+  if (!normalizedQuestion) {
+    throw new Error('Enter a question.')
+  }
+  if (normalizedSample && normalizedBatch) {
+    throw new Error('Select a Sample Number or a Batch Number, not both.')
+  }
+  if (context.customer_code && !context.product_code?.trim()) {
+    throw new Error('Enter a Product Code for the selected customer.')
+  }
+  if (context.product_code && !context.customer_code) {
+    throw new Error('Select a Customer for the Product Code.')
+  }
+
+  const payload = {
+    question: normalizedQuestion,
+    ...(normalizedSample ? { sample_number: normalizedSample } : {}),
+    ...(normalizedBatch ? { batch_number: normalizedBatch } : {}),
+    ...(context.customer_code ? { customer_code: context.customer_code } : {}),
+    ...(context.product_code?.trim()
+      ? { product_code: context.product_code.trim() }
+      : {}),
+    ...(context.customer_code && context.effective_on
+      ? { effective_on: context.effective_on }
+      : {}),
+  }
+
+  const response = await fetch('/api/v1/quality/assistant', {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': getCsrfToken(),
+    },
+    body: JSON.stringify(payload),
+  })
+
+  if (!response.ok) {
+    const messages: Record<number, string> = {
+      401: 'Your session has expired. Please sign in with Microsoft.',
+      403: 'You do not have permission to access the requested quality evidence.',
+      404: 'The requested sample, batch, or customer specification was not found.',
+      409: 'The requested context or customer specification is ambiguous or inconsistent.',
+      422: 'Enter a valid quality question and context.',
+      502: 'The AI provider could not generate an evidence-grounded answer.',
+      503: 'The Quality Team Agent is unavailable or not configured.',
+      504: 'The Quality Team Agent request timed out. Please try again.',
+    }
+
+    throw new QualityApiError(
+      messages[response.status] ??
+        `Quality Team Agent request failed (HTTP ${response.status}).`,
+      response.status,
+    )
+  }
+
+  return (await response.json()) as QualityTeamAgentAnswer
+}

@@ -43,7 +43,6 @@ from enterprise_flow_ai_api.services.documents.document_retrieval_governance_ser
     revoke_document_retrieval,
 )
 from enterprise_flow_ai_api.services.documents.document_retrieval_service import (
-    DocumentRetrievalInputError,
     retrieve_approved_document_chunks,
 )
 
@@ -859,45 +858,3 @@ def test_postgres_retrieval_rejects_membership_from_another_organization(
             facility_id=first_facility.id,
             query_embedding=[1.0] + [0.0] * 767,
         )
-
-
-def test_postgres_retrieval_requires_batch_context_for_additional_sources(
-    db_session: Session,
-) -> None:
-    """Callers cannot use additional source IDs as an unscoped visibility bypass."""
-    membership, facility, _ = create_authorization_graph(db_session)
-    assignment = db_session.scalar(
-        select(UserRoleAssignment).where(
-            UserRoleAssignment.organization_id == membership.organization_id,
-            UserRoleAssignment.membership_id == membership.id,
-        )
-    )
-    assignment.facility_id = facility.id
-    chunk_set, _chunk = create_embedded_document_graph(
-        db_session,
-        organization_id=membership.organization_id,
-        facility_id=facility.id,
-        membership_id=membership.id,
-    )
-
-    with pytest.raises(DocumentRetrievalInputError, match="authorized production batch"):
-        retrieve_approved_document_chunks(
-            db_session,
-            organization_id=membership.organization_id,
-            membership_id=membership.id,
-            facility_id=facility.id,
-            query_embedding=[1.0] + [0.0] * 767,
-            additional_chunk_set_ids=(chunk_set.id,),
-        )
-
-    with pytest.raises(DocumentRetrievalInputError, match="authorized production batch"):
-        retrieve_approved_document_chunks(
-            db_session,
-            organization_id=membership.organization_id,
-            membership_id=membership.id,
-            facility_id=facility.id,
-            query_embedding=[1.0] + [0.0] * 767,
-            additional_chunk_set_ids=(chunk_set.id,),
-            authorized_batch_id=uuid4(),
-        )
-

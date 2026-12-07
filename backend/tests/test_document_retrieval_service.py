@@ -240,3 +240,62 @@ def test_operational_retrieval_is_limited_to_selected_facility_and_org_documents
     assert any(value == selected_facility for value in bound_values)
     assert not any(value == another_authorized_facility for value in bound_values)
 
+def test_operational_retrieval_rejects_facility_outside_intersected_permission_scope(monkeypatch):
+    db = MagicMock()
+    requested_facility = uuid4()
+    quality_authorized_facility = uuid4()
+    monkeypatch.setattr(
+        retrieval,
+        "resolve_authorized_facility_scope",
+        lambda *args, **kwargs: frozenset({quality_authorized_facility}),
+    )
+    authorize = MagicMock()
+    monkeypatch.setattr(retrieval, "_require_authorized_human", authorize)
+
+    with pytest.raises(
+        retrieval.DocumentRetrievalGovernanceAuthorizationError,
+        match="across all required permissions",
+    ):
+        retrieval.retrieve_approved_document_chunks(
+            db,
+            organization_id=uuid4(),
+            membership_id=uuid4(),
+            facility_id=requested_facility,
+            query_embedding=[0.08] * 768,
+            authorization_permission_codes=(
+                "quality.inspections.read",
+                DOCUMENTS_RAG_RETRIEVE.code,
+            ),
+        )
+
+    authorize.assert_not_called()
+    db.execute.assert_not_called()
+
+
+def test_empty_intersected_scope_allows_only_organization_level_documents(monkeypatch):
+    db = MagicMock()
+    monkeypatch.setattr(
+        retrieval,
+        "resolve_authorized_facility_scope",
+        lambda *args, **kwargs: frozenset(),
+    )
+    db.execute.return_value.all.return_value = []
+
+    retrieval.retrieve_approved_document_chunks(
+        db,
+        organization_id=uuid4(),
+        membership_id=uuid4(),
+        facility_id=None,
+        query_embedding=[0.09] * 768,
+        authorization_permission_codes=(
+            "quality.inspections.read",
+            DOCUMENTS_RAG_RETRIEVE.code,
+        ),
+    )
+
+    sql = str(
+        db.execute.call_args.args[0].compile(dialect=postgresql.dialect())
+    )
+    assert "documents.document_chunk_sets.facility_id IS NULL" in sql
+    assert "documents.document_chunk_sets.facility_id IN" not in sql
+

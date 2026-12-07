@@ -56,6 +56,8 @@ def test_standalone_assistant_works_without_sample_number(client, db, principal,
 
 
 def test_customer_context_scopes_retrieval_to_selected_customer_spec(client, db, monkeypatch):
+    from datetime import date
+
     chunk_set_id = uuid4()
     spec = SimpleNamespace(
         source_chunk_set_id=chunk_set_id,

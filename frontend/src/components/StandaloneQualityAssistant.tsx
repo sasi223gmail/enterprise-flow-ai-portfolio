@@ -22,6 +22,7 @@ export default function StandaloneQualityAssistant() {
   const [history, setHistory] = useState<Array<{ question: string; answer: QualityTeamAgentAnswer }>>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [helpOpen, setHelpOpen] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -72,7 +73,18 @@ export default function StandaloneQualityAssistant() {
       <section className="panel assistant-context-panel">
         <div className="section-heading">
           <div>
-            <h2>Quality Team Agent</h2>
+            <div className="agent-title-row">
+              <h2>Quality Team Agent</h2>
+              <button
+                type="button"
+                className="agent-help-trigger"
+                aria-expanded={helpOpen}
+                aria-controls="quality-agent-help"
+                onClick={() => setHelpOpen(open => !open)}
+              >
+                <span aria-hidden="true">?</span> Help
+              </button>
+            </div>
             <p>
               Ask general Manufacturing Quality questions or investigate an
               authorized sample, batch, or approved customer specification.
@@ -81,6 +93,23 @@ export default function StandaloneQualityAssistant() {
           </div>
           <span className="read-only-label">READ ONLY</span>
         </div>
+        {helpOpen && (
+          <aside id="quality-agent-help" className="agent-help-panel" aria-label="Quality Team Agent help">
+            <div className="agent-help-heading">
+              <strong>How to use the Quality Team Agent</strong>
+              <button type="button" onClick={() => setHelpOpen(false)} aria-label="Close help">×</button>
+            </div>
+            <p>Ask a question in plain language. Add a sample number, batch number, or customer and product context when relevant. Leave context blank for general Manufacturing Quality questions.</p>
+            <div className="agent-help-topics">
+              <div><strong>Sample inspection</strong><span>Results, failed or missing tests, acceptance criteria, and inspection history.</span></div>
+              <div><strong>Batch quality</strong><span>Batch status, associated samples, and quality issues across a batch.</span></div>
+              <div><strong>Quality events</strong><span>Nonconformances, holds, disposition history, and evidence gaps.</span></div>
+              <div><strong>Requirements &amp; documents</strong><span>Customer requirements, approved specifications, COAs, and quality procedures.</span></div>
+              <div><strong>Trends &amp; general MQT</strong><span>Ask about quality patterns or Manufacturing Quality workflows where supporting evidence is available.</span></div>
+            </div>
+            <p className="agent-help-footnote">Answers are based on evidence the signed-in user is authorized to access. The agent is read-only: it cannot approve dispositions or release quality holds. If evidence is missing, it should identify the gap rather than guess.</p>
+          </aside>
+        )}
         <form onSubmit={submit}>
           <div className="assistant-context-grid">
             <label>Sample Number (optional)

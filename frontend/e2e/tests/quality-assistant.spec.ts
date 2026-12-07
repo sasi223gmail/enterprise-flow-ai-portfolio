@@ -48,7 +48,9 @@ async function openStandaloneAssistant(page: Page, targetSampleNumber = sampleNu
   }
 }
 async function ask(page: Page, question = 'What is the approved maximum moisture limit?') {
-  await page.getByLabel('Your question $'
+  await page.getByLabel('Your question $').fill(question)
+  await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
+}
 async function installMock(page: Page, handler: (route: import('@playwright/test').Route) => Promise<void>) {
   await page.context().addCookies([{ name: 'ef_csrf', value: 'browser-test-csrf', url: baseURL }])
   await page.route(assistantPath, handler)

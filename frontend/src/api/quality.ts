@@ -315,11 +315,22 @@ export async function askQualityTeamAgent(
       504: 'The Quality Team Agent request timed out. Please try again.',
     }
 
-    throw new QualityApiError(
+    let message =
       messages[response.status] ??
-        `Quality Team Agent request failed (HTTP ${response.status}).`,
-      response.status,
-    )
+      `Quality Team Agent request failed (HTTP ${response.status}).`
+
+    if (response.status === 403) {
+      try {
+        const body = (await response.json()) as { detail?: unknown }
+        if (typeof body.detail === 'string' && body.detail.trim()) {
+          message = body.detail
+        }
+      } catch {
+        // Keep the safe, user-facing fallback when the response has no JSON detail.
+      }
+    }
+
+    throw new QualityApiError(message, response.status)
   }
 
   return (await response.json()) as QualityTeamAgentAnswer

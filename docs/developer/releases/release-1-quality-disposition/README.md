@@ -207,3 +207,5 @@ The end-to-end scenario, screenshots, architecture details, evaluation results, 
 
 - [Stage 9 — MQT quality-document RAG foundation](stage-9-rag-quality-requirements.md)
 - [Stage 10 — Authorized Quality Team Agent Tools](stage-10-quality-assistant-tools.md)
+
+- [Quality Team Agent — Requirements, Gaps, and Future Development](quality-team-agent-requirements-and-roadmap.md) — current Q&A test findings, proposed business/technical requirements, evaluation framework, and future roadmap.

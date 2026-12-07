@@ -144,6 +144,7 @@ def main() -> int:
                             )
                         )
                     ).all()
+                    if permission.status == "ACTIVE"
                 }
                 documents_by_reference = {
                     document.external_reference: document for document in documents
@@ -153,10 +154,6 @@ def main() -> int:
                 atlanta_policy = documents_by_reference.get("NS-QMS-ATL-001")
                 chicago_policy = documents_by_reference.get("NS-QMS-CHI-001")
                 miami_coa = documents_by_reference.get("NS-CHIPS-COA-001")
-                document_scope_by_reference = {
-                    document.external_reference: document.facility_id
-                    for document in documents
-                }
                 chunk_scope_matches_document = all(
                     chunk_set.facility_id
                     == next(

@@ -47,7 +47,7 @@ class FakeRegistry:
         return {
             "sample": {"sample_number": "SMP-001", "status": "FAILED"},
             "measurements": [{"code": "PH", "result": "FAIL", "numeric_value": "5.2"}],
-            "evidence_gaps": ["No approved COA evidence is available."],
+            "evidence_gaps": ["No approved quality-document evidence is available."],
         }
 
 

@@ -48,9 +48,7 @@ async function openStandaloneAssistant(page: Page, targetSampleNumber = sampleNu
   }
 }
 async function ask(page: Page, question = 'What is the approved maximum moisture limit?') {
-  await page.getByLabel('Your question $').fill(question)
-  await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
-}
+  await page.getByLabel('Your question $'
 async function installMock(page: Page, handler: (route: import('@playwright/test').Route) => Promise<void>) {
   await page.context().addCookies([{ name: 'ef_csrf', value: 'browser-test-csrf', url: baseURL }])
   await page.route(assistantPath, handler)
@@ -503,9 +501,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await expect(page.getByText('INSUFFICIENT EVIDENCE')).toBeVisible()
   })
 })
-).fill(question)
-  await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
-}
+
 async function installMock(page: Page, handler: (route: import('@playwright/test').Route) => Promise<void>) {
   await page.context().addCookies([{ name: 'ef_csrf', value: 'browser-test-csrf', url: baseURL }])
   await page.route(assistantPath, handler)
@@ -1300,9 +1296,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await expect(page.getByText('INSUFFICIENT EVIDENCE')).toBeVisible()
   })
 })
-).fill(question)
-  await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
-}
+
 async function installMock(page: Page, handler: (route: import('@playwright/test').Route) => Promise<void>) {
   await page.context().addCookies([{ name: 'ef_csrf', value: 'browser-test-csrf', url: baseURL }])
   await page.route(assistantPath, handler)
@@ -1752,9 +1746,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await expect(page.getByText('INSUFFICIENT EVIDENCE')).toBeVisible()
   })
 })
-).fill(question)
-  await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
-}
+
 async function installMock(page: Page, handler: (route: import('@playwright/test').Route) => Promise<void>) {
   await page.context().addCookies([{ name: 'ef_csrf', value: 'browser-test-csrf', url: baseURL }])
   await page.route(assistantPath, handler)
@@ -2207,9 +2199,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await expect(page.getByText('INSUFFICIENT EVIDENCE')).toBeVisible()
   })
 })
-).fill(question)
-  await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
-}
+
 async function installMock(page: Page, handler: (route: import('@playwright/test').Route) => Promise<void>) {
   await page.context().addCookies([{ name: 'ef_csrf', value: 'browser-test-csrf', url: baseURL }])
   await page.route(assistantPath, handler)
@@ -3004,9 +2994,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await expect(page.getByText('INSUFFICIENT EVIDENCE')).toBeVisible()
   })
 })
-).fill(question)
-  await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
-}
+
 async function installMock(page: Page, handler: (route: import('@playwright/test').Route) => Promise<void>) {
   await page.context().addCookies([{ name: 'ef_csrf', value: 'browser-test-csrf', url: baseURL }])
   await page.route(assistantPath, handler)

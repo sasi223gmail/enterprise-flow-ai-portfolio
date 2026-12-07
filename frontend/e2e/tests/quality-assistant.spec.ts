@@ -145,8 +145,8 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
         return
       }
       if (id === 6) {
-        await expect(page.getByText(sampleNumber).first()).toBeVisible()
-        await expect(page.getByText(sampleNumber)).toHaveCount(2)
+        await expect(page.getByText(sampleNumber)).toBeVisible()
+        await expect(page.getByText(sampleNumber)).toHaveCount(1)
         return
       }
       if (id === 7) {

@@ -20,6 +20,14 @@ class CapturingDB:
 def _run(monkeypatch, customer_chunk_set_id=None):
     db = CapturingDB()
     monkeypatch.setattr(retrieval, "_require_authorized_human", lambda *args, **kwargs: None)
+    # These tests inspect customer-filter SQL only; facility authorization is
+    # covered by governance/retrieval authorization tests. Treat this fixture
+    # as an organization-wide authorized scope without querying a real Session.
+    monkeypatch.setattr(
+        retrieval,
+        "resolve_authorized_facility_scope",
+        lambda *args, **kwargs: None,
+    )
     retrieval.retrieve_approved_document_chunks(
         db,
         organization_id=uuid4(),

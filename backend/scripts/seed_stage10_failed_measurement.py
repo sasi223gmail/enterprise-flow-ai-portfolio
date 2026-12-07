@@ -67,7 +67,7 @@ SAMPLED_AT = datetime(2026, 1, 9, 16, 0, tzinfo=UTC)
 PRODUCTION_STARTED_AT = datetime(2026, 1, 9, 7, 0, tzinfo=UTC)
 PRODUCTION_COMPLETED_AT = datetime(2026, 1, 9, 15, 0, tzinfo=UTC)
 DATASET = "NORTHSTAR_STAGE10_FAILED_MEASUREMENT_V1"
-NAMESPACE = uuid5(NAMESPACE_URL, f"enterprise-flow-ai:{DATASET}" )
+NAMESPACE = uuid5(NAMESPACE_URL, f"enterprise-flow-ai:{DATASET}")
 SYNTHETIC_NOTICE = (
     "Synthetic portfolio test data only. Not a real production batch, "
     "customer specification, regulatory limit, or manufacturing result."
@@ -301,7 +301,13 @@ def verify_plan(plan):
             raise RuntimeError(f"Inspection plan criteria do not match approved synthetic spec for {code}.")
 
 
-def verify_existing_scenario(db, organization_id, batch):
+def verify_existing_scenario(db, organization_id, batch, product, facility):
+    if (
+        batch.product_reference_id != product.id
+        or batch.facility_id != facility.id
+        or batch.status != "PRODUCTION_RELEASED"
+    ):
+        raise RuntimeError("Existing synthetic batch has unexpected product, facility, or status.")
     if (batch.source_snapshot or {}).get("dataset") != DATASET:
         raise RuntimeError(
             f"{BATCH_NUMBER} already exists but is not owned by this synthetic scenario; refusing changes."
@@ -353,6 +359,8 @@ def verify_existing_scenario(db, organization_id, batch):
         reference is None
         or reference.external_record_id != f"SMP-{BATCH_NUMBER}-001"
         or inspection.status != "FAILED"
+        or inspection.sample_identifier != "STAGE10-SYNTHETIC-FAILED-COLOR"
+        or (inspection.source_snapshot or {}).get("dataset") != DATASET
         or actual != expected
         or nonconformance is None
         or hold is None
@@ -457,7 +465,7 @@ def create_scenario(db, organization_id, product, facility, plan, membership):
         )
     db.flush()
 
-    verify_existing_scenario(db, organization_id, batch)
+    verify_existing_scenario(db, organization_id, batch, product, facility)
     return started.sample_number
 
 
@@ -533,7 +541,7 @@ def main() -> int:
                 )
             )
             if existing is not None:
-                verify_existing_scenario(db, organization.id, existing)
+                verify_existing_scenario(db, organization.id, existing, product, facility)
                 db.rollback()
                 print("No rows changed; existing synthetic scenario was already complete.")
                 return 0

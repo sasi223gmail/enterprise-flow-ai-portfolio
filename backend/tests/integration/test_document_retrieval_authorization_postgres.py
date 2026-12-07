@@ -5,7 +5,8 @@ from hashlib import sha256
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from enterprise_flow_ai_api.core.permission_catalog import (
@@ -857,4 +858,40 @@ def test_postgres_retrieval_rejects_membership_from_another_organization(
             membership_id=second_membership.id,
             facility_id=first_facility.id,
             query_embedding=[1.0] + [0.0] * 767,
+        )
+
+
+@pytest.mark.parametrize(
+    "mutation_sql",
+    [
+        "UPDATE documents.document_retrieval_decisions SET reason = 'tampered' WHERE id = :id",
+        "DELETE FROM documents.document_retrieval_decisions WHERE id = :id",
+    ],
+)
+def test_postgres_retrieval_decisions_are_database_append_only(
+    db_session: Session,
+    mutation_sql: str,
+) -> None:
+    """A database trigger rejects mutation even for a table-owning test role."""
+    membership, facility, _other_facility = create_authorization_graph(
+        db_session,
+    )
+    chunk_set, _chunk = create_embedded_document_graph(
+        db_session,
+        organization_id=membership.organization_id,
+        facility_id=facility.id,
+        membership_id=membership.id,
+    )
+    decision = approve_document_retrieval(
+        db_session,
+        organization_id=membership.organization_id,
+        chunk_set_id=chunk_set.id,
+        membership_id=membership.id,
+        reason="Append-only trigger integration test.",
+    )
+
+    with pytest.raises(DBAPIError, match="append-only"):
+        db_session.execute(
+            text(mutation_sql),
+            {"id": decision.id},
         )

@@ -459,3 +459,116 @@ def test_quality_question_passes_batch_coa_chunk_sets_to_retrieval(monkeypatch):
     )
     assert result.status == "ANSWERED"
     assert retrieve.call_args.kwargs["additional_chunk_set_ids"] == (selected_coa,)
+
+
+def test_operational_sample_answer_does_not_require_document_citation(monkeypatch):
+    """Authorized MQT records can ground operational answers independently."""
+    monkeypatch.setattr(
+        rag,
+        "retrieve_approved_document_chunks",
+        MagicMock(
+            return_value=[
+                rag.RetrievedDocumentChunk(
+                    chunk=SimpleNamespace(
+                        id=uuid4(),
+                        content="Unrelated approved procedure excerpt.",
+                        page_start=1,
+                        page_end=1,
+                        section_path="Overview",
+                    ),
+                    cosine_distance=0.1,
+                    document_id=uuid4(),
+                    document_title="Quality Manual",
+                    document_version_number=1,
+                    chunk_set_id=uuid4(),
+                    facility_id=None,
+                )
+            ]
+        ),
+    )
+    ai_gateway = MagicMock()
+    ai_gateway.generate = AsyncMock(
+        return_value=AIResponse(
+            text=(
+                "The sample investigation records a failed color measurement "
+                "for SMP-BAT-2026-000125-001. The viscosity measurement passed."
+            ),
+            provider="gemini",
+            model="gemini-3.5-flash-lite",
+        )
+    )
+
+    result = asyncio.run(
+        rag.answer_quality_question(
+            MagicMock(),
+            organization_id=uuid4(),
+            membership_id=uuid4(),
+            facility_id=uuid4(),
+            question="Why did this sample fail?",
+            embedding_gateway=_embedding_gateway(),
+            ai_gateway=ai_gateway,
+            quality_evidence={
+                "sample": {
+                    "sample_number": "SMP-BAT-2026-000125-001",
+                    "measurements": [
+                        {"test_code": "COLOR", "result": "FAIL"},
+                        {"test_code": "VISCOSITY", "result": "PASS"},
+                    ],
+                }
+            },
+        )
+    )
+
+    assert result.status == "ANSWERED"
+    assert result.citations == ()
+    assert "SMP-BAT-2026-000125-001" in result.answer
+
+
+def test_sample_specification_question_still_requires_document_citation(monkeypatch):
+    monkeypatch.setattr(
+        rag,
+        "retrieve_approved_document_chunks",
+        MagicMock(
+            return_value=[
+                rag.RetrievedDocumentChunk(
+                    chunk=SimpleNamespace(
+                        id=uuid4(),
+                        content="Approved moisture limit is 2.0 percent.",
+                        page_start=1,
+                        page_end=1,
+                        section_path="Moisture",
+                    ),
+                    cosine_distance=0.1,
+                    document_id=uuid4(),
+                    document_title="Product Specification",
+                    document_version_number=1,
+                    chunk_set_id=uuid4(),
+                    facility_id=None,
+                )
+            ]
+        ),
+    )
+    ai_gateway = MagicMock()
+    ai_gateway.generate = AsyncMock(
+        return_value=AIResponse(
+            text="The approved moisture limit is 2.0 percent.",
+            provider="gemini",
+            model="gemini-3.5-flash-lite",
+        )
+    )
+
+    result = asyncio.run(
+        rag.answer_quality_question(
+            MagicMock(),
+            organization_id=uuid4(),
+            membership_id=uuid4(),
+            facility_id=uuid4(),
+            question="What is the approved moisture limit?",
+            embedding_gateway=_embedding_gateway(),
+            ai_gateway=ai_gateway,
+            quality_evidence={"sample": {"sample_number": "SMP-BAT-2026-000125-001"}},
+        )
+    )
+
+    assert result.status == "INSUFFICIENT_EVIDENCE"
+    assert result.citations == ()

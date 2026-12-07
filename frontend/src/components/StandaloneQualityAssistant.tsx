@@ -158,7 +158,7 @@ export default function StandaloneQualityAssistant() {
               />
             </label>
           </div>
-          <label htmlFor="standalone-quality-question">Your question</label>
+          <label htmlFor="standalone-quality-question">Your question $</label>
           <textarea
             id="standalone-quality-question"
             value={question}

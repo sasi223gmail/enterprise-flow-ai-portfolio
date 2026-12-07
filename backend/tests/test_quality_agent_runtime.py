@@ -131,7 +131,10 @@ async def test_runtime_rejects_model_attempt_to_change_server_selected_sample(
         ]
     )
 
-    with pytest.raises(runtime.QualityAgentRuntimeError, match="outside the server-selected"):
+    with pytest.raises(
+        runtime.QualityAgentRuntimeError,
+        match="outside the server-selected",
+    ):
         await runtime.run_quality_team_agent_investigation(
             object(),
             principal=object(),
@@ -176,7 +179,10 @@ async def test_runtime_rejects_invalid_final_summary(monkeypatch):
         ]
     )
 
-    with pytest.raises(runtime.QualityAgentRuntimeError, match="invalid investigation summary"):
+    with pytest.raises(
+        runtime.QualityAgentRuntimeError,
+        match="invalid investigation summary",
+    ):
         await runtime.run_quality_team_agent_investigation(
             object(),
             principal=object(),

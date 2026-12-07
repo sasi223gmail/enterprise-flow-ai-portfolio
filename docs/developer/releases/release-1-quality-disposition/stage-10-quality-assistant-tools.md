@@ -131,7 +131,7 @@ Errors are mapped to safe API messages. The endpoint does not retry by broadenin
 
 ### 5.1 Registered tool
 
-Stage 10 exposes exactly one model-callable tool:
+Stage 10 retains exactly one registered server-side read-only tool:
 
 ```text
 get_quality_sample_investigation
@@ -145,7 +145,7 @@ Its input contract is:
 }
 ```
 
-The Pydantic input model forbids extra fields and limits the Sample Number to 255 characters. The tool definition is marked read-only and its public schema is provided to the model as part of the tool-selection prompt.
+The Pydantic input model forbids extra fields and limits the Sample Number to 255 characters. The tool definition is marked read-only. It is selected and executed by the server; its schema is not sent to the model for tool selection.
 
 The registry is created per request with the authenticated principal and database session. The model cannot construct or replace that execution context.
 
@@ -267,7 +267,7 @@ Relevant tests:
 
 ### 9.1 Automated coverage represented in the repository
 
-The test suite covers the bounded tool registry and strict input contracts, valid tool dispatch, unknown tools, additional/model-supplied scope fields, Sample Number substitution, malformed final summaries, API response structure, provider error mapping, and authorization rejection before provider calls. PostgreSQL integration tests cover organization isolation, runtime-role access, tenant context, and retrieval-decision protections when run against the explicitly configured integration database.
+The test suite covers the bounded server-side tool registry and strict input contracts, valid server-directed tool dispatch, rejection of unknown tools and extra tool arguments, authenticated scope derivation, malformed final summaries, single-call orchestration, API response structure, provider error mapping, and authorization rejection before provider calls. The general Quality Team Agent API tests cover general questions without sample context, customer specification scoping, sample/batch authorization, context mismatch rejection, and read-only transaction behavior. PostgreSQL integration tests cover organization isolation, runtime-role access, tenant context, and retrieval-decision protections when run against the explicitly configured integration database.
 
 Frontend tests cover the shared Quality Team Agent API helper, optional general/batch/customer context, and sample-context panel behavior.
 

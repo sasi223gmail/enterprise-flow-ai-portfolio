@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import {
-  askQualityAssistant,
-  type QualityAssistantAnswer,
+  runQualityTeamAgentInvestigation,
+  type QualityTeamAgentInvestigation,
   QualityApiError,
 } from '../api/quality'
 
@@ -13,7 +13,7 @@ export default function QualityAssistant({
   sampleNumber,
 }: QualityAssistantProps) {
   const [question, setQuestion] = useState('')
-  const [answer, setAnswer] = useState<QualityAssistantAnswer | null>(null)
+  const [answer, setAnswer] = useState<QualityTeamAgentInvestigation | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -24,13 +24,13 @@ export default function QualityAssistant({
     setAnswer(null)
 
     try {
-      const result = await askQualityAssistant(sampleNumber, question)
+      const result = await runQualityTeamAgentInvestigation(sampleNumber, question)
       setAnswer(result)
     } catch (err) {
       setError(
         err instanceof QualityApiError || err instanceof Error
           ? err.message
-          : 'Unable to answer the quality question.',
+          : 'Unable to complete the quality investigation.',
       )
     } finally {
       setLoading(false)
@@ -43,10 +43,9 @@ export default function QualityAssistant({
         <div>
           <h2 id="quality-assistant-title">Quality Team Agent</h2>
           <p>
-            Ask questions about this sample and its associated batch using authorized
-            inspection evidence and approved MQT quality documents. For broader
-            batch-level or general MQT questions, use the Quality Team Agent workspace.
-            Answers are advisory and read-only.
+            Ask a question about this sample. The agent uses the authorized,
+            read-only sample investigation tool and returns a summary of recorded
+            quality evidence. Answers are advisory; evidence gaps are shown explicitly.
           </p>
         </div>
       </div>
@@ -57,17 +56,17 @@ export default function QualityAssistant({
           id="quality-assistant-question"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
-          placeholder="e.g. Which approved procedure explains how to investigate this failed test?"
+          placeholder="e.g. Why did this sample fail, and what evidence is missing?"
           rows={3}
           maxLength={2000}
           required
         />
         <div className="quality-assistant-actions">
           <span className="input-hint">
-            Answers require approved, facility-authorized document evidence.
+            Investigation is limited to this sample and your authorized facility scope.
           </span>
           <button type="submit" disabled={loading || !question.trim()}>
-            {loading ? 'Searching approved evidence…' : 'Ask Quality Team Agent'}
+            {loading ? 'Investigating sample…' : 'Ask Quality Team Agent'}
           </button>
         </div>
       </form>
@@ -81,39 +80,37 @@ export default function QualityAssistant({
       {loading && (
         <div className="loading-panel quality-assistant-loading" role="status">
           <span className="spinner" />
-          Retrieving approved documents and preparing a grounded answer…
+          Reviewing authorized sample evidence and preparing the investigation…
         </div>
       )}
 
       {answer && (
         <div className="quality-assistant-result" aria-live="polite">
           <div className="quality-assistant-result-heading">
-            <strong>Answer</strong>
-            <span className={answer.status === 'ANSWERED' ? 'assistant-status-answered' : 'assistant-status-abstained'}>
-              {answer.status === 'ANSWERED' ? 'SOURCE-GROUNDED' : 'INSUFFICIENT EVIDENCE'}
-            </span>
+            <strong>Investigation summary</strong>
+            <span className="assistant-status-answered">READ-ONLY ANALYSIS</span>
           </div>
-          <p className="quality-assistant-answer">{answer.answer}</p>
+          <p className="quality-assistant-answer">{answer.summary}</p>
 
-          {answer.citations.length > 0 && (
-            <div className="quality-assistant-citations">
-              <h3>Sources</h3>
-              <ol>
-                {answer.citations.map((citation) => (
-                  <li key={citation.source_id}>
-                    <strong>[{citation.source_id}] {citation.document_title}</strong>
-                    <span>Version {citation.document_version}</span>
-                    {citation.page_start != null && (
-                      <span>
-                        {citation.page_end != null && citation.page_end !== citation.page_start
-                          ? `Pages ${citation.page_start}–${citation.page_end}`
-                          : `Page ${citation.page_start}`}
-                      </span>
-                    )}
-                    {citation.section_path && <span>{citation.section_path}</span>}
-                  </li>
+          {answer.key_findings.length > 0 && (
+            <div className="quality-assistant-findings">
+              <h3>Key findings</h3>
+              <ul>
+                {answer.key_findings.map((finding, index) => (
+                  <li key={`${index}-${finding}`}>{finding}</li>
                 ))}
-              </ol>
+              </ul>
+            </div>
+          )}
+
+          {answer.evidence_gaps.length > 0 && (
+            <div className="quality-assistant-evidence-gaps">
+              <h3>Evidence gaps</h3>
+              <ul>
+                {answer.evidence_gaps.map((gap, index) => (
+                  <li key={`${index}-${gap}`}>{gap}</li>
+                ))}
+              </ul>
             </div>
           )}
 

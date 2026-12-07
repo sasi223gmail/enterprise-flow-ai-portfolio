@@ -1,7 +1,7 @@
 """Add database-enforced tenant isolation and immutable retrieval decisions.
 
 Revision ID: 7c4e9a1d2f60
-Revises: 4c7d2e9a1b60, 8a1ebe2f3624
+Revises: 4c7d2e9a1b60, 8a1ebe2f3624, 9d2a6f4c8b10
 """
 
 from collections.abc import Sequence
@@ -12,6 +12,7 @@ revision: str = "7c4e9a1d2f60"
 down_revision: str | Sequence[str] | None = (
     "4c7d2e9a1b60",
     "8a1ebe2f3624",
+    "9d2a6f4c8b10",
 )
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None

@@ -6,13 +6,14 @@ from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
-from sqlalchemy import and_, or_, select, text
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from enterprise_flow_ai_api.core.permission_catalog import (
     get_permission_definition,
 )
 from enterprise_flow_ai_api.db.session import get_db
+from enterprise_flow_ai_api.db.tenant_context import set_organization_context
 from enterprise_flow_ai_api.models.identity.organization_membership import (
     OrganizationMembership,
 )
@@ -401,10 +402,7 @@ def get_current_principal(
 
         # Start the request transaction with a transaction-local tenant context.
         # The setting is cleared automatically on commit/rollback/connection return.
-        db.execute(
-            text("SELECT set_config('app.organization_id', :organization_id, true)"),
-            {"organization_id": str(organization.id)},
-        )
+        set_organization_context(db, organization.id)
 
         return AuthenticatedPrincipal(
             session=validated_session,

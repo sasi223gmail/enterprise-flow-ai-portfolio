@@ -1,7 +1,7 @@
 # Stage 10 — Quality Team Agent: Implementation and Validation Guide
 
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
-**Capability:** Constrained, sample-scoped Quality Team Agent  
+**Capability:** Unified, read-only Quality Team Agent for general MQT questions and authorized sample, batch, and customer-quality evidence  
 **Branch:** `feature/stage-10-quality-assistant-tools`  
 **Status:** Implementation is committed. Repository-owner-reported local backend/frontend validation is recorded below. Dedicated PostgreSQL runtime-role security verification, live Gemini validation, browser acceptance, and MQT non-mutation acceptance remain open release gates.  
 **Depends on:** The MQT sample investigation service, authenticated Quality Team authorization, and the Stage 9 document/RAG foundation.
@@ -10,44 +10,43 @@
 
 ## 1. Purpose and outcome
 
-Stage 10 introduces a bounded Quality Team Agent workflow for an authorized Quality Team user to ask a natural-language question about one manufacturing quality sample. The agent obtains the investigation through an explicitly allow-listed, read-only application tool and produces an evidence-grounded summary.
+Stage 10's sample-investigation endpoint remains a bounded, sample-specific capability. The user-facing Quality Team Agent experience is broader and uses the existing governed MQT question-answering workflow for general questions and optional operational context.
 
-The feature is intentionally narrow:
+The unified experience supports:
 
-- The server selects and authorizes one Sample Number.
-- The model may request exactly one registered tool: `get_quality_sample_investigation`.
-- The tool delegates to the existing MQT sample investigation service; it does not implement a second quality-rule engine.
-- The model summarizes only the structured evidence returned by that tool.
-- The API returns both the generated explanation and the structured investigation/evidence gaps.
-- The agent cannot write MQT records, change test results, propose or decide dispositions, approve work, or release quality holds.
+- General MQT questions grounded in currently approved quality-document evidence.
+- Sample questions enriched with the authenticated user's authorized sample investigation.
+- Batch questions enriched with authorized batch and associated sample evidence.
+- Customer/product questions restricted to the deterministically resolved, currently approved customer specification.
+- Combined operational and approved-document answers with citations and explicit insufficient-evidence responses.
+
+The sample-specific Stage 10 endpoint retains the allow-listed `get_quality_sample_investigation` tool. The server—not the model—selects and executes that tool from the authenticated request context. The model summarizes only the returned structured evidence. The unified agent remains read-only: it cannot write MQT records, change test results, propose or decide dispositions, approve work, or release quality holds.
 
 The Quality Team remains responsible for interpreting evidence and using the existing human-controlled MQT workflow.
 
 ## 2. Scope and separation from Stage 9
 
-Stage 10's constrained tool runtime is distinct from the Stage 9 document-grounded question-answering flow.
+Stage 10's sample-investigation runtime and the unified Quality Team Agent workspace are separate API workflows that share the same product experience. The general workspace composes authorized operational evidence with Stage 9 governed document retrieval; the sample-specific endpoint is retained for structured investigation output.
 
 | Capability | Route | Behavior |
 |---|---|---|
-| Stage 10 sample investigation agent | `POST /api/v1/quality/agent/investigations` | One authorized sample, one allow-listed investigation tool, generated summary plus structured MQT evidence |
+| Unified Quality Team Agent | `POST /api/v1/quality/assistant` | General MQT questions, optional authorized sample or batch context, optional governed customer/product specification context, approved-document citations, evidence-grounded answers |\n| Stage 10 sample investigation API | `POST /api/v1/quality/agent/investigations` | One authorized sample, server-selected read-only investigation tool, generated summary plus structured MQT evidence |
 | Stage 9 sample-scoped document Q&A | `POST /api/v1/quality/samples/{sample_number}/assistant` | Retrieves eligible approved quality-document evidence and returns a grounded answer with citations |
 | Existing sample investigation | `GET /api/v1/quality/samples/{sample_number}/investigation` | Returns the deterministic investigation record |
 | Existing AI sample summary | `POST /api/v1/quality/samples/{sample_number}/ai-summary` | Generates a summary from the server-retrieved investigation without the Stage 10 tool-dispatch protocol |
 
-The Stage 10 agent does **not** call document retrieval as a model-selectable tool. It does not accept document IDs, chunk IDs, tenant IDs, facility IDs, batch filters, or arbitrary retrieval parameters. Document Q&A remains a separate, server-controlled Stage 9 capability with its own authorization, governance, and citation contract.
-
-The standalone Quality Team Agent workspace and its broader context selection are separate from the sample-scoped Stage 10 panel. Do not describe those flows as the Stage 10 tool contract.
+The model does not choose tools, issue queries, or supply retrieval scope. The general endpoint resolves optional sample/batch context and customer/product specifications on the server, authorizes the user and facility, and invokes the governed retrieval service with the resulting scope. It does not accept document IDs, chunk IDs, tenant IDs, facility IDs, or arbitrary retrieval parameters from the browser or model. The sample-specific endpoint similarly selects its one registered read-only tool on the server.
 
 ## 3. User workflow
 
 1. A Quality Team user signs in through the application's authenticated session.
-2. The user opens a sample investigation for a Sample Number they are authorized to access.
-3. The **Quality Team Agent** panel displays the selected sample context and accepts a natural-language question (maximum 2,000 characters).
-4. The browser submits the Sample Number and question to the Stage 10 endpoint with session credentials and the CSRF token.
-5. The API authorizes the sample and facility scope before any provider call.
-6. The agent performs the bounded tool-selection and investigation flow.
-7. The UI displays the investigation summary, key findings, evidence gaps, and provider/model metadata.
-8. The user reviews the structured investigation and remains responsible for all quality decisions.
+2. The user opens the Quality Team Agent workspace and may optionally select a Sample Number, Batch Number, or customer/product specification context.
+3. The user asks a natural-language question (maximum 2,000 characters); context may be omitted for a general MQT question.
+4. The browser submits the question and optional context to `POST /api/v1/quality/assistant` with session credentials and the CSRF token.
+5. The API derives organization and membership from the authenticated principal, authorizes any sample/batch facility, and requires permission to retrieve approved quality evidence.
+6. The server assembles operational evidence and resolves the exact customer specification, where selected, before invoking approved-document retrieval.
+7. The UI displays the answer, source citations, evidence status, and provider/model metadata.
+8. The user reviews the evidence and remains responsible for all quality decisions.
 
 Example question:
 
@@ -150,28 +149,20 @@ The Pydantic input model forbids extra fields and limits the Sample Number to 25
 
 The registry is created per request with the authenticated principal and database session. The model cannot construct or replace that execution context.
 
-### 5.2 Two-call orchestration
+### 5.2 Server-directed, single-call orchestration
 
-The runtime uses the existing provider-neutral `AIGateway.generate` interface for two bounded model calls:
+The runtime uses the provider-neutral `AIGateway.generate` interface for one bounded model call:
 
-1. **Tool selection:** the model receives the question, the server-selected Sample Number, and the public schema for the allow-listed tool. It must return one JSON object with `tool_name` and `arguments`.
-2. **Evidence summary:** after the server validates and executes the tool, the model receives the authorized structured investigation evidence and must return one JSON object with `summary` and `key_findings`.
+1. The server receives the authenticated request's Sample Number and question.
+2. The per-request registry executes the fixed `get_quality_sample_investigation` handler using the server-selected Sample Number. The handler independently rechecks sample/facility authorization and calls the existing MQT investigation service.
+3. The API releases the read transaction before calling the model.
+4. The model receives the question, server-selected sample context, and authorized structured investigation evidence. It must return one JSON object with `summary` and `key_findings`.
 
-The model does not directly execute code or access the database. The application parses and validates the tool request, dispatches the registered handler, and validates the final summary.
+The model never chooses a tool or supplies database arguments. Removing the model tool-selection round trip reduces provider calls and prevents model output from steering database access.
 
 ### 5.3 Strict model-output validation
 
-The runtime rejects:
-
-- Invalid JSON or non-object tool requests.
-- Unknown tool names.
-- Additional fields in the tool-call envelope or tool arguments.
-- A model-supplied Sample Number that differs from the server-selected Sample Number.
-- Malformed final-summary JSON.
-- Additional final-summary fields.
-- Empty summaries or summaries exceeding the configured schema limit.
-
-After verifying that the model echoed the expected Sample Number, the runtime rebinds execution to the server-selected value. Tenant and facility scope are not model arguments.
+The runtime rejects malformed final-summary JSON, additional response fields, empty summaries, and summaries exceeding the configured schema limit. Tool input is validated by the server-side Pydantic tool contract before execution. The model cannot substitute a Sample Number or provide additional tool arguments because it is not asked to select or invoke tools. Tenant and facility scope are never model arguments.
 
 ### 5.4 Evidence-grounding instructions
 
@@ -206,7 +197,7 @@ The investigation service receives the organization identifier from the authenti
 
 ### 6.3 Tenant context and transaction handling
 
-The shared database session/tenant-context implementation re-applies organization context at transaction begin using the authenticated request context held in the session metadata. The API also releases the read transaction before the final provider call. This avoids holding a database transaction open while waiting for the second model response.
+The shared database session/tenant-context implementation re-applies organization context at transaction begin using the authenticated request context held in the session metadata. The API releases the read transaction before the provider call. This avoids holding a database transaction open while waiting for model generation.
 
 The agent endpoint does not commit business data. Its database work is read-only at the application workflow level.
 
@@ -232,16 +223,17 @@ The sample investigation panel is implemented in:
 - `frontend/src/components/QualityAssistant.tsx`
 - `frontend/src/api/quality.ts`
 
-The API helper is `runQualityTeamAgentInvestigation(sampleNumber, question)`. It sends the request to `/api/v1/quality/agent/investigations` using `credentials: 'include'`, JSON content headers, and the `ef_csrf` cookie value in `X-CSRF-Token`.
+The shared API helper is `askQualityTeamAgent(question, context)`. It sends questions to `/api/v1/quality/assistant` using `credentials: 'include'`, JSON content headers, and the `ef_csrf` cookie value in `X-CSRF-Token`. Context is optional and may include one sample, one batch, or an approved customer/product specification. The same helper is used by the general workspace and the sample-context panel.
 
 The panel:
 
 - Labels the capability **Quality Team Agent**.
 - Uses the Sample Number supplied by the parent sample-investigation view.
-- Accepts a question up to 2,000 characters.
+- Accepts questions up to 2,000 characters.
+- Supports general MQT questions and optional sample, batch, or customer/product context.
 - Disables submission while a request is running or the question is blank.
 - Shows a loading state and safe API errors.
-- Renders the summary, key findings, evidence gaps, and provider/model metadata.
+- Renders evidence-grounded answers, approved-document citations, insufficient-evidence status, and provider/model metadata.
 - Labels the result as read-only analysis and explains that the agent cannot change inspection results, approve dispositions, or release holds.
 
 The frontend does not send tenant, facility, or membership identifiers.
@@ -251,7 +243,7 @@ The frontend does not send tenant, facility, or membership identifiers.
 | Area | Repository path | Responsibility |
 |---|---|---|
 | API request/response and route | `backend/src/enterprise_flow_ai_api/api/v1/quality.py` | Request validation, pre-provider authorization, HTTP error mapping, response construction |
-| Agent runtime | `backend/src/enterprise_flow_ai_api/services/mqt/quality_agent_runtime.py` | Two-call orchestration, strict tool/summary parsing, evidence-grounded summary |
+| Agent runtime | `backend/src/enterprise_flow_ai_api/services/mqt/quality_agent_runtime.py` | Server-directed read-only tool execution and one-call evidence-grounded summary |
 | Tool registry | `backend/src/enterprise_flow_ai_api/services/mqt/quality_assistant_tools.py` | One-tool allow-list, typed input, authorization recheck, JSON-safe evidence mapping |
 | Existing investigation service | `backend/src/enterprise_flow_ai_api/services/mqt/quality_inspection_service.py` | Authoritative MQT sample investigation |
 | Auth and scope | `backend/src/enterprise_flow_ai_api/api/dependencies.py` | Authenticated principal and sample/facility authorization |
@@ -277,7 +269,7 @@ Relevant tests:
 
 The test suite covers the bounded tool registry and strict input contracts, valid tool dispatch, unknown tools, additional/model-supplied scope fields, Sample Number substitution, malformed final summaries, API response structure, provider error mapping, and authorization rejection before provider calls. PostgreSQL integration tests cover organization isolation, runtime-role access, tenant context, and retrieval-decision protections when run against the explicitly configured integration database.
 
-Frontend tests cover the API helper and Quality Team Agent panel behavior.
+Frontend tests cover the shared Quality Team Agent API helper, optional general/batch/customer context, and sample-context panel behavior.
 
 ### 9.2 Repository-owner-reported local results
 

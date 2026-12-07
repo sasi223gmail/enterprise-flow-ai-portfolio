@@ -5,17 +5,17 @@ import App from './App'
 import {
   generateSampleAISummary,
   getSampleInvestigation,
-  runQualityTeamAgentInvestigation,
+  askQualityTeamAgent,
   QualityApiError,
 } from './api/quality'
-import type { QualitySampleAISummary } from './api/quality'
+import type { QualitySampleAISummary, QualityTeamAgentAnswer } from './api/quality'
 import type { QualitySampleInvestigation } from './types/quality'
 import { getSession } from './api/session'
 
 vi.mock('./api/quality', () => ({
   getSampleInvestigation: vi.fn(),
   generateSampleAISummary: vi.fn(),
-  runQualityTeamAgentInvestigation: vi.fn(),
+  askQualityTeamAgent: vi.fn(),
   QualityApiError: class QualityApiError extends Error {
     public readonly status: number
 
@@ -34,7 +34,7 @@ vi.mock('./api/session', () => ({
 const mockedGetSession = vi.mocked(getSession)
 const mockedGetSampleInvestigation = vi.mocked(getSampleInvestigation)
 const mockedGenerateSampleAISummary = vi.mocked(generateSampleAISummary)
-const mockedRunQualityTeamAgent = vi.mocked(runQualityTeamAgentInvestigation)
+const mockedAskQualityTeamAgent = vi.mocked(askQualityTeamAgent)
 
 const sampleNumber = 'SMP-BAT-2026-000125-001'
 
@@ -470,19 +470,19 @@ describe('Sample Investigation screen', () => {
 
   it('completes the sample investigation to Quality Team Agent interaction', async () => {
     mockedGetSampleInvestigation.mockResolvedValue(sampleInvestigation)
-    mockedRunQualityTeamAgent.mockResolvedValue({
-      sample_number: sampleNumber,
-      tool_name: 'get_quality_sample_investigation',
-      summary: 'The sample failed the customer color requirement.',
-      key_findings: [
-        'The color measurement is recorded as FAIL.',
-        'The viscosity measurement passed.',
-      ],
-      evidence_gaps: ['Certificate of Analysis (COA) is not currently available.'],
-      investigation: sampleInvestigation,
+    const agentAnswer: QualityTeamAgentAnswer = {
+      answer: 'The sample failed the customer color requirement based on its recorded measurement.',
+      status: 'ANSWERED',
+      citations: [],
       provider: 'gemini',
       model: 'gemini-3.5-flash-lite',
-    })
+      customer_code: null,
+      product_code: null,
+      specification_resolution: null,
+      sample_number: sampleNumber,
+      batch_number: 'BAT-2026-000125',
+    }
+    mockedAskQualityTeamAgent.mockResolvedValue(agentAnswer)
 
     render(<App />)
 
@@ -500,21 +500,13 @@ describe('Sample Investigation screen', () => {
       screen.getByRole('button', { name: 'Ask Quality Team Agent' }),
     )
 
-    expect(
-      await screen.findByText('The sample failed the customer color requirement.'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('The color measurement is recorded as FAIL.'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getAllByText('Certificate of Analysis (COA) is not currently available.'),
-    ).toHaveLength(2)
+    expect(await screen.findByText(agentAnswer.answer)).toBeInTheDocument()
     expect(
       screen.getByText('Provider: gemini · Model: gemini-3.5-flash-lite'),
     ).toBeInTheDocument()
-    expect(mockedRunQualityTeamAgent).toHaveBeenCalledWith(
-      sampleNumber,
+    expect(mockedAskQualityTeamAgent).toHaveBeenCalledWith(
       'Why did this sample fail?',
+      { sample_number: sampleNumber },
     )
   })
 

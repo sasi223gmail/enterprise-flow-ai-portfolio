@@ -20,6 +20,8 @@ def postgres_engine() -> Generator[Engine, None, None]:
         )
 
     settings = get_settings()
+    if settings.database_testdb_name == settings.database_name:
+        pytest.fail("Integration-test database must differ from the application database.")
     password = settings.migration_password.get_secret_value()
 
     if not password:
@@ -92,6 +94,8 @@ def app_postgres_engine() -> Generator[Engine, None, None]:
         )
 
     settings = get_settings()
+    if settings.database_testdb_name == settings.database_name:
+        pytest.fail("Integration-test database must differ from the application database.")
     password = settings.database_password.get_secret_value()
     if not password:
         pytest.fail("Application database password is not configured.")

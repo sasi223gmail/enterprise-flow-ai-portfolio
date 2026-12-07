@@ -176,3 +176,64 @@ export async function askQualityAssistant(
 
   return (await response.json()) as QualityAssistantAnswer
 }
+
+export interface QualityTeamAgentInvestigation {
+  sample_number: string
+  tool_name: string
+  summary: string
+  key_findings: string[]
+  evidence_gaps: string[]
+  investigation: Record<string, unknown>
+  provider: string
+  model: string
+}
+
+export async function runQualityTeamAgentInvestigation(
+  sampleNumber: string,
+  question: string,
+): Promise<QualityTeamAgentInvestigation> {
+  const normalizedSampleNumber = sampleNumber.trim()
+  const normalizedQuestion = question.trim()
+
+  if (!normalizedSampleNumber) {
+    throw new Error('Enter a Sample Number.')
+  }
+  if (!normalizedQuestion) {
+    throw new Error('Enter a question.')
+  }
+
+  const response = await fetch('/api/v1/quality/agent/investigations', {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': getCsrfToken(),
+    },
+    body: JSON.stringify({
+      sample_number: normalizedSampleNumber,
+      question: normalizedQuestion,
+    }),
+  })
+
+  if (!response.ok) {
+    const messages: Record<number, string> = {
+      401: 'Your session has expired. Please sign in with Microsoft.',
+      403: 'You do not have permission to investigate this sample at its facility.',
+      404: 'Sample Number not found.',
+      422: 'Enter a valid sample number and quality question.',
+      502: 'The AI provider could not complete the investigation.',
+      503: 'The Quality Team Agent is unavailable or not configured.',
+      504: 'The Quality Team Agent request timed out. Please try again.',
+    }
+
+    throw new QualityApiError(
+      messages[response.status] ??
+        `Unable to run the Quality Team Agent investigation (HTTP ${response.status}).`,
+      response.status,
+    )
+  }
+
+  return (await response.json()) as QualityTeamAgentInvestigation
+}
+

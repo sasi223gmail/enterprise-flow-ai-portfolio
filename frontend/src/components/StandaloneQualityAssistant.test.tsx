@@ -77,8 +77,13 @@ describe('Standalone Quality Team Agent workspace', () => {
     )
   })
 
-  it('requires a product code when customer context is selected', () => {
+  it('requires a product code when customer context is selected', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [{ customer_code: 'MARS01', display_name: 'Mars Foods', is_synthetic: true }],
+    }))
     render(<StandaloneQualityAssistant />)
+    await screen.findByRole('option', { name: /Mars Foods/ })
 
     fireEvent.change(screen.getByLabelText('Customer context (optional)'), {
       target: { value: 'MARS01' },

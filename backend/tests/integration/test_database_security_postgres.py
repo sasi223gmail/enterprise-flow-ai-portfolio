@@ -22,6 +22,12 @@ def test_runtime_role_rls_is_fail_closed_and_tenant_scoped(
         if organization_id is None:
             pytest.skip("The isolated test database has no active NORTHSTAR org.")
 
+        connection.execute(
+            text(
+                "SELECT set_config('app.organization_id', :tenant_id, true)"
+            ),
+            {"tenant_id": str(organization_id)},
+        )
         document_id = uuid4()
         connection.execute(
             text(

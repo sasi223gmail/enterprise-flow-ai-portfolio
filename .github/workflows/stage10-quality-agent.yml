@@ -32,6 +32,8 @@ jobs:
           uv run ruff check
           src/enterprise_flow_ai_api/services/mqt/quality_agent_runtime.py
           src/enterprise_flow_ai_api/services/mqt/quality_assistant_tools.py
+          src/enterprise_flow_ai_api/services/mqt/customer_specification_service.py
+          src/enterprise_flow_ai_api/services/documents/quality_rag_service.py
           src/enterprise_flow_ai_api/api/v1/quality.py
           src/enterprise_flow_ai_api/api/v1/customer_quality.py
           tests/test_quality_agent_runtime.py
@@ -39,6 +41,7 @@ jobs:
           tests/test_quality_assistant_tools.py
           tests/test_customer_quality_api.py
           tests/test_quality_rag_service.py
+          tests/test_customer_specification_service.py
       - name: Test Quality Team Agent and governed MQT question answering
         run: >
           uv run pytest
@@ -47,6 +50,7 @@ jobs:
           tests/test_quality_assistant_tools.py
           tests/test_customer_quality_api.py
           tests/test_quality_rag_service.py
+          tests/test_customer_specification_service.py
           -q
 
   frontend:

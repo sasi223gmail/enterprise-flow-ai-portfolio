@@ -211,3 +211,16 @@ def test_investigation_tool_does_not_load_evidence_when_authorization_fails(
 
     assert exc_info.value.status_code == 403
     load_investigation.assert_not_called()
+
+
+
+def test_registry_publishes_only_the_read_only_sample_investigation_tool() -> None:
+    registry = QualityAssistantToolRegistry(object(), object())
+
+    schemas = registry.public_schemas()
+
+    assert [item["name"] for item in schemas] == [
+        "get_quality_sample_investigation"
+    ]
+    assert schemas[0]["read_only"] is True
+    assert schemas[0]["input_schema"]["additionalProperties"] is False

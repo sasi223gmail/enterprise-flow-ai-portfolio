@@ -162,7 +162,6 @@ async def answer_quality_question(
     before_generation: Callable[[], None] | None = None,
     customer_chunk_set_id: UUID | None = None,
     additional_chunk_set_ids: tuple[UUID, ...] = (),
-    authorized_batch_id: UUID | None = None,
 ) -> QualityRAGAnswer:
     """Answer a quality question using authorized, currently approved MQT sources.
 
@@ -205,7 +204,6 @@ async def answer_quality_question(
         retrieval_arguments["customer_chunk_set_id"] = customer_chunk_set_id
     if additional_chunk_set_ids:
         retrieval_arguments["additional_chunk_set_ids"] = additional_chunk_set_ids
-        retrieval_arguments["authorized_batch_id"] = authorized_batch_id
     retrieved = retrieve_approved_document_chunks(db, **retrieval_arguments)
     if customer_chunk_set_id is not None and not any(item.chunk_set_id == customer_chunk_set_id for item in retrieved):
         return QualityRAGAnswer(

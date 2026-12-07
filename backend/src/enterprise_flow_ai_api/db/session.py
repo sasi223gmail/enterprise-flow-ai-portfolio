@@ -1,5 +1,9 @@
 from sqlalchemy import URL, MetaData, create_engine, event, text
-from sqlalchemy.orm import DeclarativeBase, Session as SQLAlchemySession, sessionmaker
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    Session as SQLAlchemySession,
+    sessionmaker,
+)
 
 from enterprise_flow_ai_api.core.config import get_settings
 
@@ -27,6 +31,7 @@ SessionLocal = sessionmaker(
     autocommit=False,
 )
 
+
 @event.listens_for(SQLAlchemySession, "after_begin")
 def _apply_transaction_tenant_context(
     session: SQLAlchemySession,
@@ -37,7 +42,10 @@ def _apply_transaction_tenant_context(
     organization_id = session.info.get("organization_id")
     if organization_id is not None:
         connection.execute(
-            text("SELECT set_config('app.organization_id', :organization_id, true)"),
+            text(
+                "SELECT set_config("
+                "'app.organization_id', :organization_id, true)"
+            ),
             {"organization_id": str(organization_id)},
         )
 

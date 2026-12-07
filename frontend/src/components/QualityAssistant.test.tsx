@@ -38,54 +38,6 @@ const investigationAnswer: QualityTeamAgentInvestigation = {
 
 beforeEach(() => {
   vi.resetAllMocks()
-
-  it('shows a pending state and prevents duplicate submissions', async () => {
-    let resolveRequest!: (value: QualityTeamAgentInvestigation) => void
-    mockedRunAgent.mockReturnValue(
-      new Promise((resolve) => {
-        resolveRequest = resolve
-      }),
-    )
-    render(<QualityAssistant sampleNumber={sampleNumber} />)
-
-    fireEvent.change(screen.getByLabelText('Your quality question'), {
-      target: { value: 'Why did this sample fail?' },
-    })
-    const submitButton = screen.getByRole('button', { name: 'Ask Quality Team Agent' })
-    fireEvent.click(submitButton)
-
-    expect(screen.getByRole('status')).toHaveTextContent('Reviewing authorized sample evidence')
-    expect(submitButton).toBeDisabled()
-    expect(mockedRunAgent).toHaveBeenCalledTimes(1)
-
-    resolveRequest(investigationAnswer)
-    expect(await screen.findByText(investigationAnswer.summary)).toBeInTheDocument()
-    expect(submitButton).toBeEnabled()
-  })
-
-  it('allows a retry after a failed request', async () => {
-    mockedRunAgent
-      .mockRejectedValueOnce(new Error('Temporary provider failure.'))
-      .mockResolvedValueOnce(investigationAnswer)
-    render(<QualityAssistant sampleNumber={sampleNumber} />)
-
-    fireEvent.change(screen.getByLabelText('Your quality question'), {
-      target: { value: 'Investigate this sample.' },
-    })
-    const submitButton = screen.getByRole('button', { name: 'Ask Quality Team Agent' })
-    fireEvent.click(submitButton)
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Temporary provider failure.',
-    )
-    expect(screen.queryByText(investigationAnswer.summary)).not.toBeInTheDocument()
-
-    fireEvent.click(submitButton)
-    expect(await screen.findByText(investigationAnswer.summary)).toBeInTheDocument()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(mockedRunAgent).toHaveBeenCalledTimes(2)
-  })
-
 })
 
 describe('Quality Team Agent sample conversation', () => {
@@ -103,10 +55,7 @@ describe('Quality Team Agent sample conversation', () => {
     expect(screen.getByText('The batch is on quality hold.')).toBeInTheDocument()
     expect(screen.getByText('No approved quality document is available.')).toBeInTheDocument()
     expect(screen.getByText('Provider: gemini · Model: gemini-3.5-flash-lite')).toBeInTheDocument()
-    expect(mockedRunAgent).toHaveBeenCalledWith(
-      sampleNumber,
-      'Why did this sample fail?',
-    )
+    expect(mockedRunAgent).toHaveBeenCalledWith(sampleNumber, 'Why did this sample fail?')
   })
 
   it('does not render empty findings or evidence-gap sections', async () => {
@@ -145,8 +94,51 @@ describe('Quality Team Agent sample conversation', () => {
 
   it('does not submit a blank question', () => {
     render(<QualityAssistant sampleNumber={sampleNumber} />)
-    expect(
-      screen.getByRole('button', { name: 'Ask Quality Team Agent' }),
-    ).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Ask Quality Team Agent' })).toBeDisabled()
+  })
+
+  it('shows a pending state and prevents duplicate submissions', async () => {
+    let resolveRequest!: (value: QualityTeamAgentInvestigation) => void
+    mockedRunAgent.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRequest = resolve
+      }),
+    )
+    render(<QualityAssistant sampleNumber={sampleNumber} />)
+
+    fireEvent.change(screen.getByLabelText('Your quality question'), {
+      target: { value: 'Why did this sample fail?' },
+    })
+    const submitButton = screen.getByRole('button', { name: 'Ask Quality Team Agent' })
+    fireEvent.click(submitButton)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Reviewing authorized sample evidence')
+    expect(submitButton).toBeDisabled()
+    expect(mockedRunAgent).toHaveBeenCalledTimes(1)
+
+    resolveRequest(investigationAnswer)
+    expect(await screen.findByText(investigationAnswer.summary)).toBeInTheDocument()
+    expect(submitButton).toBeEnabled()
+  })
+
+  it('allows a retry after a failed request', async () => {
+    mockedRunAgent
+      .mockRejectedValueOnce(new Error('Temporary provider failure.'))
+      .mockResolvedValueOnce(investigationAnswer)
+    render(<QualityAssistant sampleNumber={sampleNumber} />)
+
+    fireEvent.change(screen.getByLabelText('Your quality question'), {
+      target: { value: 'Investigate this sample.' },
+    })
+    const submitButton = screen.getByRole('button', { name: 'Ask Quality Team Agent' })
+    fireEvent.click(submitButton)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Temporary provider failure.')
+    expect(screen.queryByText(investigationAnswer.summary)).not.toBeInTheDocument()
+
+    fireEvent.click(submitButton)
+    expect(await screen.findByText(investigationAnswer.summary)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(mockedRunAgent).toHaveBeenCalledTimes(2)
   })
 })

@@ -197,9 +197,12 @@ def test_unscoped_retrieval_includes_every_authorized_facility_and_no_others(mon
     )
     assert "documents.document_chunk_sets.facility_id IS NULL" in str(compiled)
     assert "documents.document_chunk_sets.facility_id IN" in str(compiled)
-    bound_values = set(compiled.params.values())
-    assert allowed_facilities.issubset(bound_values)
-    assert unauthorized_facility not in bound_values
+    bound_values = tuple(compiled.params.values())
+    assert all(
+        any(value == facility_id for value in bound_values)
+        for facility_id in allowed_facilities
+    )
+    assert not any(value == unauthorized_facility for value in bound_values)
 
 
 def test_operational_retrieval_is_limited_to_selected_facility_and_org_documents(monkeypatch):
@@ -233,7 +236,7 @@ def test_operational_retrieval_is_limited_to_selected_facility_and_org_documents
     sql = str(compiled)
     assert "documents.document_chunk_sets.facility_id IS NULL" in sql
     assert "documents.document_chunk_sets.facility_id =" in sql
-    bound_values = set(compiled.params.values())
-    assert selected_facility in bound_values
-    assert another_authorized_facility not in bound_values
+    bound_values = tuple(compiled.params.values())
+    assert any(value == selected_facility for value in bound_values)
+    assert not any(value == another_authorized_facility for value in bound_values)
 

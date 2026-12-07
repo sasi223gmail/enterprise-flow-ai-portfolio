@@ -1,5 +1,7 @@
 """Unit tests for the Quality Team Assistant tool contracts."""
 
+from unittest.mock import Mock
+
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
@@ -187,7 +189,7 @@ def test_investigation_tool_does_not_load_evidence_when_authorization_fails(
         organization=SimpleNamespace(id=uuid4()),
         membership=SimpleNamespace(id=uuid4()),
     )
-    load_investigation = pytest.MonkeyPatch()
+    load_investigation = Mock()
 
     def deny(*args, **kwargs):
         raise HTTPException(status_code=403, detail="Permission denied.")
@@ -196,9 +198,7 @@ def test_investigation_tool_does_not_load_evidence_when_authorization_fails(
     monkeypatch.setattr(
         tools,
         "get_quality_sample_investigation",
-        lambda *args, **kwargs: load_investigation.setattr(
-            tools, "get_quality_sample_investigation", lambda *_a, **_k: None
-        ),
+        load_investigation,
     )
 
     registry = QualityAssistantToolRegistry(object(), principal)
@@ -210,3 +210,4 @@ def test_investigation_tool_does_not_load_evidence_when_authorization_fails(
         )
 
     assert exc_info.value.status_code == 403
+    load_investigation.assert_not_called()

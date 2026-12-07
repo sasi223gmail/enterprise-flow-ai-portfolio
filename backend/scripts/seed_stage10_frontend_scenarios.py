@@ -40,7 +40,9 @@ from enterprise_flow_ai_api.models.mqt import (
     QualityHold,
     QualityInspection,
 )
-from enterprise_flow_ai_api.models.platform.business_object_reference import BusinessObjectReference
+from enterprise_flow_ai_api.models.platform.business_object_reference import (
+    BusinessObjectReference,
+)
 from enterprise_flow_ai_api.models.platform.facility import Facility
 from enterprise_flow_ai_api.models.platform.organization import Organization
 from enterprise_flow_ai_api.services.mqt.customer_specification_service import (
@@ -66,10 +68,10 @@ PRODUCTION_STARTED_AT = datetime(2026, 1, 9, 7, 0, tzinfo=UTC)
 PRODUCTION_COMPLETED_AT = datetime(2026, 1, 9, 15, 0, tzinfo=UTC)
 
 TESTS = (
-    {"code": "MOISTURE_PCT", "name": "Moisture", "unit": "PCT", "minimum": Decimal("0"), "maximum": Decimal("2.5"), "normal": Decimal("1.2"), "failure": Decimal("3.0")},
-    {"code": "PARTICLE_SIZE", "name": "Particle Size", "unit": "UM", "minimum": Decimal("15"), "maximum": Decimal("35"), "normal": Decimal("25"), "failure": Decimal("42")},
-    {"code": "VISCOSITY", "name": "Viscosity", "unit": "CP", "minimum": Decimal("1200"), "maximum": Decimal("1800"), "normal": Decimal("1500"), "failure": Decimal("1950")},
-    {"code": "COLOR_VALUE", "name": "Color Value", "unit": "PT", "minimum": Decimal("40"), "maximum": Decimal("60"), "normal": Decimal("50"), "failure": Decimal("68")},
+    {"code": "MOISTURE_PCT", "name": "Moisture", "unit": "PCT", "minimum": Decimal(0), "maximum": Decimal("2.5"), "normal": Decimal("1.2"), "failure": Decimal("3.0")},
+    {"code": "PARTICLE_SIZE", "name": "Particle Size", "unit": "UM", "minimum": Decimal(15), "maximum": Decimal(35), "normal": Decimal(25), "failure": Decimal(42)},
+    {"code": "VISCOSITY", "name": "Viscosity", "unit": "CP", "minimum": Decimal(1200), "maximum": Decimal(1800), "normal": Decimal(1500), "failure": Decimal(1950)},
+    {"code": "COLOR_VALUE", "name": "Color Value", "unit": "PT", "minimum": Decimal(40), "maximum": Decimal(60), "normal": Decimal(50), "failure": Decimal(68)},
 )
 
 CASES = (

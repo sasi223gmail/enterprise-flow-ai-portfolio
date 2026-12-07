@@ -363,6 +363,7 @@ def seed(db: Session, organization: Organization, facility: Facility, membership
             document.organization_id != organization.id
             or document.facility_id != source_facility_id
             or document.source_system != DATASET
+            or document.external_reference != source["key"]
         ):
             raise RuntimeError(
                 f"Existing document {source['key']} does not match the synthetic seed owner."

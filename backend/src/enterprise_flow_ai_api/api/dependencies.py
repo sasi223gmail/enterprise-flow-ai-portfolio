@@ -396,16 +396,15 @@ def get_current_principal(
 
         resolved_user, membership, organization = matches[0]
 
-        # Establish transaction-local RLS context only after the active tenant
-        # membership has been resolved from the authenticated server session.
-        # SET LOCAL semantics prevent tenant context leaking through pooled connections.
+        # Persist the idle-timeout refresh only after all access checks succeed.
+        db.commit()
+
+        # Start the request transaction with a transaction-local tenant context.
+        # The setting is cleared automatically on commit/rollback/connection return.
         db.execute(
             text("SELECT set_config('app.organization_id', :organization_id, true)"),
             {"organization_id": str(organization.id)},
         )
-
-        # Persist the idle-timeout refresh only after all access checks succeed.
-        db.commit()
 
         return AuthenticatedPrincipal(
             session=validated_session,

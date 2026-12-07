@@ -13,7 +13,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from enterprise_flow_ai_api.ai.embedding_gateway import EmbeddingGateway
-from enterprise_flow_ai_api.db.tenant_context import set_organization_context
 from enterprise_flow_ai_api.ai.exceptions import (
     AIConfigurationError,
     AIEmbeddingDimensionError,
@@ -25,6 +24,7 @@ from enterprise_flow_ai_api.ai.models import (
     EmbeddingRequest,
     EmbeddingTaskType,
 )
+from enterprise_flow_ai_api.db.tenant_context import set_organization_context
 from enterprise_flow_ai_api.models.documents.document_rag import (
     DocumentChunk,
     DocumentChunkSet,

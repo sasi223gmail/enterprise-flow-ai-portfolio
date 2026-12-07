@@ -90,6 +90,7 @@ from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     start_quality_inspection,
 )
 
+
 class QualityTeamAgentInvestigationRequest(BaseModel):
     """A workforce user's request for one sample investigation."""
 

@@ -7,12 +7,12 @@ from uuid import UUID
 from sqlalchemy import desc, or_, select
 from sqlalchemy.orm import Session
 
-from enterprise_flow_ai_api.db.tenant_context import set_organization_context
 from enterprise_flow_ai_api.core.permission_catalog import (
     DOCUMENTS_RAG_APPROVE,
     DOCUMENTS_RAG_REVOKE,
     get_permission_definition,
 )
+from enterprise_flow_ai_api.db.tenant_context import set_organization_context
 from enterprise_flow_ai_api.models.documents.document import Document
 from enterprise_flow_ai_api.models.documents.document_extraction import (
     DocumentExtraction,

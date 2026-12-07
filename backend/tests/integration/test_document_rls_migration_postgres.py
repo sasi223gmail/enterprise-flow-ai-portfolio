@@ -12,7 +12,6 @@ from alembic.operations import Operations
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
-
 MIGRATION_PATH = (
     Path(__file__).resolve().parents[2]
     / "migrations"

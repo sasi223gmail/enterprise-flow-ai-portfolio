@@ -1,8 +1,10 @@
 from sqlalchemy import URL, MetaData, create_engine, event, text
 from sqlalchemy.orm import (
     DeclarativeBase,
-    Session as SQLAlchemySession,
     sessionmaker,
+)
+from sqlalchemy.orm import (
+    Session as SQLAlchemySession,
 )
 
 from enterprise_flow_ai_api.core.config import get_settings

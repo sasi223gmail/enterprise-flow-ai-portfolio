@@ -1,9 +1,9 @@
 """HTTP-level tests for the Quality Team Agent endpoint."""
-import pytest
 from types import SimpleNamespace
 from unittest.mock import Mock
 from uuid import uuid4
 
+import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 

@@ -3,7 +3,7 @@
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
 **Capability:** Unified, read-only Quality Team Agent for general MQT questions and authorized sample, batch, and customer-quality evidence  
 **Branch:** `feature/stage-10-quality-assistant-tools`  
-**Status:** Stage 10 implementation is committed. GitHub Actions run #145 on commit 472a1b80a5ec656b7202d57bff8e18433786751a passed backend lint and 67 targeted backend tests; frontend tests exposed three stale accessible-label selectors after the required $ and # markers were added. Those selectors were updated in commit 677520e9a650d2afd147cb3000bdeb277fb610b7; a rerun is pending. Live Gemini, dedicated PostgreSQL runtime-role verification, browser acceptance, and live MQT non-mutation acceptance remain separate release gates.  
+**Status:** Stage 10 implementation and documentation are committed. GitHub Actions run #151 on commit 9d1a6ca91bf0ad42ccd126a85a5901814548f1e2 passed: backend Ruff and 67 targeted tests; frontend 57 tests across 4 files, ESLint, TypeScript, and production build. Live Gemini, dedicated PostgreSQL runtime-role verification, browser acceptance, and live MQT non-mutation acceptance remain separate release gates.  
 **Depends on:** The MQT sample investigation service, authenticated Quality Team authorization, and the Stage 9 document/RAG foundation.
 
 > This guide describes the Stage 10 implementation actually present on this branch. It distinguishes implemented behavior, adjacent Stage 9 capabilities, reported local test results, and acceptance work that has not yet been demonstrated. A committed test or migration is not proof that it has been exercised against a live provider or database.
@@ -347,9 +347,10 @@ It runs backend Ruff, targeted backend pytest, frontend Vitest, frontend ESLint,
 |---|---|---|---|
 | 329d9595735fd63ecc942528173d900892207ee2 | Ruff passed; 62 targeted tests passed | 57 Vitest tests passed; ESLint and production build passed | Passed |
 | 472a1b80a5ec656b7202d57bff8e18433786751a, run #145 | Ruff passed; 67 targeted tests passed | 54 passed, 3 failed out of 57; ESLint/build were skipped because the test step failed | Failed |
-| 677520e9a650d2afd147cb3000bdeb277fb610b7 | Not yet reported at time of this documentation update | Not yet reported at time of this documentation update | Pending |
+| 677520e9a650d2afd147cb3000bdeb277fb610b7, run #147 | Ruff passed; 67 targeted tests passed | 57 Vitest tests passed; ESLint and production build passed | Passed |
+| 9d1a6ca91bf0ad42ccd126a85a5901814548f1e2, run #151 | Ruff passed; 67 targeted tests passed | 57 Vitest tests passed; ESLint and production build passed | Passed |
 
-Run #145's three frontend failures were stale Testing Library label queries in StandaloneQualityAssistant.test.tsx: two expected the exact label Your question, and one expected the exact label Customer context (optional). The UI intentionally adds $ and # markers to those labels. The selectors were updated to match the labels while allowing the marker suffixes. A new workflow run is required before describing the updated branch as CI-green.
+Run #145's three frontend failures were stale Testing Library label queries in StandaloneQualityAssistant.test.tsx: two expected the exact label Your question, and one expected the exact label Customer context (optional). The UI intentionally adds $ and # markers to those labels. The selectors were updated in commit 677520e, and both subsequent runs #147 and #151 passed all workflow steps.
 
 ### 9.5 Acceptance not established by automated tests
 
@@ -371,7 +372,7 @@ The following are separate validation gates and must not be marked complete with
 | Live Gemini provider validation | **Pending** | Authorized smoke test using configured provider access; verify tool selection, summary generation, provider/model metadata, timeout and malformed-response handling |
 | Browser acceptance | **Pending** | Sign in as an authorized Quality Team user; run an in-scope sample; verify summary/findings/gaps and unauthorized/out-of-scope behavior |
 | MQT non-mutation acceptance | **Pending** | Compare relevant business records before and after agent use and demonstrate no inspection, measurement, disposition, approval, or hold mutation |
-| GitHub Actions | **No checks reported** | Actual workflow runs/check results attached to the PR |
+| GitHub Actions | **Passed** | Stage 10 workflow run #151 on the current PR head: backend Ruff/67 tests; frontend 57 tests, ESLint, TypeScript and production build |
 
 No live provider call, browser acceptance, database migration, database privilege change, or database security round trip is implied by the reported local unit/frontend results.
 
@@ -415,7 +416,7 @@ Do not apply migrations, install extensions, alter roles/grants, or run destruct
 | ST10-REQ-11 — Read-only behavior | Agent requests do not create or modify inspection, measurement, nonconformance, disposition, approval, or hold records. | Read-only tool definition, no-write API tests, and no-commit assertions. Live database before/after acceptance remains open. |
 | ST10-REQ-12 — Standalone frontend | Quality Team Agent is a separate workspace; Sample Investigation remains focused on deterministic evidence and its separate AI summary. | StandaloneQualityAssistant.tsx, App.tsx, and App integration test asserting no embedded agent. |
 | ST10-REQ-13 — Accessible guidance and fallback | The question is marked required; optional context is explained; customer-catalogue failure does not block general/sample/batch questions. | $ marker on Your question and required-question guidance; # marker on Customer context and its unavailable-context footnote; standalone component tests. |
-| ST10-REQ-14 — Automated validation | Backend lint/tests and frontend tests/lint/build run in a dedicated workflow. | .github/workflows/stage10-quality-agent.yml; latest results are recorded in Section 9.4 and must be rerun after the test-selector fix. |
+| ST10-REQ-14 — Automated validation | Backend lint/tests and frontend tests/lint/build run in a dedicated workflow. | .github/workflows/stage10-quality-agent.yml; latest results are recorded in Section 9.4; run #151 passed on the current documentation commit. |
 
 Requirements are implemented at the application and automated-test levels as described. Production/release acceptance is not complete until the open gates in Section 10 have independent evidence.
 

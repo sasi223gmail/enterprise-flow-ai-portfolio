@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 const session = {
   authenticated: true,
-  user: { display_name: 'Stage 9 Test User', email: 'stage9@example.invalid' },
+  user: { display_name: 'Stage 10 Test User', email: 'stage10@example.invalid' },
   organization: { code: 'NORTHSTAR', name: 'Northstar Chocolate Manufacturing Group' },
 }
 const customers = [

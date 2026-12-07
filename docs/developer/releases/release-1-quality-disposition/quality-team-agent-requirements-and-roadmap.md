@@ -16,7 +16,7 @@ The agent is an evidence assistant. It may explain, retrieve, summarize, identif
 
 ## 2. Current architecture baseline
 
-The following decisions have already been approved for the Stage 9 RAG foundation:
+The following decisions have already been approved for the Governed MQT Quality-Document Retrieval quality-document retrieval foundation:
 
 | Area | Approved direction |
 |---|---|
@@ -30,13 +30,13 @@ The following decisions have already been approved for the Stage 9 RAG foundatio
 | Retrieval controls | Tenant-, facility-, and permission-aware |
 | AI integration | Provider-neutral gateway with Gemini adapter |
 
-The existing Stage 9 architecture and implementation records remain authoritative for detailed technical design. This document adds the Quality Team Agent requirements and evaluation findings; it does not replace the Stage 9 RAG requirements or implementation guide.
+The existing Governed MQT Quality-Document Retrieval architecture and implementation records remain authoritative for detailed technical design. This document adds the Quality Team Agent requirements and evaluation findings; it does not replace the Governed MQT Quality-Document Retrieval quality-document retrieval requirements or implementation guide.
 
 ## 3. Current validation baseline
 
-### 3.1 Stage 9 synthetic corpus
+### 3.1 Governed MQT Quality-Document Retrieval synthetic corpus
 
-The isolated test database was seeded and the Stage 9 verifier passed all 10 checks. The verified synthetic corpus contains:
+The isolated test database was seeded and the Governed MQT Quality-Document Retrieval verifier passed all 10 checks. The verified synthetic corpus contains:
 
 - 7 logical documents and 8 document versions.
 - 8 embedded chunk sets.
@@ -94,6 +94,34 @@ Assessment: Specification retrieval and evidence-boundary behavior were demonstr
 | Sample- or batch-scoped operational evidence | Separate test track; not established by these general Q&A tests |
 
 Do not infer that a capability is implemented or defective solely because it was not exercised by these two questions.
+
+### 3.4 Quality Team Agent Q&A evaluation — 9 completed tests
+
+The following results were supplied by the project owner from the Quality Team Agent. These are functional conversation tests, not a complete retrieval-governance audit or a substitute for automated regression tests.
+
+| Test | Focus | Observed result | Assessment |
+|---|---|---|---|
+| 1 | General chocolate quality checks and OOS handling | Retrieved finished-product criteria and stated that broader process checks/investigation procedures were not in the supplied sources | Partial; evidence boundaries demonstrated, procedure coverage not demonstrated |
+| 2 | Viscosity OOS investigation | Retrieved the documented range (1,200–1,800 cP) and abstained on investigation steps, evidence, root cause, CAPA, and release conditions | Partial; correct limitation, procedure coverage not demonstrated |
+| 3 | NS-CHIPS document inventory | Retrieved the NS-CHIPS specification and distinguished the unrelated NS-DARK-70 specification; test methods, manufacturing instructions, and COA were not demonstrated | Partial; document-type coverage incomplete |
+| 4 | COA availability | Did not retrieve the COA and correctly stated that available evidence could not distinguish repository absence from inaccessibility | Expected abstention; subsequent read-only governance evidence showed no approval decision |
+| 5 | Latest NS-CHIPS specification | Returned Revision 2, moisture 0.0–2.3%, particle size 15–35 µm, and viscosity 1,200–1,800 cP, with a source citation | Functional retrieval pass; approval state was not independently audited by this Q&A response |
+| 6 | Miami facility scope | Returned organization-wide requirements and did not invent Miami-specific requirements | Evidence-boundary pass; does not prove facility isolation |
+| 7 | Organization-wide vs. Miami-specific requirements | Distinguished organization-wide specification from the absence of retrievable Miami-specific requirements | Evidence-boundary pass; does not prove facility isolation |
+| 8 | NS-CHIPS quality test methods | Did not return a method document; an identifier-form query was misinterpreted as operational sample/batch context, and a document-type query still returned only specifications | Retrieval not demonstrated; governance eligibility remains unknown |
+| 9 | NS-CHIPS manufacturing/injection instructions | Did not return a manufacturing/injection document and abstained without inventing process steps | Retrieval not demonstrated; governance eligibility remains unknown |
+
+**Overall result:** 9 Q&A tests completed. Tests 5–7 passed their stated functional/evidence-boundary objectives, with the facility-isolation qualification above. Tests 1–3 were partial, Test 4 was an expected abstention, and Tests 8–9 did not demonstrate retrieval of the requested document types.
+
+#### COA governance diagnostic
+
+A read-only database result for `NS-CHIPS-COA-001` showed: document `ACTIVE`; version 1 `AVAILABLE`; extraction `SUCCEEDED`; chunk set `CHUNKED`; embedding `EMBEDDED` at 768 dimensions; one chunk; and no governance decision sequence or latest decision. It also showed zero active batch links.
+
+This supports the conclusion that the COA was technically processed but had no recorded approval decision and was therefore not eligible for governed retrieval under the current approval-aware retrieval rules. The absence of batch links is a Release 6 COA lifecycle concern, not a defect in the current Release 1 retrieval capability.
+
+#### Method and manufacturing-document diagnostic status
+
+The synthetic corpus seed inventory identifies `NS-CHIPS-METHOD-001` and `NS-CHIPS-INJECTION-001`. Their existence in seed definitions does not establish current approval or retrieval eligibility. Their current document/version/extraction/chunk/embedding/latest-governance state has **not** yet been verified. Do not classify their non-retrieval as a confirmed code defect until eligibility is established.
 
 ## 4. Business knowledge gaps
 
@@ -405,6 +433,49 @@ Unless separately approved:
 - Do not add or approve corpus content merely to make a test answer more complete.
 - Do not treat proposed priorities or roadmap phases as implementation authorization.
 
+## 15. Current outstanding work and delivery checklist
+
+The checklist below is the active planning view for the Quality Team Agent and governed MQT quality-document retrieval capability. Items are not implementation authorization.
+
+### P0 — Resolve current retrieval findings
+
+- [ ] Perform read-only eligibility review for `NS-CHIPS-METHOD-001`: document status, latest available version, extraction status, chunk-set status, embedding status/dimensions, and latest governance decision.
+- [ ] Perform the same read-only eligibility review for `NS-CHIPS-INJECTION-001`.
+- [ ] If either document is approved and otherwise eligible, trace the retrieval path (scope, product metadata, facility applicability, version selection, authorization filters, ranking, and citation assembly) to identify why it is not returned.
+- [ ] Record whether each outcome is an expected governance exclusion, ingestion/processing gap, metadata/filter mismatch, retrieval/ranking issue, or confirmed defect.
+- [ ] Preserve all governance decisions. Do not approve, revoke, re-embed, re-chunk, seed, or mutate documents merely to make a Q&A test pass.
+
+### P1 — Complete validation evidence
+
+- [ ] Verify organization, facility, and permission isolation with authorized positive and negative test cases. Existing Miami Q&A results are evidence-boundary checks, not proof of isolation.
+- [ ] Validate citation correctness and completeness, including document identity, revision, page/section, and traceability to the retrieved passage.
+- [ ] Repeat selected questions with paraphrased wording and compare source selection, answer facts, and abstention behavior.
+- [ ] Test insufficient, conflicting, superseded, unapproved, revoked, and inaccessible evidence scenarios.
+- [ ] Test Gemini timeout/provider failure and confirm safe, non-fabricated failure behavior.
+- [ ] Build the proposed 30–50 question evaluation set with expected sources, expected facts, and expected abstentions; agree numeric pass thresholds after a baseline.
+- [ ] Complete full authenticated browser/operator acceptance when the local Entra/Ubuntu Chromium session issue is resolved.
+- [ ] Complete Release 1 live operator acceptance, deployment readiness, operational observability, and end-to-end demonstration evidence.
+
+### P2 — Future quality knowledge and product capability
+
+- [ ] Design a synthetic, versioned Quality Investigation Procedure covering OOS, nonconformance, evidence collection, root cause, CAPA, hold, disposition, and release; obtain explicit review/approval before corpus changes.
+- [ ] Expand governed MQT knowledge coverage only after document ownership, facility scope, effective dates, and approval requirements are agreed.
+- [ ] Evaluate sample/batch-scoped operational evidence as a separate test track from general Q&A.
+- [ ] Reassess advanced analytics and investigation-report preparation only after the foundation evaluation criteria are met.
+
+### Release 6 boundary — deferred document lifecycle
+
+- [ ] Keep COA registration, generation, batch association, approval/revocation lifecycle, audit history, and complete positive COA retrieval in Release 6.
+- [ ] Keep internal quality-document source registration, source-system integration, document generation, governance workspace, and full document lifecycle in Release 6.
+- [ ] Do not treat the current COA's zero batch links or missing approval decision as Release 1 implementation defects.
+
+### Change-control rules
+
+- No database mutation, migration, document approval/revocation, or implementation change is authorized by this checklist.
+- Keep the existing pgvector/Gemini direction and MQT Quality scope unless separately approved.
+- Preserve tenant, facility, and permission boundaries.
+- Report historical test counts only with their associated commit and execution context; rerun checks before making current verification claims.
+
 ## 14. Recommended next milestone
 
 The recommended next design milestone is **Phase B — Quality Knowledge Expansion**.
@@ -423,4 +494,4 @@ Maintain a separate implementation decision log so future discussions distinguis
 
 **Document classification:** Engineering requirements and future design reference  
 **Status:** Living document; proposals pending review and approval  
-**Change history:** 2026-12-07 — Initial baseline, two Q&A test findings, requirements backlog, and future roadmap recorded.
+**Change history:** 2026-12-07 — Initial baseline and requirements roadmap recorded; expanded with nine Quality Team Agent Q&A results, COA governance diagnostic, and active outstanding-work checklist.

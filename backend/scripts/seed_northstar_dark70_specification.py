@@ -56,7 +56,6 @@ from enterprise_flow_ai_api.models.platform.organization import Organization
 
 ORG_CODE = "NORTHSTAR"
 FACILITY_CODE = "MIAMI"
-EXPECTED_DATABASE = "enterpriseflow_portfolio_test_db"
 DATASET = "NORTHSTAR_DARK70_SPEC_SYNTHETIC"
 SOURCE_KEY = "NS-DARK-70-SPEC-001"
 SPEC_NUMBER = SOURCE_KEY
@@ -114,11 +113,6 @@ def database_target():
         raise RuntimeError(
             "Refusing to use the development database: DATABASE_TESTDB_NAME "
             "must differ from DATABASE_NAME."
-        )
-    if expected_database != EXPECTED_DATABASE:
-        raise RuntimeError(
-            f"Refusing unexpected test database {expected_database!r}; "
-            f"expected {EXPECTED_DATABASE!r}."
         )
     url = URL.create(
         "postgresql+psycopg",
@@ -482,7 +476,12 @@ def main() -> int:
     parser.add_argument("--apply", action="store_true", help="Commit to the configured application test database.")
     args = parser.parse_args()
 
-    print(f"Target: configured application test database ({EXPECTED_DATABASE})")
+    settings = get_settings()
+    if not settings.database_testdb_name.strip():
+        raise RuntimeError("DATABASE_TESTDB_NAME must be configured.")
+    if settings.database_testdb_name == settings.database_name:
+        raise RuntimeError("DATABASE_TESTDB_NAME must differ from DATABASE_NAME.")
+    print(f"Target: configured application test database ({settings.database_testdb_name})")
     print(f"Product: NS-DARK-70; specification: {SPEC_NUMBER} revision {REVISION}")
     print("Synthetic requirements: " + ", ".join(item[0] for item in REQUIREMENTS))
     if not args.apply:

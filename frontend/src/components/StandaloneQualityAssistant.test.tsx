@@ -85,7 +85,7 @@ describe('Standalone Quality Team Agent workspace', () => {
     render(<StandaloneQualityAssistant />)
     await screen.findByRole('option', { name: /Mars Foods/ })
 
-    fireEvent.change(screen.getByLabelText(/Customer context \(optional\)/), {
+    fireEvent.change(screen.getByLabelText('Customer context (optional) #'), {
       target: { value: 'MARS01' },
     })
     fireEvent.change(screen.getByLabelText('Your question $'), {

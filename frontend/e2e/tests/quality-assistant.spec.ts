@@ -103,7 +103,7 @@ const cases = [
   '504 response displays timeout guidance',
   '429 response displays a generic HTTP error',
   'User can retry after an API error',
-  'A new request clears the previous answer while loading',
+  'A new request retains the previous answer while loading',
   'Question text is trimmed before it is sent',
   'Assistant request uses POST',
   'Assistant request includes JSON content type and CSRF header',
@@ -286,7 +286,7 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
         await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
         // Conversation history retains the first answer while the next request is loading.
         await expect(page.getByText(grounded.answer)).toHaveCount(1)
-        await expect(page.getByRole('status')).toBeVisible()
+        await expect(page.locator('.loading-panel')).toBeVisible()
         // The second response is appended rather than replacing the first one.
         await expect(page.getByText(grounded.answer)).toHaveCount(2)
         return

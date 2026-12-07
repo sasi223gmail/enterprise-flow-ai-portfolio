@@ -149,4 +149,3 @@ def test_seed_dry_run_lists_organization_and_each_facility_scope(monkeypatch, ca
     assert "NS-QMS-ATL-001 v1 -> ATLANTA" in output
     assert "NS-QMS-CHI-001 v1 -> CHICAGO" in output
     assert "NS-CHIPS-COA-001 v1 -> MIAMI" in output
-\n

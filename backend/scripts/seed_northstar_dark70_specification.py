@@ -58,7 +58,7 @@ DATASET = "NORTHSTAR_DARK70_SPEC_SYNTHETIC"
 SOURCE_KEY = "NS-DARK-70-SPEC-001"
 SPEC_NUMBER = SOURCE_KEY
 REVISION = "1"
-EFFECTIVE_FROM = date(2026, 1, 1)
+EFFECTIVE_FROM = date(2025, 11, 1)
 DISCLAIMER = (
     "Fabricated Northstar AI portfolio demonstration data. These limits are "
     "synthetic examples only and are not approved customer, regulatory, or "

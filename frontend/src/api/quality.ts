@@ -183,7 +183,7 @@ export interface QualityTeamAgentInvestigation {
   summary: string
   key_findings: string[]
   evidence_gaps: string[]
-  investigation: Record<string, unknown>
+  investigation: QualitySampleInvestigation
   provider: string
   model: string
 }

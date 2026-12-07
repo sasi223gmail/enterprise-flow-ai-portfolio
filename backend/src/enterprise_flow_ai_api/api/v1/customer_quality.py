@@ -32,12 +32,14 @@ from enterprise_flow_ai_api.services.documents.document_retrieval_governance_ser
     _require_authorized_human,
 )
 from enterprise_flow_ai_api.services.documents.quality_rag_service import (
+    SPECIFICATION_QUESTION_PATTERN,
     answer_quality_question,
 )
 from enterprise_flow_ai_api.services.mqt.customer_specification_service import (
     CustomerSpecificationAmbiguousError,
     CustomerSpecificationNotFoundError,
     resolve_customer_specification,
+    resolve_northstar_product_specification,
 )
 from enterprise_flow_ai_api.services.mqt.quality_assistant_evidence_service import (
     build_quality_assistant_evidence_context,
@@ -243,23 +245,115 @@ async def ask_standalone_quality_assistant(
         )
         customer_chunk_set_id = None
         resolution = None
-        if request.customer_code and request.product_code:
-            resolved = resolve_customer_specification(
-                db, organization_id=principal.organization.id,
-                customer_code=request.customer_code, product_code=request.product_code,
-                effective_on=request.effective_on,
-            )
-            resolution = resolved.resolution_level
-            if resolved.specification is None:
+        resolved_product_code = request.product_code
+        specification_date = request.effective_on
+
+        # For sample/batch questions, the product and effective date come from
+        # the authorized operational records, never from the question or model.
+        if context is not None:
+            product_evidence = context.evidence.get("product") or context.evidence.get("batch") or {}
+            actual_product_code = product_evidence.get("product_code")
+            if not actual_product_code:
                 db.rollback()
                 return QualityAssistantQuestionResponse(
-                    answer=(f"No approved customer specification is registered for {request.customer_code} / {request.product_code} on {request.effective_on.isoformat()}. The assistant will not invent or substitute a customer requirement."),
+                    answer="The authorized sample/batch evidence does not identify a product code. I cannot select a product specification.",
                     status="INSUFFICIENT_EVIDENCE", citations=[],
-                    customer_code=request.customer_code, product_code=request.product_code,
-                    specification_resolution=resolution, sample_number=sample_number,
+                    sample_number=sample_number,
+                    batch_number=batch_number or context.batch_number,
+                )
+            if request.product_code and request.product_code.strip().upper() != actual_product_code.upper():
+                raise HTTPException(
+                    status_code=409,
+                    detail="The selected product does not match the product recorded for this sample/batch.",
+                )
+            resolved_product_code = actual_product_code
+
+            sample_evidence = context.evidence.get("sample") or {}
+            batch_evidence = context.evidence.get("batch") or {}
+            raw_effective_date = (
+                sample_evidence.get("sampled_at")
+                or batch_evidence.get("production_started_at")
+                or batch_evidence.get("production_completed_at")
+            )
+            if raw_effective_date:
+                if isinstance(raw_effective_date, date):
+                    specification_date = raw_effective_date
+                else:
+                    specification_date = date.fromisoformat(str(raw_effective_date)[:10])
+            else:
+                db.rollback()
+                return QualityAssistantQuestionResponse(
+                    answer="The sample/batch has no recorded sampling or production date. I cannot determine which specification revision was effective.",
+                    status="INSUFFICIENT_EVIDENCE", citations=[],
+                    customer_code=request.customer_code,
+                    product_code=resolved_product_code,
+                    sample_number=sample_number,
+                    batch_number=batch_number or context.batch_number,
+                )
+
+        if request.customer_code and resolved_product_code:
+            resolved = resolve_customer_specification(
+                db, organization_id=principal.organization.id,
+                customer_code=request.customer_code, product_code=resolved_product_code,
+                effective_on=specification_date,
+            )
+        elif context is not None and SPECIFICATION_QUESTION_PATTERN.search(request.question):
+            resolved = resolve_northstar_product_specification(
+                db, organization_id=principal.organization.id,
+                product_code=resolved_product_code,
+                effective_on=specification_date,
+            )
+        else:
+            resolved = None
+
+        if resolved is not None:
+            resolution = resolved.resolution_level
+            if resolved.specification is None or not resolved.requirements:
+                db.rollback()
+                reason = (
+                    "No applicable approved product specification is registered"
+                    if resolved.specification is None
+                    else "The applicable approved specification has no structured requirement records"
+                )
+                return QualityAssistantQuestionResponse(
+                    answer=(
+                        f"{reason} for {resolved_product_code} on "
+                        f"{specification_date.isoformat()}. I will not substitute "
+                        "another product's specification, use inspection-plan "
+                        "snapshots as approved limits, or infer acceptance criteria."
+                    ),
+                    status="INSUFFICIENT_EVIDENCE", citations=[],
+                    customer_code=request.customer_code or resolved.customer_code,
+                    product_code=resolved_product_code,
+                    specification_resolution=resolution,
+                    sample_number=sample_number,
                     batch_number=batch_number or (context.batch_number if context else None),
                 )
             customer_chunk_set_id = resolved.specification.source_chunk_set_id
+            if context is not None:
+                context.evidence["applicable_product_specification"] = {
+                    "specification_number": resolved.specification.specification_number,
+                    "title": resolved.specification.title,
+                    "revision": resolved.specification.revision,
+                    "resolution_level": resolution,
+                    "effective_from": resolved.specification.effective_from,
+                    "effective_to": resolved.specification.effective_to,
+                    "source_document_version": resolved.specification.source_document_version,
+                    "structured_requirements": [
+                        {
+                            "requirement_code": item.requirement_code,
+                            "requirement_name": item.requirement_name,
+                            "minimum_value": str(item.minimum_value) if item.minimum_value is not None else None,
+                            "maximum_value": str(item.maximum_value) if item.maximum_value is not None else None,
+                            "unit_of_measure_code": item.unit_of_measure_code,
+                            "test_method_code": item.test_method_code,
+                            "source_page": item.source_page,
+                            "source_section": item.source_section,
+                            "source_snapshot": item.source_snapshot,
+                        }
+                        for item in resolved.requirements
+                    ],
+                }
 
         db.rollback()
         result = await answer_quality_question(

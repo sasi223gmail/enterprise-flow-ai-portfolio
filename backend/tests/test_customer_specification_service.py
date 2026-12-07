@@ -146,11 +146,15 @@ def test_northstar_product_resolver_requires_exact_product_and_returns_requireme
             return self.rows
 
     class FakeDB:
+        def __init__(self):
+            self.scalars_calls = 0
+
         def scalar(self, statement):
             return product
 
         def scalars(self, statement):
-            return FakeScalars([spec] if not hasattr(self, "requirements_read") else [requirement]) if not setattr(self, "requirements_read", True) else FakeScalars([requirement])
+            self.scalars_calls += 1
+            return FakeScalars([spec] if self.scalars_calls == 1 else [requirement])
 
     resolved = resolve_northstar_product_specification(
         FakeDB(),

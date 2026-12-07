@@ -33,6 +33,7 @@ sys.path.insert(0, str(BACKEND_ROOT / "src"))
 from enterprise_flow_ai_api.ai.embedding_factory import create_embedding_gateway
 from enterprise_flow_ai_api.ai.models import EmbeddingRequest, EmbeddingTaskType
 from enterprise_flow_ai_api.core.config import get_settings
+from enterprise_flow_ai_api.db.tenant_context import set_organization_context
 from enterprise_flow_ai_api.models.documents.document import Document
 from enterprise_flow_ai_api.models.documents.document_extraction import (
     DocumentExtraction,
@@ -496,6 +497,7 @@ def main() -> int:
     try:
         with Session(engine, autoflush=False, expire_on_commit=False) as db:
             organization, product, facility, membership = get_context(db)
+            set_organization_context(db, organization.id)
             if args.seed_source:
                 seed_source(db, organization, facility, membership)
             else:

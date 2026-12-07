@@ -289,9 +289,7 @@ export async function askQualityTeamAgent(
     ...(context.product_code?.trim()
       ? { product_code: context.product_code.trim() }
       : {}),
-    ...(context.customer_code && context.effective_on
-      ? { effective_on: context.effective_on }
-      : {}),
+    ...(context.effective_on ? { effective_on: context.effective_on } : {}),
   }
 
   const response = await fetch('/api/v1/quality/assistant', {

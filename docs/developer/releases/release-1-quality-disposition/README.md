@@ -183,20 +183,28 @@ Verification after commit `4234e30`:
 - Backend: **504 passed, 9 skipped**.
 - Backend Ruff: passed.
 
-## Stage 9 completion and Release 6 handoff
+## Governed MQT Quality-Document Retrieval — delivery status and Release 6 handoff
 
-**Stage 9 implementation status: Complete for the agreed scope.** The delivered scope includes the standalone Quality Team Agent, customer-specification governance framework and resolver, governed MQT RAG controls, and read-only sample/batch operational evidence. The typed batch-to-document association schema is a foundation only; Stage 9 does not claim a complete COA document lifecycle or positive COA retrieval.
+**Implementation status: Complete for the agreed engineering scope; functional retrieval validation remains open.** The delivered scope includes the standalone Quality Team Agent, customer-specification governance framework and resolver, governed MQT RAG controls, and read-only sample/batch operational evidence. The typed batch-to-document association schema is a foundation only; Governed MQT Quality-Document Retrieval does not claim a complete COA document lifecycle or positive COA retrieval.
 
 All deferred document-lifecycle requirements—including internal document source registration, source-system/document generation integration, complete version and revision lifecycle, extraction and processing, versioned chunk/embedding lifecycle integration, human approval and revocation, approved-content retrieval lifecycle, audit history/governance workspace, customer source-document onboarding/content validation, and COA registration/ingestion/approval/retrieval—are consolidated under [Release 6](../release-6-internal-quality-document-generation-governance/README.md). Release 6 remains proposed and requires further discussion and explicit implementation approval.
 
-The recorded backend, PostgreSQL integration, frontend, and customer-workspace smoke validations passed. Full authenticated browser acceptance is explicitly deferred by project-owner decision until the local Entra/Ubuntu Chromium session issue resolves. This is a non-blocking validation deferral and does not represent pending Stage 9 implementation work.
+The recorded backend, PostgreSQL integration, frontend, and customer-workspace smoke validations passed. Full authenticated browser acceptance is explicitly deferred by project-owner decision until the local Entra/Ubuntu Chromium session issue resolves. This is a non-blocking validation deferral. Separately, Quality Team Agent Q&A testing has identified open retrieval-validation work for quality test-method and manufacturing/injection documents; see the [Quality Team Agent requirements and outstanding-work checklist](quality-team-agent-requirements-and-roadmap.md).
+
+## Quality Team Agent Q&A validation status
+
+Nine conversational tests have been completed. Tests 5–7 demonstrated product-specification retrieval and evidence-boundary handling, with the qualification that the Miami tests do not independently prove facility isolation. Tests 1–3 were partial, Test 4 was an expected abstention because the COA had no recorded governance approval decision, and Tests 8–9 did not demonstrate retrieval of the quality test-method or manufacturing/injection documents.
+
+A read-only governance check confirmed the COA was active, available, extracted, chunked, and embedded, but had no governance decision and no active batch links. COA lifecycle and batch association remain Release 6 scope. The current eligibility of `NS-CHIPS-METHOD-001` and `NS-CHIPS-INJECTION-001` has not yet been verified; their non-retrieval is not yet a confirmed defect.
+
+The active P0/P1/P2 actions, test-by-test evidence, and change-control boundaries are maintained in the [Quality Team Agent requirements and outstanding-work checklist](quality-team-agent-requirements-and-roadmap.md). Do not change governance state or database content to make a test pass.
 
 ## Remaining Release 1 delivery work
 
 - Complete broader live operator acceptance and evidence review.
 - Complete deployment, operational observability, and end-to-end demonstration.
 
-These are Release 1 product validation and delivery activities. They do not reopen the completed Stage 9 implementation scope and are separate from the proposed Release 6 document-lifecycle workstream.
+These are Release 1 product validation and delivery activities. They do not reopen the completed Governed MQT Quality-Document Retrieval implementation scope and are separate from the proposed Release 6 document-lifecycle workstream.
 
 ## Demonstration
 
@@ -205,7 +213,7 @@ The end-to-end scenario, screenshots, architecture details, evaluation results, 
 
 ## Quality Team Agent implementation stages
 
-- [Stage 9 — MQT quality-document RAG foundation](stage-9-rag-quality-requirements.md)
+- [Governed MQT Quality-Document Retrieval — MQT quality-document RAG foundation](governed-mqt-quality-document-retrieval-rag-quality-requirements.md)
 - [Stage 10 — Authorized Quality Team Agent Tools](stage-10-quality-assistant-tools.md)
 
 - [Quality Team Agent — Requirements, Gaps, and Future Development](quality-team-agent-requirements-and-roadmap.md) — current Q&A test findings, proposed business/technical requirements, evaluation framework, and future roadmap.

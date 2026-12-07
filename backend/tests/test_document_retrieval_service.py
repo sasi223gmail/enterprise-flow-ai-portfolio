@@ -269,7 +269,10 @@ def test_operational_retrieval_rejects_facility_outside_intersected_permission_s
         )
 
     authorize.assert_not_called()
-    db.execute.assert_not_called()
+    # The tenant context is set before scoped permission queries; no retrieval
+    # query is issued after the facility authorization check fails.
+    assert db.execute.call_count == 1
+    assert "set_config" in str(db.execute.call_args.args[0])
 
 
 def test_empty_intersected_scope_allows_only_organization_level_documents(monkeypatch):

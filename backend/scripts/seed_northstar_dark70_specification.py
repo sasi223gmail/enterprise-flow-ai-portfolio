@@ -42,7 +42,9 @@ from enterprise_flow_ai_api.models.documents.document_rag import (
     DocumentRetrievalDecision,
 )
 from enterprise_flow_ai_api.models.documents.document_version import DocumentVersion
-from enterprise_flow_ai_api.models.identity.organization_membership import OrganizationMembership
+from enterprise_flow_ai_api.models.identity.organization_membership import (
+    OrganizationMembership,
+)
 from enterprise_flow_ai_api.models.mqt.customer_quality_specification import (
     CustomerQualitySpecification,
     CustomerQualitySpecificationRequirement,

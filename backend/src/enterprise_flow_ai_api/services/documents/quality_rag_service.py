@@ -260,9 +260,22 @@ async def answer_quality_question(
         for source_id in cited_ids
         if source_id in citation_index
     )
+    # Operational sample/batch answers can be grounded entirely in the
+    # separately authorized MQT records. They do not need an unrelated document
+    # citation merely because semantic retrieval also found approved documents.
+    # Specification/requirement questions and document-only questions still
+    # require a verifiable approved-source citation.
+    citation_required = (
+        not quality_evidence
+        or customer_chunk_set_id is not None
+        or SPECIFICATION_QUESTION_PATTERN.search(normalized_question) is not None
+    )
+    has_unknown_citation = any(
+        source_id not in citation_index for source_id in cited_ids
+    )
     if retrieved and (
-        not valid_citations
-        or any(source_id not in citation_index for source_id in cited_ids)
+        has_unknown_citation
+        or (citation_required and not valid_citations)
     ):
         return QualityRAGAnswer(
             answer=(

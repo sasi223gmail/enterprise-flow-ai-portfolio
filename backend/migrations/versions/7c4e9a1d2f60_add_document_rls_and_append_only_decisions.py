@@ -150,7 +150,7 @@ def downgrade() -> None:
     )
     op.execute(
         """
-        GRANT UPDATE, DELETE
+        GRANT UPDATE, DELETE, TRUNCATE
         ON documents.document_retrieval_decisions
         TO ef_portfolio_app_user
         """

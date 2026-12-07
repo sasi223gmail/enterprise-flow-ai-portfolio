@@ -507,8 +507,8 @@ describe('Sample Investigation screen', () => {
       screen.getByText('The color measurement is recorded as FAIL.'),
     ).toBeInTheDocument()
     expect(
-      screen.getByText('Certificate of Analysis (COA) is not currently available.'),
-    ).toBeInTheDocument()
+      screen.getAllByText('Certificate of Analysis (COA) is not currently available.'),
+    ).toHaveLength(2)
     expect(
       screen.getByText('Provider: gemini · Model: gemini-3.5-flash-lite'),
     ).toBeInTheDocument()

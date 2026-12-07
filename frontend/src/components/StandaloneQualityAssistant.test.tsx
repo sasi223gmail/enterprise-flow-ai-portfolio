@@ -43,7 +43,7 @@ describe('Standalone Quality Team Agent workspace', () => {
     mockedAskAgent.mockResolvedValue(answer)
     render(<StandaloneQualityAssistant />)
 
-    fireEvent.change(screen.getByLabelText(/Your question/), {
+    fireEvent.change(screen.getByLabelText('Your question $'), {
       target: { value: 'Explain the MQT quality hold review process.' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
@@ -65,7 +65,7 @@ describe('Standalone Quality Team Agent workspace', () => {
     fireEvent.change(screen.getByLabelText('Batch Number (optional)'), {
       target: { value: 'BAT-2026-000125' },
     })
-    fireEvent.change(screen.getByLabelText(/Your question/), {
+    fireEvent.change(screen.getByLabelText('Your question $'), {
       target: { value: 'Summarize batch status and associated quality results.' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
@@ -88,7 +88,7 @@ describe('Standalone Quality Team Agent workspace', () => {
     fireEvent.change(screen.getByLabelText(/Customer context \(optional\)/), {
       target: { value: 'MARS01' },
     })
-    fireEvent.change(screen.getByLabelText(/Your question/), {
+    fireEvent.change(screen.getByLabelText('Your question $'), {
       target: { value: 'What customer requirements apply?' },
     })
 
@@ -101,4 +101,22 @@ describe('Standalone Quality Team Agent workspace', () => {
       { customer_code: 'MARS01' },
     )
   })
+
+  it('exposes the question and customer reference markers in their accessible labels and guidance', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+    }))
+    render(<StandaloneQualityAssistant />)
+
+    expect(screen.getByLabelText('Your question $')).toBeInTheDocument()
+    expect(screen.getByLabelText('Customer context (optional) #')).toBeInTheDocument()
+    expect(screen.getByText(
+      '$ Only the question is required. All context fields are optional. Leave them blank for general MQT questions. Answers are evidence-grounded, advisory, and read-only.',
+    )).toBeInTheDocument()
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '# Customer-specific context is unavailable for this account. You can still ask general MQT questions or investigate an authorized sample or batch.',
+    )
+  })
+
 })

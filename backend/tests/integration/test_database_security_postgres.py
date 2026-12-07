@@ -7,6 +7,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.engine import Engine
 
+from enterprise_flow_ai_api.core.config import get_settings
+
 
 def test_runtime_role_rls_is_fail_closed_and_tenant_scoped(
     app_postgres_engine: Engine,
@@ -115,6 +117,7 @@ def test_runtime_role_is_not_a_database_owner_or_rls_bypass(
     app_postgres_engine: Engine,
 ) -> None:
     """The runtime login is a constrained application role, not an admin."""
+    settings = get_settings()
     with app_postgres_engine.connect() as connection:
         role = connection.execute(
             text(
@@ -125,6 +128,11 @@ def test_runtime_role_is_not_a_database_owner_or_rls_bypass(
                 """
             )
         ).one()
+
+        can_assume_migration_role = connection.execute(
+            text("SELECT pg_has_role(current_user, :migration_role, 'MEMBER')"),
+            {"migration_role": settings.migration_user},
+        ).scalar_one()
 
         owned_document_tables = connection.execute(
             text(
@@ -141,3 +149,4 @@ def test_runtime_role_is_not_a_database_owner_or_rls_bypass(
 
     assert role == (False, False, False, False)
     assert owned_document_tables == 0
+    assert can_assume_migration_role is False

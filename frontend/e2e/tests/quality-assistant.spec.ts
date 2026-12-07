@@ -196,7 +196,7 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
         if (id === 18) await expect(page.getByText(grounded.citations[0].document_title)).toBeVisible()
         if (id === 19) await expect(page.getByText('Version 2')).toBeVisible()
         if (id === 20) await expect(page.getByText('Page 4')).toBeVisible()
-        if (id === 21) await expect(page.getByText('Moisture')).toBeVisible()
+        if (id === 21) await expect(page.locator('.quality-assistant-citations li')).toContainText('Moisture')
         if (id === 22) await expect(page.locator('.quality-assistant-citations li')).toHaveCount(2)
         if (id === 23) await expect(page.getByText(/Provider: gemini/)).toBeVisible()
         if (id === 24) await expect(page.getByText(/Model: gemini-3.5-flash-lite/)).toBeVisible()
@@ -438,37 +438,57 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     await page.getByLabel('Your question').fill('What is the approved moisture limit?')
     await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
     await expect(page.getByText('The approved limit is documented in [S1].')).toBeVisible()
-    await expect(page.getByText('Northstar Quality Specification')).toBeVisible()
-  })
+    await expect(page.getByText('Northstar Quality Spec  test('customer context sends customer ID, product and effective date', async ({ page }) => {
+    await page.context().addCookies([
+      { name: 'ef_csrf', value: 'browser-test-csrf', url: baseURL },
+    ])
 
-  test('customer context sends customer ID, product and effective date', async ({ page }) => {
+    // Register the customer API mock before the standalone component mounts and fetches it.
+    await page.route('**/api/v1/quality/customers', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([
+        { customer_code: 'THEH01', display_name: 'The Hershey Company', is_synthetic: true },
+      ]),
+    }))
+
     await page.goto('/')
     await expect(page.locator('.user-session')).toBeVisible()
-    await page.route('**/api/v1/quality/customers', route => route.fulfill({
-      status: 200, contentType: 'application/json',
-      body: JSON.stringify([{ customer_code: 'THEH01', display_name: 'The Hershey Company', is_synthetic: true }]),
-    }))
-    await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
-    await page.context().addCookies([{ name: 'ef_csrf', value: 'browser-test-csrf', url: baseURL }])
-    await page.route('**/api/v1/quality/assistant', async route => {
+
+    // Open the standalone workspace; its submit button remains disabled until a question is entered.
+    await page.getByRole('button', { name: 'Quality Team Agent' }).click()
+    await expect(page.getByRole('heading', { name: 'Quality Team Agent', level: 1 })).toBeVisible()
+    await expect(page.getByLabel('Customer context (optional)')).toHaveValue('')
+
+    await page.route(assistantPath, async route => {
       const payload = JSON.parse(route.request().postData() ?? '{}')
       expect(payload.customer_code).toBe('THEH01')
       expect(payload.product_code).toBe('NS-CHIPS')
-      expect(payload.effective_on).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(payload.effective_on).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/)
       await route.fulfill({
-        status: 200, contentType: 'application/json',
+        status: 200,
+        contentType: 'application/json',
         body: JSON.stringify({
           answer: 'No approved customer-specific requirement was found.',
-          status: 'INSUFFICIENT_EVIDENCE', citations: [], provider: null, model: null,
-          customer_code: 'THEH01', product_code: 'NS-CHIPS',
+          status: 'INSUFFICIENT_EVIDENCE',
+          citations: [],
+          provider: null,
+          model: null,
+          customer_code: 'THEH01',
+          product_code: 'NS-CHIPS',
           specification_resolution: 'NORTHSTAR_SOURCE_REQUIRED',
+          sample_number: null,
+          batch_number: null,
         }),
       })
     })
+
     await page.getByLabel('Customer context (optional)').selectOption('THEH01')
-    await page.getByLabel('Product code').fill('NS-CHIPS')
+    await page.getByLabel('Product code (optional)').fill('NS-CHIPS')
+    await page.getByLabel('Effective date (optional)').fill('2026-12-07')
     await page.getByLabel('Your question').fill('What does this customer require?')
     await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()
     await expect(page.getByText('INSUFFICIENT EVIDENCE')).toBeVisible()
+  })NT EVIDENCE')).toBeVisible()
   })
 })

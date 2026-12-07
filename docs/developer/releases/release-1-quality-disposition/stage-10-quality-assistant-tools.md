@@ -2,7 +2,7 @@
 
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
 **Branch:** `feature/stage-10-quality-assistant-tools`  
-**Status:** Stage 10 implementation committed on this branch; local validation pending  
+**Status:** Stage 10 implementation committed; reported local backend and frontend validation passed. Live Gemini validation, browser acceptance, and dedicated PostgreSQL security round-trip verification remain separate release gates.  
 **Depends on:** MQT sample investigation service and authenticated Quality Team authorization from the merged Stage 9 foundation
 
 ## 1. Outcome
@@ -73,7 +73,7 @@ Do not start implementation against an unverified Stage 9 branch. The Stage 9 br
 - Added runtime, API, registry-contract, and PostgreSQL cross-organization retrieval test coverage.
 - Removed the Stage 10-only COA batch-validation additions. COA-specific batch retrieval and authorization remain deferred to Release 6.
 
-**Validation status:** GitHub source changes are committed. Local Ruff, focused unit/API tests, PostgreSQL integration tests, full backend tests, and frontend checks have not been run as part of this GitHub editing session. The repository owner should run them locally against the exact branch head before acceptance.
+**Validation status (reported by repository owner):** The local branch was synchronized with GitHub at commit `7563bbc8078184b0371e143f905de40289958fe8` when validation was performed. Reported results: focused backend Stage 10/RLS command — 16 passed; full backend suite — 773 passed; `uv run ruff check .` — all checks passed; frontend Vitest — 49 passed across 3 test files; frontend ESLint — passed; frontend TypeScript/production build — passed. These are owner-reported local results, not GitHub Actions results. The focused command included `tests/integration/test_document_rls_migration_postgres.py`, but the output did not establish whether its PostgreSQL-specific test executed or was skipped. A dedicated PostgreSQL RLS/privilege round-trip under the runtime role, live Gemini provider validation, browser acceptance, and MQT non-mutation acceptance remain unverified.
 
 
 ## 9. Database security dependency
@@ -87,4 +87,4 @@ on this branch through migration
 tenant-context helper, and PostgreSQL integration tests. The migration has
 not been applied by this GitHub change. Run it only against the dedicated
 test database after reviewing the migration heads and role configuration.
-Local Ruff, unit, PostgreSQL, and full backend validation remain pending.
+Reported local validation is recorded in Section 8 above. The migration has not been applied by this GitHub documentation update; any database migration or security round-trip must be performed only against the explicitly approved dedicated test database.

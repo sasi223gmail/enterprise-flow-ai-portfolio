@@ -74,3 +74,17 @@ Do not start implementation against an unverified Stage 9 branch. The Stage 9 br
 - Removed the Stage 10-only COA batch-validation additions. COA-specific batch retrieval and authorization remain deferred to Release 6.
 
 **Validation status:** GitHub source changes are committed. Local Ruff, focused unit/API tests, PostgreSQL integration tests, full backend tests, and frontend checks have not been run as part of this GitHub editing session. The repository owner should run them locally against the exact branch head before acceptance.
+
+
+## 9. Database security dependency
+
+The database security implementation for organization RLS, append-only retrieval
+decisions, runtime/migration role review, and transaction-local tenant context
+is documented in
+`stage-9-implementation-and-validation.md`, section 14. It is implemented
+on this branch through migration
+`7c4e9a1d2f60_add_document_rls_and_append_only_decisions.py`, the shared
+tenant-context helper, and PostgreSQL integration tests. The migration has
+not been applied by this GitHub change. Run it only against the dedicated
+test database after reviewing the migration heads and role configuration.
+Local Ruff, unit, PostgreSQL, and full backend validation remain pending.

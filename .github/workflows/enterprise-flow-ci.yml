@@ -39,7 +39,6 @@ jobs:
       DATABASE_PORT: 5433
       DATABASE_NAME: enterpriseflow_portfolio_db
       DATABASE_USER: ef_portfolio_app_user
-      EF_APP_PASSWORD: ci-test-only-password
     defaults:
       run:
         working-directory: backend

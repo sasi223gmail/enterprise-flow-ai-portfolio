@@ -215,7 +215,7 @@ def build_quality_business_impact_report(
             )
             staff_costs.append(staff_cost_value)
         if ai_cost is not None or staff_cost is not None:
-            if cost_class not in {"MEASURED", "ESTIMATED"}:
+            if not isinstance(cost_class, str) or cost_class not in {"MEASURED", "ESTIMATED"}:
                 raise QualityBusinessImpactInputError(
                     f"{prefix}.cost_measurement_class must be MEASURED or ESTIMATED when cost is supplied."
                 )

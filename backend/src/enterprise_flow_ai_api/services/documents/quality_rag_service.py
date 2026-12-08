@@ -122,6 +122,9 @@ class QualityRAGAnswer:
     citations: tuple[QualityRAGCitation, ...]
     provider: str | None
     model: str | None
+    # Stable identifiers of the exact chunk sets returned by governed retrieval.
+    # These are intentionally distinct from generated citation markers (S1, S2...).
+    retrieved_source_ids: tuple[str, ...] = ()
 
 
 def _log_provider_failure(*, phase: str, gateway: Any, error: Exception) -> None:
@@ -253,6 +256,7 @@ async def answer_quality_question(
         return QualityRAGAnswer(
             answer="The selected customer specification is not currently available as an approved, embedded source. I cannot substitute another customer specification or infer the customer requirement.",
             status="INSUFFICIENT_EVIDENCE", citations=(), provider=None, model=None,
+            retrieved_source_ids=tuple(dict.fromkeys(str(item.chunk_set_id) for item in retrieved)),
         )
 
     if not retrieved and (
@@ -344,4 +348,7 @@ async def answer_quality_question(
         citations=valid_citations,
         provider=response.provider,
         model=response.model,
+        retrieved_source_ids=tuple(
+            dict.fromkeys(str(item.chunk_set_id) for item in retrieved)
+        ),
     )

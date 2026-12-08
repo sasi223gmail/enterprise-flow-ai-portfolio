@@ -446,6 +446,7 @@ The checklist below is the active planning view for the Quality Team Agent and g
 - [ ] Preserve all governance decisions. Do not approve, revoke, re-embed, re-chunk, seed, or mutate documents merely to make a Q&A test pass.
 
 ### P1 — Complete validation evidence
+- [ ] Resolve the verified UI/API customer-context mismatch: the standalone workspace permits a customer selection without a product code, but `POST /api/v1/quality/assistant` requires `customer_code` and `product_code` together. Decide whether the UI should require a product before submission or whether the API contract should change; implement and add regression coverage before describing this path as fully supported.
 
 - [ ] Verify organization, facility, and permission isolation with authorized positive and negative test cases. Existing Miami Q&A results are evidence-boundary checks, not proof of isolation.
 - [ ] Validate citation correctness and completeness, including document identity, revision, page/section, and traceability to the retrieved passage.

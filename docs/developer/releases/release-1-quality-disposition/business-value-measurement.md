@@ -2,7 +2,7 @@
 
 **Release:** Release 1 — AI-Assisted Manufacturing Quality Disposition  
 **Capability:** Business Value & Outcomes Measurement  
-**Status:** Offline metrics aggregation and a deterministic 50-case frontend evaluation suite implemented; live AI evaluation and runtime instrumentation remain separate validation work  
+**Status:** Offline technical and operational metrics aggregation, report CLIs, unit tests, and a deterministic 50-case frontend evaluation suite implemented; live AI evaluation and runtime instrumentation remain separate validation work  
 **Data classification:** Synthetic portfolio demonstration data only
 
 ## Purpose
@@ -97,7 +97,7 @@ uv run python scripts/report_quality_business_metrics.py ../frontend/e2e/test-re
 
 This is a mocked frontend regression run, not a live AI-quality benchmark. It intentionally reports no retrieval success, evidence coverage, citation validity, or provider reliability values. The existing authenticated E2E suite and its live Gemini scenarios remain separate and must be run against the guarded test environment.
 
-## B. Simulated workflow efficiency
+## B. Operational business impact (offline aggregation implemented)
 
 Use a documented scenario to illustrate how a future customer pilot could compare manual and AI-assisted preparation.
 
@@ -125,6 +125,97 @@ The following require a real customer pilot or an explicitly identified simulate
 - Changes in quality outcomes or nonconformance recurrence.
 
 Do not publish customer adoption, customer satisfaction, defect reduction, or financial-savings claims based on synthetic data or developer-only testing.
+
+## Implemented operational business-impact layer
+
+The operational layer is implemented independently from the technical evaluation aggregator:
+
+- Service: `backend/src/enterprise_flow_ai_api/services/mqt/quality_business_impact.py`
+- Unit tests: `backend/tests/test_quality_business_impact.py`
+- CLI: `backend/scripts/report_quality_business_impact.py`
+
+It consumes sanitized per-investigation records and performs pure aggregation. It does not call the backend API, Gemini, or PostgreSQL and does not persist results.
+
+### Operational input contract
+
+The JSON document contains run metadata (`run_id`, `workflow_version`, `commit_sha`, `run_at`) and a non-empty `investigations` array. Each investigation may provide:
+
+| Field | Meaning / validation |
+|---|---|
+| `investigation_id` | Required non-empty identifier; do not put names or personal data here |
+| `manual_baseline_minutes` | Manual preparation duration; must be greater than zero when supplied |
+| `assisted_preparation_minutes` | AI-assisted preparation duration; must be supplied together with manual duration |
+| `evidence_required_count` | Non-negative integer from the agreed evidence checklist |
+| `evidence_available_count` | Non-negative integer; cannot exceed required count |
+| `human_escalated` | Boolean or null when not observed |
+| `user_accepted` | Boolean or null when not observed |
+| `ai_cost_usd` | Optional non-negative per-investigation AI cost |
+| `staff_labor_cost_usd` | Optional non-negative staff labor cost for the same workflow boundary |
+| `cost_measurement_class` | `MEASURED` or `ESTIMATED` when a cost is supplied; a run cannot mix the two classes |
+
+The report calculates total and average time difference, time-saved rate, evidence completeness, escalation rate, user acceptance rate, average AI cost, average staff labor cost, and average combined cost for cases that include both cost inputs. Missing observations are excluded from the relevant denominator; a metric with no observations is `null`, not zero. Negative time saved is preserved to show when the assisted workflow takes longer.
+
+Cost fields are optional. Combined cost is calculated only when both AI and staff cost are present for a case. A run cannot mix measured and estimated cost classes. Do not label estimated token costs or assumed labor costs as measured.
+
+Run from `backend/`:
+
+```bash
+uv run python scripts/report_quality_business_impact.py path/to/operational-run.json
+uv run python scripts/report_quality_business_impact.py path/to/operational-run.json --output path/to/impact-report.json
+uv run pytest tests/test_quality_business_impact.py
+```
+
+### Separate illustrative capacity calculator
+
+The CLI can optionally include a separate scenario. All four assumptions are required:
+
+```bash
+uv run python scripts/report_quality_business_impact.py path/to/operational-run.json \\
+  --illustrative-capacity \\
+  --manual-baseline-minutes 90 \\
+  --assisted-preparation-minutes 30 \\
+  --investigations-per-month 100 \\
+  --loaded-labor-rate-usd-per-hour 50
+```
+
+The scenario is labelled `ILLUSTRATIVE_ASSUMPTION` and reports monthly and annual illustrative capacity value. It is not mixed into the measured operational metrics and must not be described as realized savings, cost reduction, or customer ROI.
+
+### Business-impact test coverage
+
+The unit suite covers:
+
+- Aggregation of manual and assisted durations, including total, average, and percentage time difference.
+- Negative time saved when assisted preparation takes longer.
+- Evidence completeness and rejection of impossible evidence counts.
+- Escalation and acceptance rates with unobserved cases excluded.
+- AI, staff, and combined per-investigation costs.
+- Consistent measured-versus-estimated cost classification.
+- Null results when there are no observations.
+- Invalid and incomplete input rejection.
+- Assumption-only monthly and annual capacity calculations and invalid assumption rejection.
+
+## Technical measurement layer test coverage
+
+The technical aggregator tests cover:
+
+- Median and nearest-rank P95 latency.
+- Retrieval success requiring every expected source for a case.
+- Evidence coverage as a separate metric from retrieval success.
+- Citation validity and evaluation pass rate.
+- Provider attempts, failures, and failure rate.
+- Empty metric denominators represented as null.
+- Invalid latency, source IDs, citations, pass outcomes, and provider outcomes.
+
+The 50-case Playwright suite remains a separate mocked frontend regression suite. It is not a live retrieval, citation, Gemini, or workflow-efficiency evaluation.
+
+## Measurement-layer boundary
+
+- **Technical layer:** evaluates the assistant response and evidence behavior.
+- **Operational layer:** evaluates the human workflow around investigation preparation.
+- **Illustrative scenario:** applies assumptions to a hypothetical case volume and labor rate.
+- **Customer-validated outcomes:** remain unavailable until a real customer pilot establishes a baseline and approves measurement.
+
+Do not substitute backend response latency for investigation preparation time. Do not infer user acceptance from a successful HTTP response or a passing browser test. Do not infer an investigation was completed from an assistant response. The operational input records must come from an explicitly defined, repeatable timing and review process.
 
 ## Demonstration scenario
 
@@ -220,7 +311,7 @@ This is a theoretical capacity-value calculation. It assumes the volume, time di
 
 ## Current status and change control
 
-The offline aggregation utility, focused unit tests, and deterministic 50-case frontend regression suite are implemented. The Playwright reporter automatically assembles sanitized case outcomes and browser test durations for that mocked suite. Live request instrumentation, live AI evaluation records, a dashboard, persistent metrics tables, and customer analytics are not implemented. Do not describe the mocked frontend report as production telemetry or as evidence of live retrieval/model quality.
+The offline technical aggregator, operational business-impact aggregator, both report CLIs, focused unit tests, and deterministic 50-case frontend regression suite are implemented. The Playwright reporter automatically assembles sanitized case outcomes and browser test durations for that mocked suite. Live request instrumentation, live AI evaluation records, automated workflow timing/acceptance collection, a dashboard, persistent metrics tables, and customer analytics are not implemented. Do not describe the mocked frontend report as production telemetry or as evidence of live retrieval/model quality.
 
 The first implementation decision should be limited to the technical measurements that can be produced from existing request traces and evaluation runs. Any new persistence, dashboard, or workflow instrumentation should be separately scoped and reviewed before implementation.
 

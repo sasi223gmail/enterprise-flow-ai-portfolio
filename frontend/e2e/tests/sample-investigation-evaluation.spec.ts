@@ -58,7 +58,7 @@ async function searchSample(page: Page) {
 test.describe('Sample Investigation — 10 automated evaluation cases', () => {
   test('SI-01 opens the Sample Investigation workspace by default', async ({ page }) => {
     await openInvestigation(page)
-    await expect(page.getByRole('heading', { name: 'Sample Investigation' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sample Investigation', exact: true })).toBeVisible()
   })
 
   test('SI-02 displays the sample-number search field', async ({ page }) => {
@@ -87,7 +87,7 @@ test.describe('Sample Investigation — 10 automated evaluation cases', () => {
       status: 200, contentType: 'application/json', body: JSON.stringify(investigation),
     }))
     await searchSample(page)
-    await expect(page.getByText('BAT-2026-000125')).toBeVisible()
+    await expect(page.getByText('BAT-2026-000125', { exact: true })).toBeVisible()
     await expect(page.getByText(/Semi-Sweet Chocolate Chips/)).toBeVisible()
     await expect(page.getByText('Miami Manufacturing')).toBeVisible()
   })
@@ -108,9 +108,12 @@ test.describe('Sample Investigation — 10 automated evaluation cases', () => {
       status: 200, contentType: 'application/json', body: JSON.stringify(investigation),
     }))
     await searchSample(page)
-    await expect(page.getByText('Moisture')).toBeVisible()
-    await expect(page.getByText('3.1 %')).toBeVisible()
-    await expect(page.getByText('FAIL').first()).toBeVisible()
+    const moistureRow = page.getByRole('row').filter({
+      has: page.getByText('MOISTURE', { exact: true }),
+    })
+    await expect(moistureRow).toContainText('Moisture')
+    await expect(moistureRow).toContainText('3.1 %')
+    await expect(moistureRow).toContainText(/fail/i)
   })
 
   test('SI-08 displays nonconformance details', async ({ page }) => {

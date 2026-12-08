@@ -132,7 +132,7 @@ def build_quality_business_impact_report(
     commit_sha = _required_text(evaluation_run.get("commit_sha"), "commit_sha")
     run_at = _required_text(evaluation_run.get("run_at"), "run_at")
     data_class = evaluation_run.get("data_class", "UNCLASSIFIED")
-    if data_class not in {"SYNTHETIC", "OPERATIONAL", "UNCLASSIFIED"}:
+    if not isinstance(data_class, str) or data_class not in {"SYNTHETIC", "OPERATIONAL", "UNCLASSIFIED"}:
         raise QualityBusinessImpactInputError(
             "data_class must be SYNTHETIC, OPERATIONAL, or UNCLASSIFIED."
         )

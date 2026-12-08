@@ -158,7 +158,6 @@ export default function StandaloneQualityAssistant() {
                 value={productCode}
                 onChange={event => setProductCode(event.target.value)}
                 placeholder="e.g. NS-CHIPS"
-                required={Boolean(customerCode)}
                 aria-required={customerCode ? 'true' : 'false'}
               />
             </label>

@@ -199,3 +199,12 @@ def test_illustrative_capacity_value_is_separate_and_labelled_as_assumption():
 def test_rejects_invalid_illustrative_assumptions(kwargs, message):
     with pytest.raises(QualityBusinessImpactInputError, match=message):
         build_illustrative_capacity_value(**kwargs)
+
+
+
+def test_rejects_mixing_measured_and_estimated_cost_inputs():
+    payload = _run()
+    payload["investigations"][1]["cost_measurement_class"] = "MEASURED"
+
+    with pytest.raises(QualityBusinessImpactInputError, match="cannot mix"):
+        build_quality_business_impact_report(payload)

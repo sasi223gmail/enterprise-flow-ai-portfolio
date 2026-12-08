@@ -3,6 +3,7 @@
   "workflow_version": "mqt-investigation-v1",
   "commit_sha": "replace-with-evaluated-commit-sha",
   "run_at": "2026-12-08T14:00:00Z",
+  "data_class": "SYNTHETIC",
   "investigations": [
     {
       "investigation_id": "SYNTHETIC-INV-001",

@@ -211,3 +211,13 @@ def test_report_preserves_suite_class_to_distinguish_mocked_and_live_runs():
     report = build_quality_business_metrics_report(payload).as_dict()
 
     assert report["suite_class"] == "LIVE_ENTRA_GEMINI_EVALUATION"
+
+
+@pytest.mark.parametrize("field", ["latency_ms", "api_latency_ms", "browser_latency_ms"])
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_rejects_non_finite_latency_values(field, value):
+    payload = _run()
+    payload["cases"][0][field] = value
+
+    with pytest.raises(QualityBusinessMetricsInputError, match=field):
+        build_quality_business_metrics_report(payload)

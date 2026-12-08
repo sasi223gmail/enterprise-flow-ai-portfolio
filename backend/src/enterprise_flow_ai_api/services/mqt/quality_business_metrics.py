@@ -6,6 +6,7 @@ telemetry, access customer data, or persist measurements.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 from statistics import median
 from typing import Any
 
@@ -159,7 +160,7 @@ def build_quality_business_metrics_report(
 
         latency = case.get("latency_ms")
         if latency is not None:
-            if isinstance(latency, bool) or not isinstance(latency, (int, float)) or latency < 0:
+            if isinstance(latency, bool) or not isinstance(latency, (int, float)) or not isfinite(latency) or latency < 0:
                 raise QualityBusinessMetricsInputError(
                     f"{prefix}.latency_ms must be a non-negative number or null."
                 )
@@ -171,7 +172,7 @@ def build_quality_business_metrics_report(
         ):
             value = case.get(field)
             if value is not None:
-                if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value) or value < 0:
                     raise QualityBusinessMetricsInputError(
                         f"{prefix}.{field} must be a non-negative number or null."
                     )

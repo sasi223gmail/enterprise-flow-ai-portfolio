@@ -6,6 +6,7 @@ customer outcomes, access application data, or persist measurements.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 from typing import Any
 
 
@@ -20,7 +21,7 @@ def _required_text(value: Any, field: str) -> str:
 
 
 def _non_negative_number(value: Any, field: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value) or value < 0:
         raise QualityBusinessImpactInputError(f"{field} must be a non-negative number.")
     return float(value)
 
@@ -64,6 +65,7 @@ class QualityBusinessImpactReport:
     complete_cost_observations: int
     average_total_cost_per_investigation_usd: float | None
     cost_measurement_classes: tuple[str, ...]
+    measurement_class: str
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -104,7 +106,7 @@ class QualityBusinessImpactReport:
                 "average_total_cost_per_investigation_usd": self.average_total_cost_per_investigation_usd,
                 "measurement_classes": list(self.cost_measurement_classes),
             },
-            "measurement_class": "MEASURED_OPERATIONAL_RUN",
+            "measurement_class": self.measurement_class,
             "limitations": [
                 "Results describe the supplied synthetic or operational workflow sample, not customer-validated outcomes.",
                 "Manual and assisted durations are comparable only when they use the same workflow boundary.",
@@ -129,6 +131,16 @@ def build_quality_business_impact_report(
     )
     commit_sha = _required_text(evaluation_run.get("commit_sha"), "commit_sha")
     run_at = _required_text(evaluation_run.get("run_at"), "run_at")
+    data_class = evaluation_run.get("data_class", "UNCLASSIFIED")
+    if data_class not in {"SYNTHETIC", "OPERATIONAL", "UNCLASSIFIED"}:
+        raise QualityBusinessImpactInputError(
+            "data_class must be SYNTHETIC, OPERATIONAL, or UNCLASSIFIED."
+        )
+    measurement_class = {
+        "SYNTHETIC": "SYNTHETIC_OPERATIONAL_SAMPLE",
+        "OPERATIONAL": "OPERATIONAL_RUN_NOT_CUSTOMER_VALIDATED",
+        "UNCLASSIFIED": "UNCLASSIFIED_OPERATIONAL_SAMPLE",
+    }[data_class]
     cases = evaluation_run.get("investigations")
     if not isinstance(cases, list) or not cases:
         raise QualityBusinessImpactInputError(
@@ -263,6 +275,7 @@ def build_quality_business_impact_report(
             sum(total_costs) / len(total_costs) if total_costs else None
         ),
         cost_measurement_classes=tuple(sorted(cost_classes)),
+        measurement_class=measurement_class,
     )
 
 

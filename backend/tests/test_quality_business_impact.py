@@ -13,6 +13,7 @@ def _run():
         "workflow_version": "mqt-investigation-v1",
         "commit_sha": "abc123",
         "run_at": "2026-12-08T14:00:00Z",
+        "data_class": "SYNTHETIC",
         "investigations": [
             {
                 "investigation_id": "INV-001",
@@ -85,7 +86,7 @@ def test_aggregates_preparation_time_evidence_escalation_acceptance_and_cost():
 def test_report_is_explicitly_operational_and_not_customer_roi():
     payload = build_quality_business_impact_report(_run()).as_dict()
 
-    assert payload["measurement_class"] == "MEASURED_OPERATIONAL_RUN"
+    assert payload["measurement_class"] == "SYNTHETIC_OPERATIONAL_SAMPLE"
     assert any("not customer-validated outcomes" in item for item in payload["limitations"])
     assert "customer ROI" in payload["limitations"][-1]
 
@@ -208,3 +209,25 @@ def test_rejects_mixing_measured_and_estimated_cost_inputs():
 
     with pytest.raises(QualityBusinessImpactInputError, match="cannot mix"):
         build_quality_business_impact_report(payload)
+
+
+@pytest.mark.parametrize("field", ["manual_baseline_minutes", "assisted_preparation_minutes", "ai_cost_usd", "staff_labor_cost_usd"])
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_rejects_non_finite_operational_numeric_values(field, value):
+    payload = _run()
+    payload["investigations"][0][field] = value
+
+    with pytest.raises(QualityBusinessImpactInputError, match=field):
+        build_quality_business_impact_report(payload)
+
+
+def test_rejects_unknown_data_class_and_labels_unclassified_runs():
+    payload = _run()
+    payload["data_class"] = "CUSTOMER_CONFIRMED"
+    with pytest.raises(QualityBusinessImpactInputError, match="data_class"):
+        build_quality_business_impact_report(payload)
+
+    payload = _run()
+    payload.pop("data_class")
+    report = build_quality_business_impact_report(payload).as_dict()
+    assert report["measurement_class"] == "UNCLASSIFIED_OPERATIONAL_SAMPLE"

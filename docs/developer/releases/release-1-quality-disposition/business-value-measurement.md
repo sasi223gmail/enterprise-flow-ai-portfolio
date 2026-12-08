@@ -2,7 +2,7 @@
 
 **Release:** Release 1 — AI-Assisted Manufacturing Quality Disposition  
 **Capability:** Business Value & Outcomes Measurement  
-**Status:** Measurement framework and offline evaluation-run aggregation implemented; live runtime instrumentation and dashboard not yet delivered  
+**Status:** Offline metrics aggregation and a deterministic 50-case frontend evaluation suite implemented; live AI evaluation and runtime instrumentation remain separate validation work  
 **Data classification:** Synthetic portfolio demonstration data only
 
 ## Purpose
@@ -30,7 +30,7 @@ Every report, dashboard, screenshot, and presentation must label which class a v
 | Evaluation pass rate | Cases meeting all predefined acceptance assertions / evaluated cases | Versioned golden evaluation set | Publish test-set version, run date, and pass criteria |
 | Provider failure rate | Requests ending in provider timeout/error / provider attempts | Sanitized operational telemetry | Exclude secrets and raw document content from telemetry |
 
-An offline evaluation-run aggregator is implemented at `backend/src/enterprise_flow_ai_api/services/mqt/quality_business_metrics.py`, with a CLI at `backend/scripts/report_quality_business_metrics.py`. It calculates latency median/p95, retrieval success, expected-evidence coverage, citation validity, evaluation pass rate, and provider failure rate from sanitized, versioned evaluation records. It does not collect live application telemetry or call the AI provider. Historical test counts are not substitutes for these measurements.
+An offline evaluation-run aggregator is implemented at `backend/src/enterprise_flow_ai_api/services/mqt/quality_business_metrics.py`, with a CLI at `backend/scripts/report_quality_business_metrics.py`. It calculates latency median/p95, retrieval success, expected-evidence coverage, citation validity, evaluation pass rate, and provider failure rate from sanitized, versioned evaluation records. A deterministic 50-case Playwright suite now produces a compatible frontend evaluation-run JSON file. Because its API responses are mocked, that run measures frontend regression pass rate and browser test duration only; retrieval, evidence, citation, and provider metrics remain unavailable. It does not collect live application telemetry or call the AI provider. Historical test counts are not substitutes for these measurements.
 
 ### Offline evaluation-run report
 
@@ -79,6 +79,24 @@ Metric interpretation:
 - Latency median and p95 use only cases with a recorded non-negative `latency_ms`; p95 uses the nearest-rank method.
 
 The generated report labels itself `MEASURED_EVALUATION_RUN` and includes limitations. It is measured only as an evaluation-run result; it is not a customer outcome, customer ROI, or proof of production reliability. The values are only as representative as the test set and the measurements supplied to the report generator.
+### 50-case frontend evaluation suite
+
+The isolated Playwright evaluation contains 40 Unified Quality Team Agent cases and 10 Sample Investigation cases. It stubs authentication, customer lookup, and API responses; it does not require Entra sign-in, a running backend, Gemini credentials, or a database.
+
+See [frontend evaluation instructions](../../../../frontend/e2e/QUALITY_EVALUATION.md). Run from `frontend/e2e/`:
+
+```bash
+npx playwright test --config=playwright.evaluation.config.ts
+```
+
+The custom reporter writes `test-results/quality-agent-evaluation.json`. Run the existing metrics CLI against that file from `backend/`:
+
+```bash
+uv run python scripts/report_quality_business_metrics.py ../frontend/e2e/test-results/quality-agent-evaluation.json
+```
+
+This is a mocked frontend regression run, not a live AI-quality benchmark. It intentionally reports no retrieval success, evidence coverage, citation validity, or provider reliability values. The existing authenticated E2E suite and its live Gemini scenarios remain separate and must be run against the guarded test environment.
+
 ## B. Simulated workflow efficiency
 
 Use a documented scenario to illustrate how a future customer pilot could compare manual and AI-assisted preparation.
@@ -202,7 +220,7 @@ This is a theoretical capacity-value calculation. It assumes the volume, time di
 
 ## Current status and change control
 
-The offline aggregation utility and focused unit tests are implemented. Live request instrumentation, an automatically populated evaluation dataset, a dashboard, persistent metrics tables, and customer analytics are not implemented. The input records must currently be assembled by a repeatable evaluation process; do not describe the report generator as automatic production telemetry.
+The offline aggregation utility, focused unit tests, and deterministic 50-case frontend regression suite are implemented. The Playwright reporter automatically assembles sanitized case outcomes and browser test durations for that mocked suite. Live request instrumentation, live AI evaluation records, a dashboard, persistent metrics tables, and customer analytics are not implemented. Do not describe the mocked frontend report as production telemetry or as evidence of live retrieval/model quality.
 
 The first implementation decision should be limited to the technical measurements that can be produced from existing request traces and evaluation runs. Any new persistence, dashboard, or workflow instrumentation should be separately scoped and reviewed before implementation.
 

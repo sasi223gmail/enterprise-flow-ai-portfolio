@@ -4,7 +4,10 @@ from pydantic import ValidationError
 from enterprise_flow_ai_api.core.config import Settings, get_settings
 
 
-def test_default_settings() -> None:
+def test_default_settings(monkeypatch) -> None:
+    # CI may provide a database password for integration tests; isolate this
+    # test so it continues to verify application defaults independently.
+    monkeypatch.delenv("EF_APP_PASSWORD", raising=False)
     settings = Settings(_env_file=None)
 
     assert settings.app_name == "EnterpriseFlow AI API"

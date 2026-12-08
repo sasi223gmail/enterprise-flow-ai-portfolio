@@ -1,0 +1,44 @@
+{
+  "run_id": "synthetic-northstar-impact-example",
+  "workflow_version": "mqt-investigation-v1",
+  "commit_sha": "replace-with-evaluated-commit-sha",
+  "run_at": "2026-12-08T14:00:00Z",
+  "investigations": [
+    {
+      "investigation_id": "SYNTHETIC-INV-001",
+      "manual_baseline_minutes": 90,
+      "assisted_preparation_minutes": 30,
+      "evidence_required_count": 5,
+      "evidence_available_count": 4,
+      "human_escalated": false,
+      "user_accepted": true,
+      "ai_cost_usd": 0.08,
+      "staff_labor_cost_usd": 12.5,
+      "cost_measurement_class": "ESTIMATED"
+    },
+    {
+      "investigation_id": "SYNTHETIC-INV-002",
+      "manual_baseline_minutes": 60,
+      "assisted_preparation_minutes": 75,
+      "evidence_required_count": 3,
+      "evidence_available_count": 3,
+      "human_escalated": true,
+      "user_accepted": false,
+      "ai_cost_usd": 0.12,
+      "staff_labor_cost_usd": 31.25,
+      "cost_measurement_class": "ESTIMATED"
+    },
+    {
+      "investigation_id": "SYNTHETIC-INV-003",
+      "manual_baseline_minutes": null,
+      "assisted_preparation_minutes": null,
+      "evidence_required_count": 0,
+      "evidence_available_count": 0,
+      "human_escalated": null,
+      "user_accepted": null,
+      "ai_cost_usd": null,
+      "staff_labor_cost_usd": null,
+      "cost_measurement_class": null
+    }
+  ]
+}

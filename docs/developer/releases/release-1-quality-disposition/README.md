@@ -3,6 +3,8 @@
 **Business team:** Quality  
 **Status:** In development
 
+**Primary roadmap:** [Quality Team Agent — Requirements, Gaps, and Future Development](quality-team-agent-requirements-and-roadmap.md) — current validation results, requirements, known gaps, priorities, and planned follow-up.
+
 ## Business problem
 
 Manufacturing quality teams investigate failed inspections, review batch evidence, consult specifications and standard operating procedures, and make controlled disposition decisions.

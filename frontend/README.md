@@ -1,75 +1,55 @@
-# React + TypeScript + Vite
+# EnterpriseFlow AI Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The EnterpriseFlow AI frontend is the React and TypeScript user experience for the manufacturing quality application. It communicates with the FastAPI backend through versioned REST endpoints and relies on backend-managed authentication, authorization, and business rules.
 
-Currently, two official plugins are available:
+## User experience
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The frontend supports the Release 1 quality workflow, including:
 
-## React Compiler
+- Quality sample and production-batch investigation.
+- Inspection and measurement evidence review.
+- Nonconformance and quality-hold context.
+- AI-assisted investigation through the Quality Team Agent.
+- Evidence citations and explicit insufficient-evidence responses.
+- Human disposition review and controlled workflow actions.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The frontend presents business capabilities; it is not the authority for permissions, quality calculations, document governance, or disposition decisions. Those controls are enforced by backend services.
 
-## Expanding the ESLint configuration
+## Technology
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- React
+- TypeScript
+- Vite
+- Vitest for frontend tests
+- ESLint for static checks
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Run locally
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+From the repository root:
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+cd frontend
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+The Vite development server runs on the configured local port and proxies API requests to the backend. Follow the [frontend and Microsoft Entra setup guide](../docs/developer/development/frontend-setup.md) for environment and sign-in configuration.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Validation
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+From the `frontend/` directory:
 
+```bash
+npm run test
+npm run lint
+npm run build
 ```
+
+Use the repository's current package scripts as the source of truth if these commands change.
+
+## Related documentation
+
+- [Release 1 business solution](../docs/developer/releases/release-1-quality-disposition/README.md)
+- [Quality Team Agent roadmap](../docs/developer/releases/release-1-quality-disposition/quality-team-agent-requirements-and-roadmap.md)
+- [Frontend setup and authentication](../docs/developer/development/frontend-setup.md)
+- [System architecture](../docs/developer/architecture/README.md)

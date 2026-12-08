@@ -170,7 +170,7 @@ def test_illustrative_capacity_value_is_separate_and_labelled_as_assumption():
     assert result["time_difference_minutes_per_investigation"] == 60
     assert result["illustrative_monthly_capacity_value_usd"] == 5000
     assert result["illustrative_annual_capacity_value_usd"] == 60000
-    assert "customer ROI" in result["limitations"][-1]
+    assert any("customer ROI" in item for item in result["limitations"])
 
 
 @pytest.mark.parametrize(

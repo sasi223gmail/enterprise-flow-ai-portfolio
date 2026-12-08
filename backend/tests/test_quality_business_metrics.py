@@ -112,3 +112,47 @@ def test_empty_metric_denominators_are_reported_as_null():
     assert report.evidence_coverage is None
     assert report.citation_validity is None
     assert report.provider_failure_rate is None
+
+
+
+def test_retrieval_success_requires_every_expected_source():
+    payload = _run()
+    payload["cases"][0]["retrieved_source_ids"] = ["SPEC-1"]
+
+    report = build_quality_business_metrics_report(payload)
+
+    assert report.retrieval_success_cases == 1
+    assert report.retrieval_success_rate == pytest.approx(1 / 2)
+    assert report.evidence_coverage == pytest.approx(2 / 3)
+
+
+def test_rejects_boolean_latency_and_non_string_source_ids():
+    payload = _run()
+    payload["cases"][0]["latency_ms"] = True
+    with pytest.raises(QualityBusinessMetricsInputError, match="latency_ms"):
+        build_quality_business_metrics_report(payload)
+
+    payload = _run()
+    payload["cases"][0]["expected_source_ids"] = ["SPEC-1", 7]
+    with pytest.raises(QualityBusinessMetricsInputError, match="expected_source_ids"):
+        build_quality_business_metrics_report(payload)
+
+
+def test_rejects_invalid_citation_and_pass_outcomes():
+    payload = _run()
+    payload["cases"][0]["citations"] = ["not-an-object"]
+    with pytest.raises(QualityBusinessMetricsInputError, match="citations"):
+        build_quality_business_metrics_report(payload)
+
+    payload = _run()
+    payload["cases"][0]["passed"] = "true"
+    with pytest.raises(QualityBusinessMetricsInputError, match="passed"):
+        build_quality_business_metrics_report(payload)
+
+
+def test_rejects_provider_success_when_provider_was_not_attempted():
+    payload = _run()
+    payload["cases"][2]["provider_succeeded"] = True
+
+    with pytest.raises(QualityBusinessMetricsInputError, match="provider_succeeded"):
+        build_quality_business_metrics_report(payload)

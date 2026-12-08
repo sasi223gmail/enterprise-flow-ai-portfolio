@@ -2,3 +2,4 @@ node_modules/
 playwright/.auth/
 test-results/
 playwright-report/
+live-evaluation-cases.json

@@ -45,3 +45,8 @@ uv run python scripts/report_quality_business_metrics.py ../frontend/e2e/test-re
 The suite is deterministic and read-only. It does not contact production services, change quality records, run migrations, seed/reset data, approve/revoke documents, propose dispositions, or release holds.
 
 The existing authenticated E2E acceptance suite remains separate. Run its live scenarios only against the guarded test database and designated test identity described in `README.md`. A future live evaluation should be separately labelled and should capture actual source IDs, citations, provider outcome, and end-to-end request timing.
+
+
+## Separate live Entra/Gemini evaluation
+
+A separate live suite is available through playwright.live.config.ts and QUALITY_LIVE_EVALUATION.md. It reuses the real Entra auth setup, makes real browser requests to the backend assistant endpoint, and records API and browser end-to-end latency separately. It does not change this 50-case mocked regression suite or its reporter. The live suite requires a guarded test database and already-approved retrieval evidence; it never approves documents or mutates quality records.

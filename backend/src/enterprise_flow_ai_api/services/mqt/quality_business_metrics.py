@@ -37,6 +37,12 @@ class QualityBusinessMetricsReport:
     provider_attempts: int
     provider_failures: int
     provider_failure_rate: float | None
+    api_latency_sample_count: int
+    api_latency_median_ms: float | None
+    api_latency_p95_ms: float | None
+    browser_latency_sample_count: int
+    browser_latency_median_ms: float | None
+    browser_latency_p95_ms: float | None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -49,6 +55,16 @@ class QualityBusinessMetricsReport:
                 "sample_count": self.latency_sample_count,
                 "median_ms": self.latency_median_ms,
                 "p95_ms": self.latency_p95_ms,
+                "api_request": {
+                    "sample_count": self.api_latency_sample_count,
+                    "median_ms": self.api_latency_median_ms,
+                    "p95_ms": self.api_latency_p95_ms,
+                },
+                "browser_end_to_end": {
+                    "sample_count": self.browser_latency_sample_count,
+                    "median_ms": self.browser_latency_median_ms,
+                    "p95_ms": self.browser_latency_p95_ms,
+                },
             },
             "retrieval": {
                 "successful_cases": self.retrieval_success_cases,
@@ -120,6 +136,8 @@ def build_quality_business_metrics_report(
         raise QualityBusinessMetricsInputError("cases must be a non-empty array.")
 
     latencies: list[float] = []
+    api_latencies: list[float] = []
+    browser_latencies: list[float] = []
     retrieval_success_cases = 0
     expected_count = 0
     retrieved_expected_count = 0
@@ -142,6 +160,18 @@ def build_quality_business_metrics_report(
                     f"{prefix}.latency_ms must be a non-negative number or null."
                 )
             latencies.append(float(latency))
+
+        for field, target in (
+            ("api_latency_ms", api_latencies),
+            ("browser_latency_ms", browser_latencies),
+        ):
+            value = case.get(field)
+            if value is not None:
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+                    raise QualityBusinessMetricsInputError(
+                        f"{prefix}.{field} must be a non-negative number or null."
+                    )
+                target.append(float(value))
 
         expected = case.get("expected_source_ids", [])
         retrieved = case.get("retrieved_source_ids", [])
@@ -220,4 +250,10 @@ def build_quality_business_metrics_report(
         provider_attempts=provider_attempts,
         provider_failures=provider_failures,
         provider_failure_rate=_rate(provider_failures, provider_attempts),
+        api_latency_sample_count=len(api_latencies),
+        api_latency_median_ms=median(api_latencies) if api_latencies else None,
+        api_latency_p95_ms=_percentile_95(api_latencies),
+        browser_latency_sample_count=len(browser_latencies),
+        browser_latency_median_ms=median(browser_latencies) if browser_latencies else None,
+        browser_latency_p95_ms=_percentile_95(browser_latencies),
     )

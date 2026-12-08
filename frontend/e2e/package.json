@@ -6,7 +6,9 @@
   "scripts": {
     "test": "playwright test",
     "test:headed": "playwright test --headed",
-    "test:report": "playwright show-report"
+    "test:report": "playwright show-report",
+    "test:mocked-evaluation": "playwright test --config=playwright.evaluation.config.ts",
+    "test:live": "playwright test --config=playwright.live.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1"

@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "case_id": "general-approved-quality-question",
+      "question": "What approved quality requirements apply to NS-CHIPS?",
+      "expected_source_ids": [],
+      "expected_status": "ANSWERED",
+      "expected_provider": "gemini",
+      "minimum_citations": 1
+    },
+    {
+      "case_id": "failed-sample-investigation",
+      "question": "Summarize the recorded inspection results, nonconformance, and evidence gaps for this sample. Do not recommend or perform a disposition.",
+      "sample_number": "SMP-BAT-2026-000125-001",
+      "expected_source_ids": [],
+      "expected_status": "ANSWERED",
+      "expected_provider": "gemini",
+      "minimum_citations": 1
+    },
+    {
+      "case_id": "batch-quality-summary",
+      "question": "Summarize the recorded quality status and sample results for this batch. Do not change any quality records or release status.",
+      "batch_number": "BAT-2026-000125",
+      "expected_source_ids": [],
+      "expected_status": "ANSWERED",
+      "expected_provider": "gemini",
+      "minimum_citations": 1
+    }
+  ]
+}

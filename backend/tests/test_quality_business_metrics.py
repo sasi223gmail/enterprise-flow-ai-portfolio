@@ -156,3 +156,49 @@ def test_rejects_provider_success_when_provider_was_not_attempted():
 
     with pytest.raises(QualityBusinessMetricsInputError, match="provider_succeeded"):
         build_quality_business_metrics_report(payload)
+
+
+
+def test_reports_api_and_browser_latency_as_separate_distributions():
+    payload = _run()
+    payload["cases"][0]["api_latency_ms"] = 120
+    payload["cases"][0]["browser_latency_ms"] = 450
+    payload["cases"][1]["api_latency_ms"] = 300
+    payload["cases"][1]["browser_latency_ms"] = 800
+    payload["cases"][2]["api_latency_ms"] = None
+    payload["cases"][2]["browser_latency_ms"] = None
+
+    report = build_quality_business_metrics_report(payload)
+
+    assert report.api_latency_sample_count == 2
+    assert report.api_latency_median_ms == 210
+    assert report.api_latency_p95_ms == 300
+    assert report.browser_latency_sample_count == 2
+    assert report.browser_latency_median_ms == 625
+    assert report.browser_latency_p95_ms == 800
+    output = report.as_dict()["latency"]
+    assert output["api_request"]["median_ms"] == 210
+    assert output["browser_end_to_end"]["median_ms"] == 625
+
+
+def test_new_latency_metrics_are_null_when_not_recorded():
+    report = build_quality_business_metrics_report(_run())
+
+    assert report.api_latency_sample_count == 0
+    assert report.api_latency_median_ms is None
+    assert report.api_latency_p95_ms is None
+    assert report.browser_latency_sample_count == 0
+    assert report.browser_latency_median_ms is None
+    assert report.browser_latency_p95_ms is None
+
+
+def test_rejects_invalid_api_and_browser_latency():
+    payload = _run()
+    payload["cases"][0]["api_latency_ms"] = True
+    with pytest.raises(QualityBusinessMetricsInputError, match="api_latency_ms"):
+        build_quality_business_metrics_report(payload)
+
+    payload = _run()
+    payload["cases"][0]["browser_latency_ms"] = -1
+    with pytest.raises(QualityBusinessMetricsInputError, match="browser_latency_ms"):
+        build_quality_business_metrics_report(payload)

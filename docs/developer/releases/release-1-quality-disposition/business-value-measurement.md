@@ -317,3 +317,12 @@ The offline technical aggregator, operational business-impact aggregator, both r
 The first implementation decision should be limited to the technical measurements that can be produced from existing request traces and evaluation runs. Any new persistence, dashboard, or workflow instrumentation should be separately scoped and reviewed before implementation.
 
 No database migration, schema change, seed/reset operation, document approval/revocation, quality-record mutation, disposition action, or hold release is authorized by this framework.
+
+
+## Live Entra/Gemini browser evaluation
+
+A separate live Playwright evaluation is implemented at frontend/e2e/playwright.live.config.ts. It reuses the real interactive Entra authentication setup and calls the actual backend assistant endpoint without route mocks. It remains separate from the 50-case mocked regression suite.
+
+The live run captures API request latency and browser end-to-end latency independently, along with actual provider/model metadata, citation source IDs, expected evidence IDs, and per-case pass/fail. API latency includes the complete backend request path and must not be described as Gemini-only latency.
+
+See frontend/e2e/QUALITY_LIVE_EVALUATION.md for guarded-environment prerequisites, local case configuration, execution, and reporting. Live cases must use read-only synthetic records and documents already approved through the application governance workflow. No test automatically changes governance or quality state.

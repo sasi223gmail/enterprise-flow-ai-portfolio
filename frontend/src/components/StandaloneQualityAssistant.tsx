@@ -44,6 +44,10 @@ export default function StandaloneQualityAssistant() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (customerCode && !productCode.trim()) {
+      setError('Enter a product code when customer context is selected.')
+      return
+    }
     setLoading(true)
     setError('')
     try {
@@ -149,11 +153,13 @@ export default function StandaloneQualityAssistant() {
                 ))}
               </select>
             </label>
-            <label>Product code (optional)
+            <label>Product code {customerCode ? '(required with customer)' : '(optional)'}
               <input
                 value={productCode}
                 onChange={event => setProductCode(event.target.value)}
                 placeholder="e.g. NS-CHIPS"
+                required={Boolean(customerCode)}
+                aria-required={customerCode ? 'true' : 'false'}
               />
             </label>
             <label>Effective date (optional)
@@ -177,7 +183,7 @@ export default function StandaloneQualityAssistant() {
           <div className="assistant-form-actions">
             <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
               <span className="input-hint">
-                $ Only the question is required. All context fields are optional. Leave them blank for general MQT questions. Answers are evidence-grounded, advisory, and read-only.
+                $ Only the question is required for general MQT questions. When customer context is selected, provide a product code as well. Sample, batch, and effective-date context remain optional. Answers are evidence-grounded, advisory, and read-only.
               </span>
               {customerLoadError && (
                 <span className="input-hint" role="status">

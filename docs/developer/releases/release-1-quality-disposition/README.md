@@ -4,7 +4,8 @@
 **Status:** In development
 
 **Primary roadmap:** [Quality Team Agent — Requirements, Gaps, and Future Development](quality-team-agent-requirements-and-roadmap.md) — current validation results, requirements, known gaps, priorities, and planned follow-up.  
-**Orchestration architecture:** [Unified Quality Team Agent Orchestration Architecture](quality-team-agent-orchestration-architecture.md) — single-agent architecture, evidence-provider boundaries, request lifecycle, security controls, and implementation increments.
+**Orchestration architecture:** [Unified Quality Team Agent Orchestration Architecture](quality-team-agent-orchestration-architecture.md) — single-agent architecture, evidence-provider boundaries, request lifecycle, security controls, and implementation increments.  
+**Business value measurement:** [Business Value Measurement — Demonstration Framework](business-value-measurement.md) — separates measured technical results, illustrative synthetic scenarios, and future customer-validated outcomes.
 
 ## Business problem
 

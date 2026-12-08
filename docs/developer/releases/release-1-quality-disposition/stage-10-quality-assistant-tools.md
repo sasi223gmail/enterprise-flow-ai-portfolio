@@ -1,16 +1,16 @@
-# Stage 10 — Quality Team Agent: Implementation and Validation Guide
+# Quality Team Agent — Tool Workflow, Routes, and Validation
 
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
 **Capability:** Unified, read-only Quality Team Agent for general MQT questions and authorized sample, batch, and customer-quality evidence  
-**Branch:** `feature/stage-10-quality-assistant-tools`  
-**Status:** Stage 10 implementation is committed on the feature branch. GitHub Actions run #190 on commit 134ab8548582dc37c7fbc7265d8cff1f27d75f22 passed for backend and frontend jobs, including Ruff, targeted backend tests, frontend tests, ESLint, TypeScript, and production build. The user-reported local Playwright browser run passed **56 tests (1.3 minutes)**; the 50 numbered acceptance cases are catalogued in Section 9.4.1. Dedicated PostgreSQL runtime-role verification and live MQT before/after non-mutation acceptance remain separate release gates.  
-**Depends on:** The MQT sample investigation service, authenticated Quality Team authorization, and the Stage 9 document/RAG foundation.
+**Repository baseline:** `main`  
+**Status:** The Quality Team Agent implementation and its two API workflows are present on `main`. Historical CI and user-reported browser results are recorded below with their exact commits/runs; they are not represented as a fresh validation of the current `main` head. Dedicated PostgreSQL runtime-role verification and live MQT before/after non-mutation acceptance remain separate release gates.  
+**Depends on:** The MQT sample investigation service, authenticated Quality Team authorization, and Governed MQT Quality-Document Retrieval.
 
-> This guide describes the Stage 10 implementation actually present on this branch. It distinguishes implemented behavior, adjacent Stage 9 capabilities, reported local test results, and acceptance work that has not yet been demonstrated. A committed test or migration is not proof that it has been exercised against a live provider or database.
+> This guide describes the Quality Team Agent implementation present on `main`. It distinguishes implemented behavior, the separate Governed MQT Quality-Document Retrieval capability, historical test results, and acceptance work that has not yet been demonstrated. A committed test or migration is not proof that it has been exercised against a live provider or database.
 
 ## 1. Purpose and outcome
 
-Stage 10's sample-investigation endpoint remains a bounded, sample-specific capability. The user-facing Quality Team Agent experience is broader and uses the existing governed MQT question-answering workflow for general questions and optional operational context.
+The sample-investigation endpoint remains a bounded, sample-specific capability. The user-facing Quality Team Agent experience is broader and uses the existing governed MQT question-answering workflow for general questions and optional operational context.
 
 The unified experience supports:
 
@@ -20,15 +20,15 @@ The unified experience supports:
 - Customer/product questions restricted to the deterministically resolved, currently approved customer specification.
 - Combined operational and approved-document answers with citations and explicit insufficient-evidence responses.
 
-The sample-specific Stage 10 endpoint retains the allow-listed `get_quality_sample_investigation` tool. The server—not the model—selects and executes that tool from the authenticated request context. The model summarizes only the returned structured evidence. The unified agent remains read-only: it cannot write MQT records, change test results, propose or decide dispositions, approve work, or release quality holds.
+The sample-specific agent endpoint retains the allow-listed `get_quality_sample_investigation` tool. The server—not the model—selects and executes that tool from the authenticated request context. The model summarizes only the returned structured evidence. The unified agent remains read-only: it cannot write MQT records, change test results, propose or decide dispositions, approve work, or release quality holds.
 
 The Quality Team remains responsible for interpreting evidence and using the existing human-controlled MQT workflow.
 
-## 2. Scope and separation from Stage 9
+## 2. Scope and separation from Governed MQT Quality-Document Retrieval
 
-Stage 10 delivers two related but distinct Quality Team Agent workflows:
+The Quality Team Agent implementation exposes two related but distinct workflows:
 
-1. Unified Quality Team Agent workspace — the primary conversational experience for general MQT questions and optional authorized sample, batch, and customer/product context. It uses POST /api/v1/quality/assistant and the Stage 9 retrieval services.
+1. Unified Quality Team Agent workspace — the primary conversational experience for general MQT questions and optional authorized sample, batch, and customer/product context. It uses POST /api/v1/quality/assistant and the Governed MQT Quality-Document Retrieval services.
 2. Sample-specific Stage 10 investigation endpoint — a constrained investigation API that runs one server-selected read-only MQT tool, then asks the model to summarize the returned structured evidence.
 
 The standalone workspace is the user-facing entry point. The Sample Investigation screen remains focused on deterministic sample records and its separate AI quality summary; it does not embed the Quality Team Agent.
@@ -38,8 +38,8 @@ The standalone workspace is the user-facing entry point. The Sample Investigatio
 | Unified Quality Team Agent | POST /api/v1/quality/assistant | General MQT questions; optional sample or batch context; optional customer/product context; approved-document retrieval and citations |
 | Customer context catalogue | GET /api/v1/quality/customers | Lists active customer options available to the authenticated organization |
 | Resolved customer specification | GET /api/v1/quality/customers/{customer_code}/products/{product_code}/specification | Deterministically resolves the effective customer/product specification and structured requirements |
-| Stage 10 sample investigation API | POST /api/v1/quality/agent/investigations | One authorized sample, fixed server-selected read-only investigation tool, generated summary and structured MQT evidence |
-| Stage 9 sample-scoped document Q&A | POST /api/v1/quality/samples/{sample_number}/assistant | Retrieves eligible approved quality-document evidence and returns a grounded answer with citations |
+| Sample-specific agent investigation API | POST /api/v1/quality/agent/investigations | One authorized sample, fixed server-selected read-only investigation tool, generated summary and structured MQT evidence |
+| Sample-scoped governed document Q&A | POST /api/v1/quality/samples/{sample_number}/assistant | Retrieves eligible approved quality-document evidence and returns a grounded answer with citations |
 | Existing sample investigation | GET /api/v1/quality/samples/{sample_number}/investigation | Returns the deterministic investigation record |
 | Existing AI sample summary | POST /api/v1/quality/samples/{sample_number}/ai-summary | Generates a summary from the server-retrieved investigation |
 
@@ -47,7 +47,7 @@ The unified endpoint accepts only the question and optional context fields. The 
 
 The server resolves organization, membership, facility, operational records, customer specifications, and document-retrieval scope. The browser and model cannot supply tenant/facility IDs, document IDs, chunk IDs, chunk-set IDs, or arbitrary retrieval parameters. The model does not choose tools, issue queries, or steer database access.
 
-Stage 9 supplies governed document ingestion, embedding, approval, and retrieval. Stage 10 consumes those capabilities; it does not replace document governance or broaden the corpus beyond the approved MQT quality-document scope.
+Governed MQT Quality-Document Retrieval supplies governed document ingestion, embedding, approval, and retrieval. The Quality Team Agent consumes those capabilities; it does not replace document governance or broaden the corpus beyond the approved MQT quality-document scope.
 
 ## 3. User workflow
 
@@ -149,7 +149,7 @@ Errors are mapped to safe API messages. The endpoint does not retry by broadenin
 
 The primary user-facing endpoint is POST /api/v1/quality/assistant. It requires an authenticated application session and the frontend CSRF header. The request model forbids additional fields.
 
-The question is required and limited to 2,000 characters. Sample Number, Batch Number, Customer code, Product code, and Effective date are optional context. Customer and product must be supplied together. The UI prevents selecting sample and batch together. If both are supplied directly to the API, the sample must belong to that batch. Explicit blank sample/batch values are rejected. Identifiers detected in the question are checked against selected context; conflicts return HTTP 409.
+The question is required and limited to 2,000 characters. Sample Number, Batch Number, Customer code, Product code, and Effective date are optional request fields. Customer and product codes must be supplied together by the API. The UI prevents selecting sample and batch together. If both are supplied directly to the API, the sample must belong to that batch. Explicit blank sample/batch values are rejected. Identifiers detected in the question are checked against selected context; conflicts return HTTP 409.
 
 The response contains answer, status (ANSWERED or INSUFFICIENT_EVIDENCE), citations, provider/model metadata when generated, and resolved customer/product/specification and sample/batch context where applicable. Citation entries identify source document, version, chunk, page range, and section path when available.
 
@@ -174,7 +174,7 @@ Provider errors are mapped to safe messages; internal provider details are not r
 
 ### 5.1 Registered tool
 
-Stage 10 retains exactly one registered server-side read-only tool:
+The sample-specific agent workflow uses one fixed, server-selected read-only tool:
 
 ```text
 get_quality_sample_investigation
@@ -188,7 +188,7 @@ Its input contract is:
 }
 ```
 
-The Pydantic input model forbids extra fields and limits the Sample Number to 255 characters. The tool definition is marked read-only. It is selected and executed by the server; its schema is not sent to the model for tool selection.
+The Pydantic input model forbids extra fields and limits the Sample Number to 255 characters. The tool definition is marked read-only. The runtime selects and executes it on the server; it does not send tool schemas to the model for tool selection. The model receives the question and the resulting authorized JSON evidence only.
 
 The registry is created per request with the authenticated principal and database session. The model cannot construct or replace that execution context.
 
@@ -269,10 +269,11 @@ The standalone Quality Team Agent workspace is implemented in:
 
 The shared API helper is askQualityTeamAgent(question, context). It sends requests to /api/v1/quality/assistant using credentials: include, JSON content headers, and the ef_csrf cookie value in X-CSRF-Token.
 
-The workspace behavior is:
+The workspace behavior observed in `StandaloneQualityAssistant.tsx` is:
 - The question is required and limited to 2,000 characters.
-- Sample Number, Batch Number, Customer context, Product code, and Effective date are optional context fields.
-- Sample and batch fields are mutually exclusive in the UI; the backend independently validates context.
+- Sample Number, Batch Number, Customer context, Product code, and Effective date are presented as optional context fields.
+- Sample and batch fields are mutually exclusive in the UI; if both are sent directly to the API, the backend accepts them only when the sample belongs to that batch.
+- The API requires `customer_code` and `product_code` together. **Current UI/API mismatch:** the customer selector can be changed while Product code remains blank, and the submit handler still sends `customer_code` without `product_code`; the API then returns HTTP 422. The current UI does not enforce the pair before submission. This is an implementation follow-up, not a behavior that should be described as working.
 - Customer context is loaded from GET /api/v1/quality/customers. If that request fails, the customer selector is disabled and a customer-context-unavailable footnote is shown beneath the form guidance. General MQT, authorized sample, and authorized batch questions remain available.
 - The required question label and its guidance use the $ marker; the customer-context label and its unavailable-context footnote use the # marker.
 - Submission is disabled while a request is running or the question is blank.
@@ -285,7 +286,7 @@ The frontend does not send tenant, facility, or membership identifiers. The stan
 
 | Area | Repository path | Responsibility |
 |---|---|---|
-| Sample-investigation API | backend/src/enterprise_flow_ai_api/api/v1/quality.py | Stage 10 sample-specific request/response, authorization, safe error mapping |
+| Sample-investigation API | backend/src/enterprise_flow_ai_api/api/v1/quality.py | Sample-specific agent request/response, authorization, safe error mapping |
 | Unified assistant API | backend/src/enterprise_flow_ai_api/api/v1/customer_quality.py | General/sample/batch/customer-product question workflow, customer catalogue, deterministic specification resolution |
 | Agent runtime | backend/src/enterprise_flow_ai_api/services/mqt/quality_agent_runtime.py | Server-directed read-only sample tool execution and one-call evidence-grounded summary |
 | Tool registry | backend/src/enterprise_flow_ai_api/services/mqt/quality_assistant_tools.py | Fixed read-only tool allow-list, typed input, authorization recheck, JSON-safe evidence mapping |
@@ -314,7 +315,7 @@ Relevant automated tests:
 - frontend/src/components/QualityAssistant.test.tsx
 - frontend/src/App.test.tsx
 
-The Stage 10 workflow runs the six focused backend test modules listed above and the four frontend test files. PostgreSQL integration tests are separate security-validation coverage and are not included in the dedicated Stage 10 workflow.
+The dedicated Quality Team Agent workflow runs the six focused backend test modules listed above and the four frontend test files. PostgreSQL integration tests are separate security-validation coverage and are not included in the dedicated Quality Team Agent workflow.
 
 ## 9. Test coverage and validation
 
@@ -442,13 +443,13 @@ The following are separate validation gates and must not be marked complete with
 | Live Gemini/provider validation | **Basic browser smoke passed; extended validation pending** | TC-49/TC-50 exercised live sample-context answering and insufficient-evidence abstention; broader provider timeout/malformed-response checks remain covered by automated regression tests. |
 | Browser acceptance | **Passed (user-reported)** | Sign in as an authorized Quality Team user; run an in-scope sample; verify summary/findings/gaps and unauthorized/out-of-scope behavior |
 | MQT non-mutation acceptance | **Pending** | Compare relevant business records before and after agent use and demonstrate no inspection, measurement, disposition, approval, or hold mutation |
-| GitHub Actions | **Passed** | Stage 10 workflow run #190 on commit 134ab8548582dc37c7fbc7265d8cff1f27d75f22: backend and frontend jobs completed successfully, including Ruff, targeted backend tests, frontend tests, ESLint, TypeScript and production build |
+| GitHub Actions | **Passed** | Dedicated Quality Team Agent workflow run #190 on commit 134ab8548582dc37c7fbc7265d8cff1f27d75f22: backend and frontend jobs completed successfully, including Ruff, targeted backend tests, frontend tests, ESLint, TypeScript and production build |
 
 No live provider call, browser acceptance, database migration, database privilege change, or database security round trip is implied by the reported local unit/frontend results.
 
 ## 11. Database migration and operational safeguards
 
-The database security migration associated with the Stage 9 foundation is:
+The database security migration associated with Governed MQT Quality-Document Retrieval is:
 
 `backend/migrations/versions/7c4e9a1d2f60_add_document_rls_and_append_only_decisions.py`
 
@@ -458,7 +459,7 @@ Do not apply migrations, install extensions, alter roles/grants, or run destruct
 
 ## 12. Known limitations and follow-on work
 
-- The dedicated Stage 10 sample-investigation endpoint accepts one Sample Number and returns a structured investigation summary; it is not a general-purpose multi-sample tool.
+- The dedicated sample-investigation endpoint accepts one Sample Number and returns a structured investigation summary; it is not a general-purpose multi-sample tool.
 - The unified Quality Team Agent workspace separately supports general MQT questions, one optional sample or batch context, and optional customer/product specification context.
 - The unified endpoint does not accept a sample and batch context together. The backend validates context and authorization independently of the frontend.
 - The model has no arbitrary tool, SQL, ORM, shell, filesystem, HTTP, tenant-selection, or authorization-changing capability.
@@ -469,27 +470,27 @@ Do not apply migrations, install extensions, alter roles/grants, or run destruct
 - AI output is advisory. Deterministic inspection results and human disposition/approval decisions remain authoritative.
 - Live provider, browser, database-security, and live non-mutation acceptance remain separate release gates.
 
-## 13. Stage 10 requirements traceability
+## 13. Quality Team Agent requirements traceability
 
 | Requirement | Expected behavior | Implementation and automated evidence |
 |---|---|---|
-| ST10-REQ-01 — Unified MQT entry point | Users can ask general MQT questions without sample, batch, or customer context. | Standalone Quality Team Agent; POST /api/v1/quality/assistant; general-question API and component tests. |
-| ST10-REQ-02 — Optional context | Sample, batch, customer, product, and effective-date context are optional; the question is the only required field. | QualityAssistantQuestionRequest; standalone workspace; general, batch, and customer/product component/API tests. |
-| ST10-REQ-03 — Context consistency | Sample and batch cannot be selected together; customer and product must be paired; conflicting identifiers and product context are rejected. | Backend request validation and deterministic identifier extraction; customer-quality API regression tests. |
-| ST10-REQ-04 — Server-derived identity and scope | Organization, membership, facility, and permissions come from the authenticated principal and persisted records, not browser/model input. | Authenticated principal dependencies, sample/batch authorization, document-retrieval authorization; API authorization tests. |
-| ST10-REQ-05 — Fixed sample tool | The sample-specific agent uses only get_quality_sample_investigation; the server selects and executes it. | QualityAssistantToolRegistry and quality_agent_runtime.py; allow-list, authorization, and one-call runtime tests. |
-| ST10-REQ-06 — Bounded orchestration | Tool execution is server-directed; the read transaction is released before provider generation; final model output is schema-validated. | Runtime tests for one generation call, transaction release, strict input, and malformed summary rejection. |
-| ST10-REQ-07 — Operational evidence | Sample/batch answers use authorized MQT records and preserve recorded statuses, measurements, events, and evidence gaps. | quality_assistant_evidence_service.py; customer-quality API tests for sample/batch evidence and batch-linked COA chunk-set scope. |
-| ST10-REQ-08 — Governed specification resolution | Customer/product specifications resolve deterministically for the effective date; sample/batch product/date come from operational evidence; structured requirements are mandatory for comparisons. | customer_specification_service.py and customer_quality.py; exact product/date, mismatch, and insufficient-evidence regression tests. |
-| ST10-REQ-09 — Governed document evidence | Retrieval is authorized and limited to eligible approved MQT documents; document-derived claims require citations; unknown citations are rejected. | Stage 9 governed retrieval/RAG services and citation-validation regression tests. |
-| ST10-REQ-10 — Insufficient evidence | The agent abstains rather than inferring unavailable requirements, limits, documents, or citations. | INSUFFICIENT_EVIDENCE response paths and missing-specification/structured-requirement tests. |
-| ST10-REQ-11 — Read-only behavior | Agent requests do not create or modify inspection, measurement, nonconformance, disposition, approval, or hold records. | Read-only tool definition, no-write API tests, and no-commit assertions. Live database before/after acceptance remains open. |
-| ST10-REQ-12 — Standalone frontend | Quality Team Agent is a separate workspace; Sample Investigation remains focused on deterministic evidence and its separate AI summary. | StandaloneQualityAssistant.tsx, App.tsx, and App integration test asserting no embedded agent. |
-| ST10-REQ-13 — Accessible guidance and fallback | The question is marked required; optional context is explained; customer-catalogue failure does not block general/sample/batch questions. | $ marker on Your question and required-question guidance; # marker on Customer context and its unavailable-context footnote; standalone component tests. |
-| ST10-REQ-14 — Automated validation | Backend lint/tests and frontend tests/lint/build run in a dedicated workflow. | .github/workflows/stage10-quality-agent.yml; latest results are recorded in Section 9.4; run #161 passed on the latest validated documentation commit. |
+| QTA-REQ-01 — Unified MQT entry point | Users can ask general MQT questions without sample, batch, or customer context. | Standalone Quality Team Agent; POST /api/v1/quality/assistant; general-question API and component tests. |
+| QTA-REQ-02 — Optional context | Sample, batch, customer, product, and effective-date context are optional; the question is the only required field. | QualityAssistantQuestionRequest; standalone workspace; general, batch, and customer/product component/API tests. |
+| QTA-REQ-03 — Context consistency | Sample and batch cannot be selected together; customer and product must be paired; conflicting identifiers and product context are rejected. | Backend request validation and deterministic identifier extraction; customer-quality API regression tests. |
+| QTA-REQ-04 — Server-derived identity and scope | Organization, membership, facility, and permissions come from the authenticated principal and persisted records, not browser/model input. | Authenticated principal dependencies, sample/batch authorization, document-retrieval authorization; API authorization tests. |
+| QTA-REQ-05 — Fixed sample tool | The sample-specific agent uses only get_quality_sample_investigation; the server selects and executes it. | QualityAssistantToolRegistry and quality_agent_runtime.py; allow-list, authorization, and one-call runtime tests. |
+| QTA-REQ-06 — Bounded orchestration | Tool execution is server-directed; the read transaction is released before provider generation; final model output is schema-validated. | Runtime tests for one generation call, transaction release, strict input, and malformed summary rejection. |
+| QTA-REQ-07 — Operational evidence | Sample/batch answers use authorized MQT records and preserve recorded statuses, measurements, events, and evidence gaps. | quality_assistant_evidence_service.py; customer-quality API tests for sample/batch evidence and batch-linked COA chunk-set scope. |
+| QTA-REQ-08 — Governed specification resolution | Customer/product specifications resolve deterministically for the effective date; sample/batch product/date come from operational evidence; structured requirements are mandatory for comparisons. | customer_specification_service.py and customer_quality.py; exact product/date, mismatch, and insufficient-evidence regression tests. |
+| QTA-REQ-09 — Governed document evidence | Retrieval is authorized and limited to eligible approved MQT documents; document-derived claims require citations; unknown citations are rejected. | Governed MQT Quality-Document Retrieval services and citation-validation regression tests. |
+| QTA-REQ-10 — Insufficient evidence | The agent abstains rather than inferring unavailable requirements, limits, documents, or citations. | INSUFFICIENT_EVIDENCE response paths and missing-specification/structured-requirement tests. |
+| QTA-REQ-11 — Read-only behavior | Agent requests do not create or modify inspection, measurement, nonconformance, disposition, approval, or hold records. | Read-only tool definition, no-write API tests, and no-commit assertions. Live database before/after acceptance remains open. |
+| QTA-REQ-12 — Standalone frontend | Quality Team Agent is a separate workspace; Sample Investigation remains focused on deterministic evidence and its separate AI summary. | StandaloneQualityAssistant.tsx, App.tsx, and App integration test asserting no embedded agent. |
+| QTA-REQ-13 — Accessible guidance and fallback | The question is marked required; optional context is explained; customer-catalogue failure does not block general/sample/batch questions. | $ marker on Your question and required-question guidance; # marker on Customer context and its unavailable-context footnote; standalone component tests. |
+| QTA-REQ-14 — Automated validation | Backend lint/tests and frontend tests/lint/build run in a dedicated workflow. | .github/workflows/stage10-quality-agent.yml; latest results are recorded in Section 9.4; run #161 passed on the latest validated documentation commit. |
 
 Requirements are implemented at the application and automated-test levels as described. Production/release acceptance is not complete until the open gates in Section 10 have independent evidence.
 
 ## 14. Definition of done
 
-Stage 10 implementation is documented as delivered on this branch. The Stage 10 release gate is not fully closed until the open acceptance items in Section 10 have been executed and evidenced. Keep implementation status, local test results, CI status, and live operational acceptance as separate statements in release notes and pull-request updates.
+The Quality Team Agent implementation is present on `main`. Release acceptance is not fully closed until the open items in Section 10 have been executed and evidenced. The customer/product optional-context mismatch described in Section 7 also needs an implementation decision and corresponding UI/API regression test. Keep implementation status, historical test results, current CI status, and live operational acceptance as separate statements in release notes and pull-request updates.

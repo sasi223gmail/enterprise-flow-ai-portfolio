@@ -213,9 +213,9 @@ These are Release 1 product validation and delivery activities. They do not reop
 The end-to-end scenario, screenshots, architecture details, evaluation results, and deployment information will be added after implementation and verification.
 
 
-## Quality Team Agent implementation stages
+## Quality Team Agent implementation and technical references
 
 - [Governed MQT Quality-Document Retrieval — MQT quality-document RAG foundation](governed-mqt-quality-document-retrieval-rag-quality-requirements.md)
-- [Stage 10 — Authorized Quality Team Agent Tools](stage-10-quality-assistant-tools.md)
+- [Quality Team Agent — Tool Workflow, Routes, and Validation](stage-10-quality-assistant-tools.md)
 
 - [Quality Team Agent — Requirements, Gaps, and Future Development](quality-team-agent-requirements-and-roadmap.md) — current Q&A test findings, proposed business/technical requirements, evaluation framework, and future roadmap.

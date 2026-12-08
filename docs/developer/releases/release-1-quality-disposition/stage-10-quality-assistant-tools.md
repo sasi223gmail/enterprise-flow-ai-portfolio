@@ -29,7 +29,7 @@ The Quality Team remains responsible for interpreting evidence and using the exi
 The Quality Team Agent implementation exposes two related but distinct workflows:
 
 1. Unified Quality Team Agent workspace — the primary conversational experience for general MQT questions and optional authorized sample, batch, and customer/product context. It uses POST /api/v1/quality/assistant and the Governed MQT Quality-Document Retrieval services.
-2. Sample-specific Stage 10 investigation endpoint — a constrained investigation API that runs one server-selected read-only MQT tool, then asks the model to summarize the returned structured evidence.
+2. Sample-specific agent investigation endpoint — a constrained investigation API that runs one server-selected read-only MQT tool, then asks the model to summarize the returned structured evidence.
 
 The standalone workspace is the user-facing entry point. The Sample Investigation screen remains focused on deterministic sample records and its separate AI quality summary; it does not embed the Quality Team Agent.
 

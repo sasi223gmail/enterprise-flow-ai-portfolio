@@ -27,6 +27,7 @@ class QualityBusinessMetricsReport:
     latency_median_ms: float | None
     latency_p95_ms: float | None
     retrieval_success_cases: int
+    retrieval_observation_cases: int
     retrieval_success_rate: float | None
     expected_evidence_items: int
     retrieved_expected_evidence_items: int
@@ -71,6 +72,7 @@ class QualityBusinessMetricsReport:
             },
             "retrieval": {
                 "successful_cases": self.retrieval_success_cases,
+                "observed_cases": self.retrieval_observation_cases,
                 "success_rate": self.retrieval_success_rate,
             },
             "evidence_coverage": {
@@ -144,6 +146,7 @@ def build_quality_business_metrics_report(
     api_latencies: list[float] = []
     browser_latencies: list[float] = []
     retrieval_success_cases = 0
+    retrieval_observation_cases = 0
     expected_count = 0
     retrieved_expected_count = 0
     returned_citations = 0
@@ -188,12 +191,20 @@ def build_quality_business_metrics_report(
             raise QualityBusinessMetricsInputError(
                 f"{prefix}.retrieved_source_ids must be an array of strings."
             )
-        expected_set = set(expected)
-        retrieved_set = set(retrieved)
-        expected_count += len(expected_set)
-        retrieved_expected_count += len(expected_set & retrieved_set)
-        if expected_set and expected_set.issubset(retrieved_set):
-            retrieval_success_cases += 1
+        retrieval_observed = case.get("retrieval_observed", "retrieved_source_ids" in case)
+        if not isinstance(retrieval_observed, bool):
+            raise QualityBusinessMetricsInputError(
+                f"{prefix}.retrieval_observed must be a boolean."
+            )
+        if retrieval_observed:
+            expected_set = set(expected)
+            retrieved_set = set(retrieved)
+            expected_count += len(expected_set)
+            retrieved_expected_count += len(expected_set & retrieved_set)
+            if expected_set:
+                retrieval_observation_cases += 1
+                if expected_set.issubset(retrieved_set):
+                    retrieval_success_cases += 1
 
         citations = case.get("citations", [])
         if not isinstance(citations, list) or any(
@@ -242,9 +253,8 @@ def build_quality_business_metrics_report(
         latency_median_ms=median(latencies) if latencies else None,
         latency_p95_ms=_percentile_95(latencies),
         retrieval_success_cases=retrieval_success_cases,
-        retrieval_success_rate=_rate(retrieval_success_cases, sum(
-            1 for case in cases if case.get("expected_source_ids", [])
-        )),
+        retrieval_observation_cases=retrieval_observation_cases,
+        retrieval_success_rate=_rate(retrieval_success_cases, retrieval_observation_cases),
         expected_evidence_items=expected_count,
         retrieved_expected_evidence_items=retrieved_expected_count,
         evidence_coverage=_rate(retrieved_expected_count, expected_count),

@@ -21,6 +21,7 @@ interface LiveMeasurement {
   browser_latency_ms: number | null
   expected_source_ids: string[]
   retrieved_source_ids: string[]
+  retrieval_observed: boolean
   citations: Array<{ valid: boolean; source_id: string }>
   passed: boolean
   provider_attempted: boolean
@@ -104,6 +105,7 @@ async function evaluateCase(page: Page, item: LiveEvaluationCase, testInfo: Test
     browser_latency_ms: null,
     expected_source_ids: item.expected_source_ids ?? [],
     retrieved_source_ids: [],
+    retrieval_observed: false,
     citations: [],
     passed: false,
     provider_attempted: false,
@@ -158,6 +160,7 @@ async function evaluateCase(page: Page, item: LiveEvaluationCase, testInfo: Test
       citations?: Array<Record<string, unknown>>
       provider?: string | null
       model?: string | null
+      retrieved_source_ids?: string[]
     }
     if (typeof payload.answer !== 'string' || !payload.answer.trim()) {
       throw new Error(`Assistant response for ${item.case_id} did not contain an answer.`)
@@ -173,9 +176,10 @@ async function evaluateCase(page: Page, item: LiveEvaluationCase, testInfo: Test
       valid: isValidCitation(citation),
       source_id: typeof citation.source_id === 'string' ? citation.source_id : '',
     }))
-    measurement.retrieved_source_ids = [
-      ...new Set(measurement.citations.map(citation => citation.source_id).filter(Boolean)),
-    ]
+    measurement.retrieval_observed = Array.isArray(payload.retrieved_source_ids)
+    measurement.retrieved_source_ids = measurement.retrieval_observed
+      ? [...new Set(payload.retrieved_source_ids!.filter(id => typeof id === 'string'))]
+      : []
 
     await expect(page.locator('.assistant-answer-card').last()).toContainText(payload.answer)
     measurement.browser_latency_ms = Math.max(0, performance.now() - browserStartedAt)

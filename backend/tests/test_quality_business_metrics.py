@@ -55,6 +55,7 @@ def test_aggregates_latency_retrieval_coverage_citations_and_pass_rate():
     assert report.latency_median_ms == 200
     assert report.latency_p95_ms == 300
     assert report.retrieval_success_cases == 2
+    assert report.retrieval_observation_cases == 2
     assert report.retrieval_success_rate == 1
     assert report.expected_evidence_items == 3
     assert report.retrieved_expected_evidence_items == 3
@@ -221,3 +222,17 @@ def test_rejects_non_finite_latency_values(field, value):
 
     with pytest.raises(QualityBusinessMetricsInputError, match=field):
         build_quality_business_metrics_report(payload)
+
+
+def test_unobserved_retrieval_is_not_reported_as_failure_or_zero_coverage():
+    payload = _run()
+    for case in payload["cases"]:
+        case.pop("retrieved_source_ids", None)
+        case["retrieval_observed"] = False
+
+    report = build_quality_business_metrics_report(payload)
+
+    assert report.retrieval_observation_cases == 0
+    assert report.retrieval_success_rate is None
+    assert report.expected_evidence_items == 0
+    assert report.evidence_coverage is None

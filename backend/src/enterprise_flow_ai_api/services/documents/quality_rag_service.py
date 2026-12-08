@@ -124,16 +124,20 @@ class QualityRAGAnswer:
     model: str | None
 
 
-def _log_provider_failure(*, phase: str, error: Exception) -> None:
+def _log_provider_failure(*, phase: str, gateway: Any, error: Exception) -> None:
     """Log safe provider diagnostics without request/evidence or exception text."""
     cause = error.__cause__
     provider_status = getattr(cause, "status", None)
     provider_code = getattr(cause, "code", None)
+    settings = getattr(gateway, "_settings", None)
+    model_setting = "ai_embedding_model" if phase == "query_embedding" else "ai_model"
     logger.error(
         "Quality RAG provider operation failed",
         extra={
             "quality_rag_phase": phase,
-            "ai_provider": "configured_gateway",
+            "ai_gateway_type": type(gateway).__name__,
+            "ai_model": getattr(settings, model_setting, None),
+            "gateway_error_type": type(error).__name__,
             "provider_error_type": type(cause or error).__name__,
             "provider_status": provider_status
             if isinstance(provider_status, (int, str))
@@ -220,7 +224,7 @@ async def answer_quality_question(
             )
         )
     except Exception as exc:
-        _log_provider_failure(phase="query_embedding", error=exc)
+        _log_provider_failure(phase="query_embedding", gateway=embedding_gateway, error=exc)
         raise
     if (
         embedding_response.dimensions != EMBEDDING_DIMENSIONS
@@ -291,7 +295,7 @@ async def answer_quality_question(
             )
         )
     except Exception as exc:
-        _log_provider_failure(phase="answer_generation", error=exc)
+        _log_provider_failure(phase="answer_generation", gateway=ai_gateway, error=exc)
         raise
 
     answer = response.text.strip()

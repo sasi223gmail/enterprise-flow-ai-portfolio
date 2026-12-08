@@ -9,6 +9,7 @@ interface LiveEvaluationCase {
   browser_latency_ms: number | null
   expected_source_ids: string[]
   retrieved_source_ids: string[]
+  retrieval_observed: boolean
   citations: Array<{ valid: boolean; source_id: string }>
   passed: boolean
   provider_attempted: boolean

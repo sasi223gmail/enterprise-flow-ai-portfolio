@@ -158,6 +158,7 @@ class QualityAssistantQuestionResponse(BaseModel):
     answer: str
     status: str
     citations: list[QualityAssistantCitation]
+    retrieved_source_ids: list[str] = Field(default_factory=list)
     provider: str | None = None
     model: str | None = None
     customer_code: str | None = None
@@ -384,6 +385,7 @@ async def ask_standalone_quality_assistant(
         )
         return QualityAssistantQuestionResponse(
             answer=result.answer, status=result.status,
+            retrieved_source_ids=list(result.retrieved_source_ids),
             citations=[QualityAssistantCitation(
                 source_id=item.source_id, document_id=item.document_id,
                 document_title=item.document_title, document_version=item.document_version,

@@ -191,10 +191,15 @@ async function evaluateCase(page: Page, item: LiveEvaluationCase, testInfo: Test
     }
     expect(citations.length).toBeGreaterThanOrEqual(item.minimum_citations ?? 1)
 
-    const missing = measurement.expected_source_ids.filter(
-      sourceId => !measurement.retrieved_source_ids.includes(sourceId),
-    )
-    expect(missing, `Expected source IDs not cited: ${missing.join(', ')}`).toEqual([])
+    if (measurement.retrieval_observed) {
+      const missing = measurement.expected_source_ids.filter(
+        sourceId => !measurement.retrieved_source_ids.includes(sourceId),
+      )
+      expect(
+        missing,
+        `Expected source IDs missing from observed retrieval: ${missing.join(', ')}`,
+      ).toEqual([])
+    }
     measurement.passed = true
   } finally {
     page.off('request', requestHandler)

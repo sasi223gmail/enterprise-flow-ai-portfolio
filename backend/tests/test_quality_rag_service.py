@@ -623,7 +623,9 @@ def test_quality_rag_logs_safe_provider_failure_phase_without_sensitive_text(
         if record.message == "Quality RAG provider operation failed"
     )
     assert diagnostic.quality_rag_phase == phase
-    assert diagnostic.ai_provider == "configured_gateway"
+    assert diagnostic.ai_gateway_type == "MagicMock"
+    assert diagnostic.ai_model is None
+    assert diagnostic.gateway_error_type == "AIProviderError"
     assert diagnostic.provider_error_type == "RuntimeError"
     assert secret_detail not in caplog.text
     assert "Which recorded test failed?" not in caplog.text

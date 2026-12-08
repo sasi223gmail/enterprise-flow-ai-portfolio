@@ -1,16 +1,18 @@
 # EnterpriseFlow AI
 
-**An Agentic AI Enterprise Platform portfolio for manufacturing quality and business operations.**
+**An enterprise application engineering portfolio demonstrating AI-assisted manufacturing quality workflows.**
 
-EnterpriseFlow AI explores how enterprise application engineering, controlled workflows, enterprise integrations, and AI capabilities can be combined to address operational business problems. The public repository contains the application source code and supporting engineering documentation.
+EnterpriseFlow AI is an end-to-end portfolio application that brings together a React experience, a Python/FastAPI service layer, PostgreSQL, enterprise identity, controlled business workflows, and a governed AI assistant. Its first delivery focuses on manufacturing quality investigation and human-controlled disposition.
 
-The project is human-led and AI-assisted. Business requirements, architecture choices, scope, and acceptance decisions remain human-owned. AI supports engineering exploration, implementation assistance, test development, debugging, and documentation; generated output is reviewed and verified before adoption.
+The project demonstrates how an engineer can translate operational requirements into an integrated enterprise solution: discover business context, enforce tenant and facility boundaries, connect systems, retrieve governed evidence, and keep consequential decisions with authorized people.
 
 ## Start here
 
 | I want to... | Start with |
 |---|---|
-| Understand the project | This README and the [architecture overview](docs/developer/architecture/README.md) |
+| Understand the project and delivery roadmap | This README and the [Release 1 — Quality Team Agent roadmap](docs/developer/releases/release-1-quality-disposition/quality-team-agent-requirements-and-roadmap.md) |
+| Review the business solution | [Release 1 — AI-Assisted Manufacturing Quality Disposition](docs/developer/releases/release-1-quality-disposition/README.md) |
+| Understand the system architecture | [Architecture overview](docs/developer/architecture/README.md) |
 | Clone and run it locally | [Third-Party Developer Quick Start](docs/developer/development/third-party-developer-quickstart.md) |
 | Configure backend, database, and local environment | [Local Development Environment Setup](docs/developer/development/local-environment-setup.md) |
 | Run the React frontend and understand sign-in | [Frontend and Microsoft Entra Setup](docs/developer/development/frontend-setup.md) |
@@ -31,9 +33,12 @@ The project is human-led and AI-assisted. Business requirements, architecture ch
 | Local environment | Docker Compose |
 | Cloud direction | Microsoft Azure |
 
-## What is implemented
+## Product overview
 
-The current main branch includes a substantial manufacturing quality application foundation:
+**Release 1 — AI-Assisted Manufacturing Quality Disposition** is the first end-to-end business solution in the portfolio. It combines deterministic quality processing with an evidence-grounded **Quality Team Agent**. The agent helps quality personnel investigate samples and batches, understand applicable specifications, and identify missing evidence. It does not make formal disposition decisions or release quality holds.
+
+### Core capabilities
+
 
 - Deterministic quality inspection and measurement processing.
 - Nonconformance and quality-hold workflows.
@@ -48,6 +53,23 @@ The current main branch includes a substantial manufacturing quality application
 
 The Quality Team Agent supports investigation; it does not independently approve dispositions, release quality holds, or bypass authorized human decisions.
 
+### Application layers
+
+```mermaid
+flowchart TB
+    U[Quality team user] --> FE[React + TypeScript frontend]
+    FE --> API[FastAPI REST API]
+    API --> AUTH[Entra OIDC + tenant and facility authorization]
+    API --> SVC[Quality application services]
+    SVC --> DB[(PostgreSQL 18 + pgvector)]
+    SVC --> AI[Provider-neutral AI gateway]
+    AI --> GEM[Gemini generation and embeddings]
+    DB --> GOV[Governed quality documents and audit records]
+    GOV --> SVC
+```
+
+The frontend, backend, data layer, and AI integration are documented separately for developers; the [architecture overview](docs/developer/architecture/README.md) explains their boundaries and security responsibilities.
+
 ## Agentic AI direction
 
 EnterpriseFlow AI is being developed toward an agentic enterprise platform in which AI agents can understand business context, retrieve authorized evidence, coordinate application capabilities, and support multi-step workflows under explicit permissions and governance.
@@ -58,7 +80,7 @@ The implemented Quality Team Agent and RAG orchestration provide a foundation fo
 
 | Release | Application | Business team | Status |
 |---|---|---|---|
-| 1 | Manufacturing Quality Disposition and Quality Team Agent | Quality | In development |
+| 1 | [Manufacturing Quality Disposition and Quality Team Agent](docs/developer/releases/release-1-quality-disposition/README.md) · [Quality Team Agent requirements and roadmap](docs/developer/releases/release-1-quality-disposition/quality-team-agent-requirements-and-roadmap.md) | Quality | In development |
 | 2 | Corrective Action Management | Quality / Manufacturing | Planned |
 | 3 | Material and Batch Genealogy Investigation | Quality / Production | Planned |
 | 4 | Customer Payment Reconciliation | Finance | Planned |
@@ -103,7 +125,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution expectations and securit
 
 ## Project status and verification
 
-This is an actively developed portfolio project, not a claim of a fully deployed production service. The Stage 9 implementation stack has been merged into `main`. Automated checks are available through GitHub Actions; consult the [Actions history](https://github.com/sasi223gmail/enterprise-flow-ai-portfolio/actions) for results associated with individual commits.
+This is an actively developed portfolio project, not a claim of a fully deployed production service. The Governed MQT Quality-Document Retrieval implementation is present in `main`. Automated checks are available through GitHub Actions; consult the [Actions history](https://github.com/sasi223gmail/enterprise-flow-ai-portfolio/actions) for results associated with individual commits.
 
 Historical test counts in engineering notes are snapshots from specific commits and are not guarantees for the current branch head. Re-run the relevant checks against the exact commit being evaluated. Full authenticated browser acceptance and production deployment/operational readiness are separate validation activities and should not be inferred from passing unit tests or CI alone.
 

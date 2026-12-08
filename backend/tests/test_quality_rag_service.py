@@ -592,6 +592,10 @@ def test_quality_rag_logs_safe_provider_failure_phase_without_sensitive_text(
     embedding_gateway = _embedding_gateway()
     ai_gateway = MagicMock()
     ai_gateway.generate = AsyncMock()
+    # Real gateways expose settings; keep the mocks from fabricating a
+    # MagicMock-valued model name through dynamic attribute access.
+    embedding_gateway._settings = None
+    ai_gateway._settings = None
     failure = AIProviderError("safe wrapper")
     failure.__cause__ = RuntimeError(secret_detail)
 

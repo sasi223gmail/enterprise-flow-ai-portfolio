@@ -251,6 +251,7 @@ export interface QualityTeamAgentAnswer {
   answer: string
   status: 'ANSWERED' | 'INSUFFICIENT_EVIDENCE'
   citations: QualityAssistantCitation[]
+  retrieved_source_ids: string[]
   provider: string | null
   model: string | null
   customer_code: string | null

@@ -13,6 +13,7 @@ The project demonstrates how an engineer can translate operational requirements 
 | Understand the project and delivery roadmap | This README and the [Release 1 — Quality Team Agent roadmap](docs/developer/releases/release-1-quality-disposition/quality-team-agent-requirements-and-roadmap.md) |
 | Review the business solution | [Release 1 — AI-Assisted Manufacturing Quality Disposition](docs/developer/releases/release-1-quality-disposition/README.md) |
 | Understand the system architecture | [Architecture overview](docs/developer/architecture/README.md) |
+| Understand the unified Quality Team Agent | [Unified orchestration architecture](docs/developer/releases/release-1-quality-disposition/quality-team-agent-orchestration-architecture.md) |
 | Explore the frontend implementation | [Frontend README](frontend/README.md) |
 | Explore the backend implementation | [Backend README](backend/README.md) |
 | Clone and run it locally | [Third-Party Developer Quick Start](docs/developer/development/third-party-developer-quickstart.md) |

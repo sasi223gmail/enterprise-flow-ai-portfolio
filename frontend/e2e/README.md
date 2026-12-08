@@ -75,6 +75,18 @@ PLAYWRIGHT_SAMPLE_NUMBER=SMP-BAT-2026-000310-001
 
 TC-49 validates an evidence-grounded answer using the approved four-requirement NS-DARK-70 specification. TC-50 validates abstention for NS-CHIPS because its approved specification has zero structured requirement rows. The tests intentionally do not hard-code generated answer wording.
 
+## Separate 50-case frontend regression evaluation
+
+The new deterministic evaluation suite is separate from the authenticated acceptance suite described above. It contains 40 Unified Quality Team Agent cases and 10 Sample Investigation cases. It stubs the frontend API boundary and does not require Entra sign-in, a backend process, Gemini credentials, or a database.
+
+See [QUALITY_EVALUATION.md](QUALITY_EVALUATION.md) for the test split, command, generated JSON report, and business-metrics integration.
+
+Run it from this directory:
+
+```bash
+npx playwright test --config=playwright.evaluation.config.ts
+```
+
 ## Test interpretation
 
 The suite contains 50 named sample-investigation acceptance cases, two standalone-workspace tests, and three customer-quality-assistant smoke tests. The separate auth-setup project may reuse a saved Entra session or require interactive Entra sign-in. TC-49 and TC-50 call the real backend/Gemini path; the other assistant response and error permutations use deterministic browser/API stubs.

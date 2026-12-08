@@ -13,6 +13,24 @@ This directory contains the FastAPI backend for the EnterpriseFlow AI portfolio.
 
 The backend is organized as a modular monolith. Business rules and authorization remain in application services and API boundaries; the LLM is not given unrestricted database access.
 
+## Backend architecture
+
+```mermaid
+flowchart TB
+    FE[React frontend] --> API[FastAPI routers]
+    API --> ID[Authentication and authorization]
+    API --> APP[Application services]
+    APP --> DOMAIN[Domain rules and workflow services]
+    APP --> DB[(PostgreSQL via SQLAlchemy)]
+    APP --> GW[Provider-neutral AI gateway]
+    GW --> GEM[Gemini adapter]
+    APP --> DOC[Governed MQT document retrieval]
+    DOC --> VEC[(pgvector embeddings)]
+    APP --> AUD[Audit and workflow records]
+```
+
+The backend owns identity context, tenant/facility authorization, deterministic quality rules, workflow transitions, persistence, audit behavior, and controlled AI orchestration.
+
 ## Requirements
 
 - Python 3.12
@@ -50,6 +68,9 @@ uv run ruff format --check .
 Run database-backed integration tests only against the explicitly configured test database. Review and approve migrations before applying them to any persistent database.
 
 ## Related documentation
+
+- [Release 1 — AI-Assisted Manufacturing Quality Disposition](../docs/developer/releases/release-1-quality-disposition/README.md)
+- [Quality Team Agent requirements and roadmap](../docs/developer/releases/release-1-quality-disposition/quality-team-agent-requirements-and-roadmap.md)
 
 - [Architecture and implementation boundary](../docs/developer/architecture/README.md)
 - [Local development and database setup](../docs/developer/development/local-environment-setup.md)

@@ -202,3 +202,12 @@ def test_rejects_invalid_api_and_browser_latency():
     payload["cases"][0]["browser_latency_ms"] = -1
     with pytest.raises(QualityBusinessMetricsInputError, match="browser_latency_ms"):
         build_quality_business_metrics_report(payload)
+
+
+def test_report_preserves_suite_class_to_distinguish_mocked_and_live_runs():
+    payload = _run()
+    payload["suite_class"] = "LIVE_ENTRA_GEMINI_EVALUATION"
+
+    report = build_quality_business_metrics_report(payload).as_dict()
+
+    assert report["suite_class"] == "LIVE_ENTRA_GEMINI_EVALUATION"

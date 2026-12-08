@@ -20,6 +20,7 @@ class QualityBusinessMetricsReport:
     evaluation_set_version: str
     commit_sha: str
     run_at: str
+    suite_class: str
     case_count: int
     latency_sample_count: int
     latency_median_ms: float | None
@@ -50,6 +51,7 @@ class QualityBusinessMetricsReport:
             "evaluation_set_version": self.evaluation_set_version,
             "commit_sha": self.commit_sha,
             "run_at": self.run_at,
+            "suite_class": self.suite_class,
             "case_count": self.case_count,
             "latency": {
                 "sample_count": self.latency_sample_count,
@@ -92,7 +94,8 @@ class QualityBusinessMetricsReport:
             "measurement_class": "MEASURED_EVALUATION_RUN",
             "limitations": [
                 "Results describe this evaluation run, not customer outcomes.",
-                "Latency is meaningful only when cases use a consistent timing boundary.",
+                "API request latency and browser end-to-end latency are separate distributions; neither is Gemini-only model latency.",
+                "Legacy latency_ms values retain their original single-boundary meaning.",
                 "Evidence coverage depends on the curated expected-evidence set.",
                 "Citation validity does not establish evidence completeness.",
             ],
@@ -131,6 +134,7 @@ def build_quality_business_metrics_report(
     )
     commit_sha = _required_text(evaluation_run.get("commit_sha"), "commit_sha")
     run_at = _required_text(evaluation_run.get("run_at"), "run_at")
+    suite_class = _required_text(evaluation_run.get("suite_class", "UNSPECIFIED"), "suite_class")
     cases = evaluation_run.get("cases")
     if not isinstance(cases, list) or not cases:
         raise QualityBusinessMetricsInputError("cases must be a non-empty array.")
@@ -231,6 +235,7 @@ def build_quality_business_metrics_report(
         evaluation_set_version=version,
         commit_sha=commit_sha,
         run_at=run_at,
+        suite_class=suite_class,
         case_count=count,
         latency_sample_count=len(latencies),
         latency_median_ms=median(latencies) if latencies else None,

@@ -177,7 +177,7 @@ async function evaluateCase(page: Page, item: LiveEvaluationCase, testInfo: Test
       ...new Set(measurement.citations.map(citation => citation.source_id).filter(Boolean)),
     ]
 
-    await expect(page.getByText(payload.answer, { exact: true })).toBeVisible()
+    await expect(page.locator('.assistant-answer-card').last()).toContainText(payload.answer)
     measurement.browser_latency_ms = Math.max(0, performance.now() - browserStartedAt)
 
     expect(payload.status).toBe(item.expected_status ?? 'ANSWERED')

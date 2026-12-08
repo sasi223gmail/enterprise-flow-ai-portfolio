@@ -219,6 +219,10 @@ def build_quality_business_impact_report(
                 raise QualityBusinessImpactInputError(
                     f"{prefix}.cost_measurement_class must be MEASURED or ESTIMATED when cost is supplied."
                 )
+            if cost_classes and cost_class not in cost_classes:
+                raise QualityBusinessImpactInputError(
+                    "A run cannot mix MEASURED and ESTIMATED cost inputs."
+                )
             cost_classes.add(cost_class)
         elif cost_class is not None:
             raise QualityBusinessImpactInputError(

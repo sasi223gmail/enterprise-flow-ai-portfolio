@@ -2,7 +2,7 @@
 
 **Release:** Release 1 — AI-Assisted Manufacturing Quality Disposition  
 **Capability:** Business Value & Outcomes Measurement  
-**Status:** Proposed measurement framework; implementation and runtime instrumentation not yet delivered  
+**Status:** Measurement framework and offline evaluation-run aggregation implemented; live runtime instrumentation and dashboard not yet delivered  
 **Data classification:** Synthetic portfolio demonstration data only
 
 ## Purpose
@@ -30,9 +30,56 @@ Every report, dashboard, screenshot, and presentation must label which class a v
 | Evaluation pass rate | Cases meeting all predefined acceptance assertions / evaluated cases | Versioned golden evaluation set | Publish test-set version, run date, and pass criteria |
 | Provider failure rate | Requests ending in provider timeout/error / provider attempts | Sanitized operational telemetry | Exclude secrets and raw document content from telemetry |
 
-These metrics can be measured in the portfolio environment after the relevant instrumentation and evaluation cases exist. Historical test counts are not substitutes for these measurements.
+An offline evaluation-run aggregator is implemented at `backend/src/enterprise_flow_ai_api/services/mqt/quality_business_metrics.py`, with a CLI at `backend/scripts/report_quality_business_metrics.py`. It calculates latency median/p95, retrieval success, expected-evidence coverage, citation validity, evaluation pass rate, and provider failure rate from sanitized, versioned evaluation records. It does not collect live application telemetry or call the AI provider. Historical test counts are not substitutes for these measurements.
 
-### B. Simulated workflow efficiency
+### Offline evaluation-run report
+
+The first implementation increment is intentionally non-persistent and offline. It aggregates a sanitized JSON evaluation run; it does not instrument HTTP requests, query PostgreSQL, call Gemini, or write application data.
+
+Run from the backend directory:
+
+```bash
+uv run python scripts/report_quality_business_metrics.py path/to/evaluation-run.json
+uv run python scripts/report_quality_business_metrics.py path/to/evaluation-run.json --output path/to/report.json
+uv run pytest tests/test_quality_business_metrics.py
+```
+
+The input contract is versioned by `evaluation_set_version` and tied to a source `commit_sha`. Each case contains only a case identifier and measurement outcomes; do not include raw prompts, retrieved document text, secrets, or personal data.
+
+Example input shape:
+
+```json
+{
+  "run_id": "northstar-mqt-eval-001",
+  "evaluation_set_version": "mqt-quality-v1",
+  "commit_sha": "source-commit-sha",
+  "run_at": "2026-12-08T14:00:00Z",
+  "cases": [
+    {
+      "case_id": "approved-specification-001",
+      "latency_ms": 842.5,
+      "expected_source_ids": ["NS-CHIPS-SPEC-001"],
+      "retrieved_source_ids": ["NS-CHIPS-SPEC-001"],
+      "citations": [{"valid": true}],
+      "passed": true,
+      "provider_attempted": true,
+      "provider_succeeded": true
+    }
+  ]
+}
+```
+
+Metric interpretation:
+
+- Retrieval success is the share of cases with a non-empty expected-source set for which every expected source was retrieved.
+- Evidence coverage is the number of expected source items retrieved divided by the number of expected source items across the run.
+- Citation validity is valid returned citations divided by all returned citations. A run with no citations reports this metric as unavailable (`null`).
+- Evaluation pass rate is passed cases divided by all evaluated cases.
+- Provider failure rate is failed provider attempts divided by all provider attempts.
+- Latency median and p95 use only cases with a recorded non-negative `latency_ms`; p95 uses the nearest-rank method.
+
+The generated report labels itself `MEASURED_EVALUATION_RUN` and includes limitations. It is measured only as an evaluation-run result; it is not a customer outcome, customer ROI, or proof of production reliability. The values are only as representative as the test set and the measurements supplied to the report generator.
+## B. Simulated workflow efficiency
 
 Use a documented scenario to illustrate how a future customer pilot could compare manual and AI-assisted preparation.
 
@@ -155,7 +202,7 @@ This is a theoretical capacity-value calculation. It assumes the volume, time di
 
 ## Current status and change control
 
-This document establishes the measurement framework only. It does not assert that a business-value dashboard, persistent metrics tables, runtime instrumentation, or customer analytics are implemented.
+The offline aggregation utility and focused unit tests are implemented. Live request instrumentation, an automatically populated evaluation dataset, a dashboard, persistent metrics tables, and customer analytics are not implemented. The input records must currently be assembled by a repeatable evaluation process; do not describe the report generator as automatic production telemetry.
 
 The first implementation decision should be limited to the technical measurements that can be produced from existing request traces and evaluation runs. Any new persistence, dashboard, or workflow instrumentation should be separately scoped and reviewed before implementation.
 

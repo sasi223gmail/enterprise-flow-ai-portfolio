@@ -1,0 +1,114 @@
+import pytest
+
+from enterprise_flow_ai_api.services.mqt.quality_business_metrics import (
+    QualityBusinessMetricsInputError,
+    build_quality_business_metrics_report,
+)
+
+
+def _run():
+    return {
+        "run_id": "northstar-quality-eval-001",
+        "evaluation_set_version": "mqt-quality-v1",
+        "commit_sha": "abc123",
+        "run_at": "2026-12-08T14:00:00Z",
+        "cases": [
+            {
+                "case_id": "spec-001",
+                "latency_ms": 100,
+                "expected_source_ids": ["SPEC-1", "METHOD-1"],
+                "retrieved_source_ids": ["SPEC-1", "METHOD-1"],
+                "citations": [{"valid": True}, {"valid": True}],
+                "passed": True,
+                "provider_attempted": True,
+                "provider_succeeded": True,
+            },
+            {
+                "case_id": "sample-001",
+                "latency_ms": 300,
+                "expected_source_ids": ["SAMPLE-1"],
+                "retrieved_source_ids": ["SAMPLE-1", "BATCH-1"],
+                "citations": [{"valid": True}, {"valid": False}],
+                "passed": False,
+                "provider_attempted": True,
+                "provider_succeeded": False,
+            },
+            {
+                "case_id": "abstain-001",
+                "latency_ms": None,
+                "expected_source_ids": [],
+                "retrieved_source_ids": [],
+                "citations": [],
+                "passed": True,
+                "provider_attempted": False,
+                "provider_succeeded": None,
+            },
+        ],
+    }
+
+
+def test_aggregates_latency_retrieval_coverage_citations_and_pass_rate():
+    report = build_quality_business_metrics_report(_run())
+
+    assert report.case_count == 3
+    assert report.latency_sample_count == 2
+    assert report.latency_median_ms == 200
+    assert report.latency_p95_ms == 300
+    assert report.retrieval_success_cases == 2
+    assert report.retrieval_success_rate == 1
+    assert report.expected_evidence_items == 3
+    assert report.retrieved_expected_evidence_items == 3
+    assert report.evidence_coverage == 1
+    assert report.returned_citations == 4
+    assert report.valid_citations == 3
+    assert report.citation_validity == 0.75
+    assert report.passed_cases == 2
+    assert report.evaluation_pass_rate == pytest.approx(2 / 3)
+    assert report.provider_attempts == 2
+    assert report.provider_failures == 1
+    assert report.provider_failure_rate == 0.5
+
+
+def test_report_labels_results_as_evaluation_run_not_customer_outcomes():
+    payload = build_quality_business_metrics_report(_run()).as_dict()
+
+    assert payload["measurement_class"] == "MEASURED_EVALUATION_RUN"
+    assert any("not customer outcomes" in item for item in payload["limitations"])
+
+
+def test_rejects_empty_evaluation_cases():
+    payload = _run()
+    payload["cases"] = []
+
+    with pytest.raises(QualityBusinessMetricsInputError, match="non-empty"):
+        build_quality_business_metrics_report(payload)
+
+
+def test_rejects_invalid_latency_and_provider_outcome():
+    payload = _run()
+    payload["cases"][0]["latency_ms"] = -1
+
+    with pytest.raises(QualityBusinessMetricsInputError, match="latency_ms"):
+        build_quality_business_metrics_report(payload)
+
+    payload = _run()
+    payload["cases"][0]["provider_succeeded"] = "yes"
+    with pytest.raises(QualityBusinessMetricsInputError, match="provider_succeeded"):
+        build_quality_business_metrics_report(payload)
+
+
+def test_empty_metric_denominators_are_reported_as_null():
+    payload = _run()
+    for case in payload["cases"]:
+        case["expected_source_ids"] = []
+        case["retrieved_source_ids"] = []
+        case["citations"] = []
+        case["provider_attempted"] = False
+        case["provider_succeeded"] = None
+
+    report = build_quality_business_metrics_report(payload)
+
+    assert report.retrieval_success_rate is None
+    assert report.evidence_coverage is None
+    assert report.citation_validity is None
+    assert report.provider_failure_rate is None

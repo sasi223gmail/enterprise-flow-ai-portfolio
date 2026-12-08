@@ -75,7 +75,10 @@ async function mockAnswer(page: Page, payload: object = answered) {
 
 async function mockError(page: Page, status: number) {
   await page.route(assistantUrl, route => route.fulfill({
-    status, contentType: 'application/json', body: JSON.stringify({ detail: 'Evaluation error' }),
+    status,
+    contentType: 'application/json',
+    // Exercise the frontend's safe 403 fallback rather than overriding it with mock detail.
+    body: JSON.stringify(status === 403 ? {} : { detail: 'Evaluation error' }),
   }))
 }
 
@@ -88,8 +91,8 @@ test.describe('Unified Quality Team Agent — 40 automated evaluation cases', ()
 
   test('QTA-02 displays the read-only boundary', async ({ page }) => {
     await openAssistant(page)
-    await expect(page.getByText('READ ONLY')).toBeVisible()
-    await expect(page.getByText(/cannot change inspection results/i)).toBeVisible()
+    await expect(page.locator('.assistant-context-panel .read-only-label')).toHaveText('READ ONLY')
+    await expect(page.locator('.assistant-safety-note')).toContainText(/cannot change inspection results/i)
   })
 
   test('QTA-03 submits a general MQT question without record context', async ({ page }) => {
@@ -155,8 +158,11 @@ test.describe('Unified Quality Team Agent — 40 automated evaluation cases', ()
 
   test('QTA-08 sends effective date context', async ({ page }) => {
     await openAssistant(page)
+    await page.getByLabel(/Customer context/).selectOption('MARS01')
     await page.route(assistantUrl, async route => {
-      expect(JSON.parse(route.request().postData() ?? '{}').effective_on).toBe('2026-12-01')
+      const payload = JSON.parse(route.request().postData() ?? '{}')
+      expect(payload.customer_code).toBe('MARS01')
+      expect(payload.effective_on).toBe('2026-12-01')
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answered) })
     })
     await page.getByLabel('Effective date (optional)').fill('2026-12-01')

@@ -1,10 +1,11 @@
 name: EnterpriseFlow CI
 
 on:
+  # Keep CI on main and pull requests; feature-branch implementation commits
+  # are validated locally before the branch is proposed for merge.
   push:
     branches:
       - main
-      - feature/business-value-measurement
   pull_request:
     branches:
       - main

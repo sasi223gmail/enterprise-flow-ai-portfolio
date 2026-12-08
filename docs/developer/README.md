@@ -18,6 +18,7 @@ This directory contains public engineering documentation for EnterpriseFlow AI. 
 - [Release 1 — AI-Assisted Manufacturing Quality Disposition](releases/release-1-quality-disposition/README.md) — business scope, implemented quality workflow, system capabilities, and release status.
 - [Quality Team Agent — Requirements, Gaps, and Future Development](releases/release-1-quality-disposition/quality-team-agent-requirements-and-roadmap.md) — primary living roadmap for agent capabilities, validation findings, open gaps, priorities, and future work.
 - [Unified Quality Team Agent Orchestration Architecture](releases/release-1-quality-disposition/quality-team-agent-orchestration-architecture.md) — unified conversational flow, evidence-provider boundaries, orchestration lifecycle, security controls, and proposed implementation increments.
+- [Business Value Measurement — Demonstration Framework](releases/release-1-quality-disposition/business-value-measurement.md) — measurement definitions, technical evaluation metrics, synthetic business-value scenarios, reporting rules, and customer-pilot boundaries.
 
 ## Engineering records
 

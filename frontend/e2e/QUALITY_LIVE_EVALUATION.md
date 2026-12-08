@@ -7,8 +7,9 @@ This suite is separate from the 50-case mocked frontend regression suite. It use
 - API request latency: browser-observed duration from the actual POST request start until its response. This includes authorization, evidence assembly, retrieval, model orchestration, and response serialization. It is not Gemini-only latency.
 - Browser end-to-end latency: duration from the submit click until the returned answer is rendered.
 - Provider/model: captured only from the actual backend response. Provider attempts are counted only when provider metadata is returned or a provider execution timeout/failure response (HTTP 502/504) is observed.
-- Retrieval and citations: source IDs are taken from returned citation metadata. Citation validity is a structural metadata check, not proof of semantic relevance or completeness.
-- Evidence coverage and retrieval success: calculated only when expected source IDs have been curated for the case.
+- Retrieval: the API returns the exact retrieved document chunk-set UUIDs as `retrieved_source_ids`. These are captured independently of citations; citation markers such as `S1` are not treated as retrieval identifiers.
+- Citations: returned citation metadata is validated structurally for source ID, document identity/title/version, chunk ID, and chunk-set ID. Structural validity is not proof of semantic relevance or completeness.
+- Evidence coverage and retrieval success: calculated only when expected source IDs (the exact chunk-set UUIDs) have been curated for the case and retrieval was observed. If the API does not return retrieval IDs, these metrics remain unavailable rather than recording a false failure.
 
 Raw questions, answers, retrieved document text, cookies, tokens, and user identity are not written to the evaluation JSON.
 
@@ -29,7 +30,7 @@ From frontend/e2e, copy live-evaluation-cases.example.json to live-evaluation-ca
 
 Edit the local cases file:
 - Replace the sample and batch identifiers if those examples are not present in your guarded database.
-- Set expected_source_ids to the exact source IDs expected for each case. Empty arrays are permitted for an initial connectivity run, but retrieval success and evidence coverage will be null until expected IDs are supplied.
+- Set expected_source_ids to the exact retrieved document chunk-set UUIDs expected for each case. Do not use citation markers (for example, `S1`) or document titles. Empty arrays are permitted for an initial connectivity run, but retrieval success and evidence coverage will be null until expected IDs are supplied.
 - Keep expected_provider set to gemini for scenarios intended to verify Gemini execution.
 - For a grounded answer use expected_status ANSWERED and minimum_citations 1.
 - For a deliberate no-approved-evidence scenario use expected_status INSUFFICIENT_EVIDENCE, expected_provider null, and minimum_citations 0.

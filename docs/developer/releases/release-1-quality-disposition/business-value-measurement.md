@@ -153,7 +153,7 @@ The JSON document contains run metadata (`run_id`, `workflow_version`, `commit_s
 | `staff_labor_cost_usd` | Optional non-negative staff labor cost for the same workflow boundary |
 | `cost_measurement_class` | `MEASURED` or `ESTIMATED` when a cost is supplied; a run cannot mix the two classes |
 
-The report calculates total and average time difference, time-saved rate, evidence completeness, escalation rate, user acceptance rate, average AI cost, average staff labor cost, and average combined cost for cases that include both cost inputs. Missing observations are excluded from the relevant denominator; a metric with no observations is `null`, not zero. Negative time saved is preserved to show when the assisted workflow takes longer.
+The synthetic example at `backend/tests/fixtures/quality_business_impact_example.synthetic.json` can be used to exercise the report CLI locally; its durations and costs are illustrative test data, not measured workflow results. The report calculates total and average time difference, time-saved rate, evidence completeness, escalation rate, user acceptance rate, average AI cost, average staff labor cost, and average combined cost for cases that include both cost inputs. Missing observations are excluded from the relevant denominator; a metric with no observations is `null`, not zero. Negative time saved is preserved to show when the assisted workflow takes longer.
 
 Cost fields are optional. Combined cost is calculated only when both AI and staff cost are present for a case. A run cannot mix measured and estimated cost classes. Do not label estimated token costs or assumed labor costs as measured.
 
@@ -163,6 +163,7 @@ Run from `backend/`:
 uv run python scripts/report_quality_business_impact.py path/to/operational-run.json
 uv run python scripts/report_quality_business_impact.py path/to/operational-run.json --output path/to/impact-report.json
 uv run pytest tests/test_quality_business_impact.py
+uv run python scripts/report_quality_business_impact.py tests/fixtures/quality_business_impact_example.synthetic.json
 ```
 
 ### Separate illustrative capacity calculator

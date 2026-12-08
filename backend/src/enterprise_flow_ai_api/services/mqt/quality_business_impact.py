@@ -6,7 +6,6 @@ customer outcomes, access application data, or persist measurements.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from statistics import median
 from typing import Any
 
 

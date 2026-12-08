@@ -574,3 +574,56 @@ def test_sample_specification_question_still_requires_document_citation(monkeypa
 
     assert result.status == "INSUFFICIENT_EVIDENCE"
     assert result.citations == ()
+
+
+
+@pytest.mark.parametrize(
+    ("phase", "failure_target"),
+    [("query_embedding", "embedding"), ("answer_generation", "generation")],
+)
+def test_quality_rag_logs_safe_provider_failure_phase_without_sensitive_text(
+    monkeypatch, caplog, phase, failure_target
+):
+    import logging
+
+    from enterprise_flow_ai_api.ai.exceptions import AIProviderError
+
+    secret_detail = "PRIVATE_PROMPT_OR_DOCUMENT_CONTENT"
+    embedding_gateway = _embedding_gateway()
+    ai_gateway = MagicMock()
+    ai_gateway.generate = AsyncMock()
+    failure = AIProviderError("safe wrapper")
+    failure.__cause__ = RuntimeError(secret_detail)
+
+    if failure_target == "embedding":
+        embedding_gateway.embed.side_effect = failure
+    else:
+        monkeypatch.setattr(
+            rag, "retrieve_approved_document_chunks", MagicMock(return_value=[])
+        )
+        ai_gateway.generate.side_effect = failure
+
+    with caplog.at_level(logging.ERROR, logger=rag.__name__):
+        with pytest.raises(AIProviderError):
+            asyncio.run(
+                rag.answer_quality_question(
+                    MagicMock(),
+                    organization_id=uuid4(),
+                    membership_id=uuid4(),
+                    facility_id=uuid4(),
+                    question="Which recorded test failed?",
+                    embedding_gateway=embedding_gateway,
+                    ai_gateway=ai_gateway,
+                    quality_evidence={"sample": {"status": "FAILED"}},
+                )
+            )
+
+    diagnostic = next(
+        record for record in caplog.records
+        if record.message == "Quality RAG provider operation failed"
+    )
+    assert diagnostic.quality_rag_phase == phase
+    assert diagnostic.ai_provider == "configured_gateway"
+    assert diagnostic.provider_error_type == "RuntimeError"
+    assert secret_detail not in caplog.text
+    assert "Which recorded test failed?" not in caplog.text

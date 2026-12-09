@@ -190,6 +190,10 @@ async function evaluateCase(page: Page, item: LiveEvaluationCase, testInfo: Test
       expect(payload.model).toBeTruthy()
     }
     expect(citations.length).toBeGreaterThanOrEqual(item.minimum_citations ?? 1)
+    expect(
+      measurement.citations.every(citation => citation.valid),
+      'Every returned citation must include complete source provenance.',
+    ).toBe(true)
 
     if (measurement.retrieval_observed) {
       const missing = measurement.expected_source_ids.filter(

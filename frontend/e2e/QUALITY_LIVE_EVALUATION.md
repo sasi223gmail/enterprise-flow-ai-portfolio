@@ -32,10 +32,11 @@ Edit the local cases file:
 - Replace the sample and batch identifiers if those examples are not present in your guarded database.
 - Set expected_source_ids to the exact retrieved document chunk-set UUIDs expected for each case. Do not use citation markers (for example, `S1`) or document titles. Empty arrays are permitted for an initial connectivity run, but retrieval success and evidence coverage will be null until expected IDs are supplied.
 - Keep expected_provider set to gemini for scenarios intended to verify Gemini execution.
-- For a grounded answer use expected_status ANSWERED and minimum_citations 1.
+- For approved-document or specification-grounded answers, use expected_status ANSWERED and minimum_citations 1. These answers must cite approved document sources.
+- For operational sample/batch summaries grounded in authorized MQT records, use expected_status ANSWERED and minimum_citations 0. These cases may legitimately return no document citations: retrieved document chunks do not become citations unless the answer explicitly cites their source markers. Do not weaken the citation requirement for specification, requirement, or document-derived claims.
 - For a deliberate no-approved-evidence scenario use expected_status INSUFFICIENT_EVIDENCE, expected_provider null, and minimum_citations 0.
 
-The checked-in example uses synthetic Northstar identifiers and is not a guarantee that these records or approved documents exist in every database.
+The checked-in example keeps a citation requirement for the approved-quality question and sets the two operational MQT summary cases to zero minimum citations. The example uses synthetic Northstar identifiers and is not a guarantee that these records or approved documents exist in every database.
 
 ## Run the live suite
 

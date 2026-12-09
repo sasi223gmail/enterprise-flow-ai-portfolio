@@ -23,6 +23,7 @@ const sampleNumber = 'SMP-BAT-2026-000125-001'
 const answer: QualityTeamAgentAnswer = {
   answer: 'The sample is recorded as PASSED. Its measurements meet the recorded plan criteria.',
   status: 'ANSWERED',
+  retrieved_source_ids: ['S1'],
   citations: [{
     source_id: 'S1',
     document_id: 'doc-1',

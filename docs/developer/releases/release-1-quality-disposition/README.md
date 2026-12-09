@@ -260,7 +260,7 @@ The end-to-end scenario, screenshots, architecture details, evaluation results, 
 
 ## Quality Team Agent implementation and technical references
 
-- [Governed MQT Quality-Document Retrieval — MQT quality-document RAG foundation](governed-mqt-quality-document-retrieval-rag-quality-requirements.md)
+- [Governed MQT Quality-Document Retrieval — MQT quality-document RAG foundation](stage-9-rag-quality-requirements.md)
 - [Quality Team Agent — Tool Workflow, Routes, and Validation](stage-10-quality-assistant-tools.md)
 
 - [Quality Team Agent — Requirements, Gaps, and Future Development](quality-team-agent-requirements-and-roadmap.md) — current Q&A test findings, proposed business/technical requirements, evaluation framework, and future roadmap.

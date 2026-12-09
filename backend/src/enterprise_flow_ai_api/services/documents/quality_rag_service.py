@@ -340,6 +340,9 @@ async def answer_quality_question(
             citations=(),
             provider=response.provider,
             model=response.model,
+            retrieved_source_ids=tuple(
+                dict.fromkeys(str(item.chunk_set_id) for item in retrieved)
+            ),
         )
 
     return QualityRAGAnswer(

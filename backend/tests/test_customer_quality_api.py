@@ -732,3 +732,57 @@ def test_standalone_assistant_allows_organization_documents_without_shared_facil
     )
     db.commit.assert_not_called()
 
+
+
+def test_customer_catalog_requires_dedicated_organization_permission(
+    client, db, principal, monkeypatch
+):
+    customers = [
+        SimpleNamespace(
+            customer_code="MARS01",
+            display_name="Mars",
+            is_synthetic=True,
+        )
+    ]
+    db.scalars.return_value.all.return_value = customers
+    permission = Mock()
+    monkeypatch.setattr(api, "require_permission", permission)
+
+    response = client.get("/api/v1/quality/customers")
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {
+            "customer_code": "MARS01",
+            "display_name": "Mars",
+            "is_synthetic": True,
+        }
+    ]
+    permission.assert_called_once_with(
+        db,
+        principal=principal,
+        permission_code="quality.customers.read",
+        facility_id=None,
+    )
+
+
+def test_customer_catalog_denies_members_without_organization_permission(
+    client, db, principal, monkeypatch
+):
+    from fastapi import HTTPException
+
+    permission = Mock(
+        side_effect=HTTPException(
+            status_code=403,
+            detail="The required permission is not assigned for this resource.",
+        )
+    )
+    monkeypatch.setattr(api, "require_permission", permission)
+
+    response = client.get("/api/v1/quality/customers")
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == (
+        "The required permission is not assigned for this resource."
+    )
+    db.scalars.assert_not_called()

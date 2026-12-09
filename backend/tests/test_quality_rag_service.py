@@ -42,6 +42,7 @@ def test_quality_question_uses_query_embedding_and_approved_retrieval(monkeypatc
         page_end=4,
         section_path="3.2 Acceptance criteria",
     )
+    chunk_set_id = uuid4()
     retrieved = [
         rag.RetrievedDocumentChunk(
             chunk=chunk,
@@ -49,7 +50,7 @@ def test_quality_question_uses_query_embedding_and_approved_retrieval(monkeypatc
             document_id=uuid4(),
             document_title="MQT Inspection Standard",
             document_version_number=3,
-            chunk_set_id=uuid4(),
+            chunk_set_id=chunk_set_id,
             facility_id=facility_id,
         )
     ]
@@ -86,6 +87,7 @@ def test_quality_question_uses_query_embedding_and_approved_retrieval(monkeypatc
     assert len(result.citations) == 1
     assert result.citations[0].source_id == "S1"
     assert result.citations[0].document_title == "MQT Inspection Standard"
+    assert result.retrieved_source_ids == (str(chunk_set_id),)
     embedding_gateway.embed.assert_awaited_once()
     request = embedding_gateway.embed.await_args.args[0]
     assert request.task_type == EmbeddingTaskType.RETRIEVAL_QUERY

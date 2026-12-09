@@ -48,9 +48,13 @@ def client(db, principal):
 
 
 def test_standalone_assistant_works_without_sample_number(client, db, principal, monkeypatch):
+    chunk_set_id = uuid4()
     citation = SimpleNamespace(source_id="S1", document_id=uuid4(), document_title="Northstar Quality Standard",
-        document_version=2, chunk_id=uuid4(), chunk_set_id=uuid4(), page_start=4, page_end=4, section_path="4.2")
-    answer = QualityRAGAnswer("The approved criteria are in [S1].", "ANSWERED", (citation,), "gemini", "gemini-test")
+        document_version=2, chunk_id=uuid4(), chunk_set_id=chunk_set_id, page_start=4, page_end=4, section_path="4.2")
+    answer = QualityRAGAnswer(
+        "The approved criteria are in [S1].", "ANSWERED", (citation,),
+        "gemini", "gemini-test", retrieved_source_ids=(str(chunk_set_id),),
+    )
     monkeypatch.setattr(api, "require_permission", Mock())
     monkeypatch.setattr(api, "_require_authorized_human", Mock())
     monkeypatch.setattr(api, "create_embedding_gateway", Mock(return_value=Mock()))
@@ -61,6 +65,7 @@ def test_standalone_assistant_works_without_sample_number(client, db, principal,
     assert response.status_code == 200
     assert response.json()["status"] == "ANSWERED"
     assert response.json()["citations"][0]["document_title"] == "Northstar Quality Standard"
+    assert response.json()["retrieved_source_ids"] == [str(chunk_set_id)]
     assert generate.await_args.kwargs["customer_chunk_set_id"] is None
     assert generate.await_args.kwargs["before_generation"] == db.rollback
     db.commit.assert_not_called()

@@ -69,8 +69,10 @@ QUALITY_INSPECTION_MEASUREMENTS_RECORD = PermissionDefinition(
 QUALITY_CUSTOMERS_READ = PermissionDefinition(
     code="quality.customers.read",
     name="Read quality customer catalogue",
-    description=("Read active customer names and codes for the authenticated organization; "
-                 "does not grant access to inspection or sample records."),
+    description=(
+        "Read active customer names and codes for the authenticated organization; "
+        "does not grant access to inspection or sample records."
+    ),
 )
 
 QUALITY_INSPECTIONS_READ = PermissionDefinition(
@@ -119,8 +121,7 @@ DOCUMENTS_RAG_REVOKE = PermissionDefinition(
     code="documents.rag.revoke",
     name="Revoke document RAG retrieval approval",
     description=(
-        "Revoke a previously approved MQT quality document version "
-        "from AI retrieval."
+        "Revoke a previously approved MQT quality document version from AI retrieval."
     ),
 )
 

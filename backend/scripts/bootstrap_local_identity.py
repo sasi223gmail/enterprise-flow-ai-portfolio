@@ -16,8 +16,8 @@ from enterprise_flow_ai_api.core.permission_catalog import (
     DOCUMENTS_RAG_APPROVE,
     DOCUMENTS_RAG_RETRIEVE,
     DOCUMENTS_RAG_REVOKE,
-    QUALITY_INSPECTIONS_READ,
     QUALITY_CUSTOMERS_READ,
+    QUALITY_INSPECTIONS_READ,
 )
 from enterprise_flow_ai_api.db.session import SessionLocal, engine
 from enterprise_flow_ai_api.models.identity import (
@@ -115,10 +115,7 @@ def main() -> None:
     print(f"  Customer role: {CUSTOMER_ROLE_NAME} ({CUSTOMER_ROLE_CODE})")
     print(f"  Permission:   {QUALITY_CUSTOMERS_READ.code}")
     print(f"  Permission:   {DOCUMENTS_RAG_RETRIEVE.code}")
-    print(
-        f"  Governance role: {GOVERNOR_ROLE_NAME} "
-        f"({GOVERNOR_ROLE_CODE})"
-    )
+    print(f"  Governance role: {GOVERNOR_ROLE_NAME} ({GOVERNOR_ROLE_CODE})")
     print(f"  Permission:   {DOCUMENTS_RAG_APPROVE.code}")
     print(f"  Permission:   {DOCUMENTS_RAG_REVOKE.code}")
     print("  Governance role is provisioned but not assigned to any user.")
@@ -140,7 +137,9 @@ def main() -> None:
             )
         password = settings.migration_password.get_secret_value()
         if not password:
-            raise RuntimeError("EF_MIGRATION_PASSWORD is required for the test database.")
+            raise RuntimeError(
+                "EF_MIGRATION_PASSWORD is required for the test database."
+            )
         test_url = URL.create(
             "postgresql+psycopg",
             username=settings.migration_user,
@@ -155,9 +154,7 @@ def main() -> None:
             database = connection.execute(
                 text("SELECT current_database()")
             ).scalar_one()
-            database_user = connection.execute(
-                text("SELECT current_user")
-            ).scalar_one()
+            database_user = connection.execute(text("SELECT current_user")).scalar_one()
         if (
             database != settings.database_testdb_name
             or database == settings.database_name
@@ -173,7 +170,11 @@ def main() -> None:
     # Prevent SQLAlchemy development echo from printing bound identity values.
     db_engine.echo = False
 
-    db = SessionLocal() if args.database == "application" else Session(db_engine, autoflush=False, expire_on_commit=False)
+    db = (
+        SessionLocal()
+        if args.database == "application"
+        else Session(db_engine, autoflush=False, expire_on_commit=False)
+    )
 
     try:
         with db.begin():

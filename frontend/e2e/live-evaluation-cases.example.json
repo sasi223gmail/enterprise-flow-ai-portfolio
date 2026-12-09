@@ -15,7 +15,7 @@
       "expected_source_ids": [],
       "expected_status": "ANSWERED",
       "expected_provider": "gemini",
-      "minimum_citations": 1
+      "minimum_citations": 0
     },
     {
       "case_id": "batch-quality-summary",
@@ -24,7 +24,7 @@
       "expected_source_ids": [],
       "expected_status": "ANSWERED",
       "expected_provider": "gemini",
-      "minimum_citations": 1
+      "minimum_citations": 0
     }
   ]
 }

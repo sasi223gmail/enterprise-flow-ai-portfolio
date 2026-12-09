@@ -299,16 +299,16 @@ This is a theoretical capacity-value calculation. It assumes the volume, time di
 
 ## Acceptance criteria for this portfolio capability
 
-- [ ] All displayed metrics have definitions, units, and a documented source.
-- [ ] Technical metrics are generated from repeatable tests or instrumented runs, not hardcoded sample values.
-- [ ] Evaluation results include test-set version, run date, sample count, numerator, and denominator.
-- [ ] Evidence coverage and citation validity are reported as separate measures.
-- [ ] Synthetic scenario inputs are explicitly labelled assumptions.
-- [ ] Illustrative capacity value is not called actual savings, ROI, or customer benefit.
-- [ ] No real customer, user adoption, satisfaction, or production outcome is implied.
-- [ ] AI-assisted preparation time is not confused with total investigation or disposition time.
-- [ ] Human review and approval boundaries remain unchanged.
-- [ ] No database migration, schema change, quality-record mutation, or document-governance change is required for the initial documentation increment.
+- [x] All reported metrics have definitions, units, and a documented source.
+- [x] Technical metrics are generated from repeatable evaluation runs or instrumented live test runs, not hardcoded sample values.
+- [x] Evaluation results include test-set version, run date, sample count, and metric numerators/denominators.
+- [x] Evidence coverage and citation validity are reported as separate measures; retrieval is counted only when observed.
+- [x] Synthetic scenario inputs are explicitly labelled assumptions.
+- [x] Illustrative capacity value is not called actual savings, ROI, or customer benefit.
+- [x] No real customer, user adoption, satisfaction, or production outcome is implied.
+- [x] AI-assisted preparation time is not confused with total investigation or disposition time.
+- [x] Human review and approval boundaries remain unchanged.
+- [x] No database migration, schema change, quality-record mutation, or document-governance change is required for this measurement capability.
 
 ## Current status and change control
 

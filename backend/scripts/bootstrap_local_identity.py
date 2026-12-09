@@ -17,6 +17,7 @@ from enterprise_flow_ai_api.core.permission_catalog import (
     DOCUMENTS_RAG_RETRIEVE,
     DOCUMENTS_RAG_REVOKE,
     QUALITY_INSPECTIONS_READ,
+    QUALITY_CUSTOMERS_READ,
 )
 from enterprise_flow_ai_api.db.session import SessionLocal, engine
 from enterprise_flow_ai_api.models.identity import (
@@ -38,6 +39,8 @@ ROLE_CODE = "QUALITY_VIEWER"
 ROLE_NAME = "Quality Viewer"
 GOVERNOR_ROLE_CODE = "QUALITY_DOCUMENT_GOVERNOR"
 GOVERNOR_ROLE_NAME = "Quality Document Governor"
+CUSTOMER_ROLE_CODE = "QUALITY_CUSTOMER_VIEWER"
+CUSTOMER_ROLE_NAME = "Quality Customer Catalogue Viewer"
 PROVIDER = "MICROSOFT_ENTRA"
 
 
@@ -109,6 +112,8 @@ def main() -> None:
     print(f"  Facility:     {FACILITY_NAME} ({FACILITY_CODE})")
     print(f"  Role:         {ROLE_NAME} ({ROLE_CODE})")
     print(f"  Permission:   {QUALITY_INSPECTIONS_READ.code}")
+    print(f"  Customer role: {CUSTOMER_ROLE_NAME} ({CUSTOMER_ROLE_CODE})")
+    print(f"  Permission:   {QUALITY_CUSTOMERS_READ.code}")
     print(f"  Permission:   {DOCUMENTS_RAG_RETRIEVE.code}")
     print(
         f"  Governance role: {GOVERNOR_ROLE_NAME} "
@@ -215,6 +220,7 @@ def main() -> None:
                     DOCUMENTS_RAG_RETRIEVE,
                     DOCUMENTS_RAG_APPROVE,
                     DOCUMENTS_RAG_REVOKE,
+                    QUALITY_CUSTOMERS_READ,
                 )
             ]
 
@@ -232,6 +238,25 @@ def main() -> None:
                     "description": (
                         "Read-only access to quality inspections "
                         "at the assigned facility."
+                    ),
+                    "status": "ACTIVE",
+                },
+            )
+
+            customer_role = get_or_create(
+                db,
+                Role,
+                lookup=[
+                    Role.organization_id == organization.id,
+                    Role.code == CUSTOMER_ROLE_CODE,
+                ],
+                values={
+                    "organization_id": organization.id,
+                    "code": CUSTOMER_ROLE_CODE,
+                    "name": CUSTOMER_ROLE_NAME,
+                    "description": (
+                        "Read-only access to the organization customer catalogue; "
+                        "does not grant inspection or sample access."
                     ),
                     "status": "ACTIVE",
                 },
@@ -294,6 +319,7 @@ def main() -> None:
                 permission_by_code[QUALITY_INSPECTIONS_READ.code],
                 permission_by_code[DOCUMENTS_RAG_RETRIEVE.code],
             )
+            customer_permissions = (permission_by_code[QUALITY_CUSTOMERS_READ.code],)
             governor_permissions = (
                 permission_by_code[DOCUMENTS_RAG_APPROVE.code],
                 permission_by_code[DOCUMENTS_RAG_REVOKE.code],
@@ -376,6 +402,7 @@ def main() -> None:
             for target_role, role_permissions in (
                 (role, viewer_permissions),
                 (governor_role, governor_permissions),
+                (customer_role, customer_permissions),
             ):
                 for permission in role_permissions:
                     role_permission = db.get(
@@ -429,11 +456,33 @@ def main() -> None:
                     )
                 )
 
+            customer_assignment = db.scalar(
+                select(UserRoleAssignment).where(
+                    UserRoleAssignment.organization_id == organization.id,
+                    UserRoleAssignment.membership_id == membership.id,
+                    UserRoleAssignment.role_id == customer_role.id,
+                    UserRoleAssignment.facility_id.is_(None),
+                    UserRoleAssignment.status == "ACTIVE",
+                )
+            )
+            if customer_assignment is None:
+                db.add(
+                    UserRoleAssignment(
+                        organization_id=organization.id,
+                        membership_id=membership.id,
+                        role_id=customer_role.id,
+                        facility_id=None,
+                        status="ACTIVE",
+                    )
+                )
+
         print()
         print("Bootstrap committed successfully.")
         print("Organization: NORTHSTAR")
         print("Facility:     MIAMI")
-        print("Role:         QUALITY_VIEWER")
+        print("Role:         QUALITY_VIEWER (MIAMI facility only)")
+        print("Role:         QUALITY_CUSTOMER_VIEWER (organization scope)")
+        print("Permission:   quality.customers.read")
         print("Permission:   quality.inspections.read")
         print("Permission:   documents.rag.retrieve")
         print("Governance role: QUALITY_DOCUMENT_GOVERNOR (not assigned)")

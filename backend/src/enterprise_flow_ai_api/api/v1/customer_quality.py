@@ -98,7 +98,7 @@ class ResolvedSpecificationResponse(BaseModel):
 @router.get("/customers", response_model=list[CustomerListItem])
 def list_quality_customers(db: DB, principal: PRINCIPAL) -> list[CustomerListItem]:
     """List active customers in the authenticated organization."""
-    require_permission(db, principal=principal, permission_code="quality.inspections.read", facility_id=None)
+    require_permission(db, principal=principal, permission_code="quality.customers.read", facility_id=None)
     rows = db.scalars(select(Customer).where(Customer.organization_id == principal.organization.id, Customer.status == "ACTIVE").order_by(Customer.customer_code)).all()
     return [CustomerListItem(customer_code=row.customer_code, display_name=row.display_name, is_synthetic=row.is_synthetic) for row in rows]
 

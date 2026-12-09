@@ -21,6 +21,7 @@ const answer: QualityTeamAgentAnswer = {
   answer: 'The approved MQT procedure requires documented review of active quality holds.',
   status: 'ANSWERED',
   citations: [],
+  retrieved_source_ids: [],
   provider: 'gemini',
   model: 'gemini-3.5-flash-lite',
   customer_code: null,

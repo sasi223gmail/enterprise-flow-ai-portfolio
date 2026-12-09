@@ -21,6 +21,7 @@ const answer: QualityTeamAgentAnswer = {
   answer: 'The approved MQT procedure requires documented review of active quality holds.',
   status: 'ANSWERED',
   citations: [],
+  retrieved_source_ids: [],
   provider: 'gemini',
   model: 'gemini-3.5-flash-lite',
   customer_code: null,
@@ -88,11 +89,12 @@ describe('Standalone Quality Team Agent workspace', () => {
     )
   })
 
-  it('allows customer context without requiring product code or effective date', async () => {
+  it('requires a product code when customer context is selected', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,
       json: async () => [{ customer_code: 'MARS01', display_name: 'Mars Foods', is_synthetic: true }],
     }))
+    mockedAskAgent.mockResolvedValue(answer)
     render(<StandaloneQualityAssistant />)
     await screen.findByRole('option', { name: /Mars Foods/ })
 
@@ -102,18 +104,26 @@ describe('Standalone Quality Team Agent workspace', () => {
     fireEvent.change(screen.getByLabelText('Your question $'), {
       target: { value: 'What customer requirements apply?' },
     })
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
 
-    mockedAskAgent.mockResolvedValue(answer)
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter a product code when customer context is selected.',
+    )
+    expect(mockedAskAgent).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText(/Product code/), {
+      target: { value: 'NS-CHIPS' },
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
 
     expect(await screen.findByText(answer.answer)).toBeInTheDocument()
     expect(mockedAskAgent).toHaveBeenCalledWith(
       'What customer requirements apply?',
-      { customer_code: 'MARS01' },
+      { customer_code: 'MARS01', product_code: 'NS-CHIPS' },
     )
   })
 
-  it('exposes the question and customer reference markers in their accessible labels and guidance', async () => {
+  it('exposes the question and customer reference markers in accessible labels and guidance', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: false,
       status: 503,
@@ -123,11 +133,10 @@ describe('Standalone Quality Team Agent workspace', () => {
     expect(screen.getByLabelText('Your question $')).toBeInTheDocument()
     expect(screen.getByLabelText('Customer context (optional) #')).toBeInTheDocument()
     expect(screen.getByText(
-      '$ Only the question is required. All context fields are optional. Leave them blank for general MQT questions. Answers are evidence-grounded, advisory, and read-only.',
+      '$ Only the question is required for general MQT questions. When customer context is selected, provide a product code as well. Sample, batch, and effective-date context remain optional. Answers are evidence-grounded, advisory, and read-only.',
     )).toBeInTheDocument()
     expect(await screen.findByRole('status')).toHaveTextContent(
       '# Customer-specific context is unavailable for this account. You can still ask general MQT questions or investigate an authorized sample or batch.',
     )
   })
-
 })

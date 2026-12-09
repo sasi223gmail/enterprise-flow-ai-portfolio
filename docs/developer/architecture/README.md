@@ -1,4 +1,22 @@
-# EnterpriseFlow AI — Architecture Overview
+# EnterpriseFlow AI — FDE Architecture and Engineering Overview
+
+This document explains how the portfolio translates an operational manufacturing-quality problem into an integrated enterprise application. It is written for engineers and technical reviewers who want to understand the solution boundaries behind the [FDE portfolio story](../../../README.md).
+
+## FDE solution lifecycle
+
+| Delivery stage | Engineering question | EnterpriseFlow AI implementation |
+|---|---|---|
+| Discover | What problem is the business trying to solve? | Quality investigation, specification review, evidence gaps, holds, and disposition workflows |
+| Define | What does a safe and useful outcome require? | Typed contracts, deterministic rules, explicit evidence requirements, and acceptance criteria |
+| Design | Where should responsibilities live? | Modular-monolith API, domain services, identity boundary, data layer, AI orchestration, and governance |
+| Integrate | How does the solution fit the enterprise environment? | React, FastAPI, PostgreSQL, Entra ID, governed documents, pgvector, and Gemini |
+| Govern | What must the AI never bypass? | Tenant/facility authorization, approved-source retrieval, human approval, audit, and read-only agent boundaries |
+| Evaluate | How do we know the system behaves as intended? | Unit/integration tests, deterministic browser evaluation, separate live evaluation, provenance validation |
+| Measure | How could operational value be established? | Separate technical metrics, operational workflow observations, illustrative scenarios, and future customer-pilot outcomes |
+
+The architecture is intentionally explicit about what is implemented, what remains an acceptance activity, and what is only a future direction. It does not claim a multi-agent system or unrestricted autonomous execution.
+
+## Architecture direction
 
 ## Architecture direction
 
@@ -17,6 +35,8 @@ The architecture separates business rules, application services, data access, AI
 7. **Cloud platform:** Microsoft Azure.
 
 ## Implemented backend foundation
+
+The implementation below is the technical foundation for the FDE delivery story: business rules and access control are enforced by the application, while the AI layer consumes bounded evidence and returns a validated explanation.
 
 ### Verification evidence note
 

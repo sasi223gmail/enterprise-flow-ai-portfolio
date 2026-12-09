@@ -4,7 +4,7 @@
 **Business domain:** Manufacturing Quality (MQT)  
 **Document type:** Living requirements and design discussion record  
 **Status:** Proposed requirements; implementation changes require separate approval  
-**Last updated:** 2026-12-07
+**Last updated:** 2026-12-08
 
 ## 1. Purpose and scope
 
@@ -445,6 +445,17 @@ The checklist below is the active planning view for the Quality Team Agent and g
 - [ ] Record whether each outcome is an expected governance exclusion, ingestion/processing gap, metadata/filter mismatch, retrieval/ranking issue, or confirmed defect.
 - [ ] Preserve all governance decisions. Do not approve, revoke, re-embed, re-chunk, seed, or mutate documents merely to make a Q&A test pass.
 
+### P0 — Specification requirement resolution and structured criteria
+
+- [ ] Define and implement deterministic, per-measurement specification resolution using this precedence: **customer-specific approved requirement → product-specific approved requirement → Northstar default approved requirement**. A more specific source overrides only the measurements it explicitly defines; unresolved measurements continue to the next applicable level.
+- [ ] Apply resolution only to requirements that are approved, effective for the relevant date, and applicable to the organization, customer, product, and facility. Preserve tenant/facility authorization boundaries.
+- [ ] Verify the existing specification and requirement models, uniqueness constraints, scope semantics, and resolver behavior before changing code or data. Confirm how customer-specific specifications are associated with both customer and product.
+- [ ] Perform read-only inspection of approved customer-specific, product-specific, and Northstar-default requirement records, including the source document, revision, effective dates, units, and governance decision. In particular, verify whether the Northstar default defines an approved `COLOR_VALUE` criterion before using it as fallback.
+- [ ] Add structured requirement records for the three NS-CHIPS Revision 2 criteria (moisture, particle size, and viscosity) only after validating the target specification identity, source lineage, and any customer-specific overrides. Do not create a `COLOR_VALUE` limit from the sample result or inspection plan.
+- [ ] Add automated tests for customer-over-product precedence, product-over-default fallback, per-measurement fallback when a higher-priority source omits a criterion, effective-date/version selection, conflicting or duplicate applicable requirements, and insufficient-evidence behavior.
+- [ ] Return requirement-level provenance in assistant evidence: selected specification identity/revision, source scope (customer/product/Northstar default), effective date, measurement code, unit, and source citation. Clearly label synthetic Stage 9 test values as synthetic and not production/customer standards.
+- [ ] Keep this as current roadmap enhancement work; Stage 9 and Stage 10 remain closed. No stage reopening, database write, document governance action, or migration is authorized by this checklist.
+
 ### P1 — Complete validation evidence
 - [ ] Resolve the verified UI/API customer-context mismatch: the standalone workspace permits a customer selection without a product code, but `POST /api/v1/quality/assistant` requires `customer_code` and `product_code` together. Decide whether the UI should require a product before submission or whether the API contract should change; implement and add regression coverage before describing this path as fully supported.
 
@@ -495,4 +506,4 @@ Maintain a separate implementation decision log so future discussions distinguis
 
 **Document classification:** Engineering requirements and future design reference  
 **Status:** Living document; proposals pending review and approval  
-**Change history:** 2026-12-07 — Initial baseline and requirements roadmap recorded; expanded with nine Quality Team Agent Q&A results, COA governance diagnostic, and active outstanding-work checklist.
+**Change history:** 2026-12-08 — Added current-roadmap work for customer/product/Northstar-default specification resolution and structured acceptance criteria; Stage 9 and Stage 10 remain closed. 2026-12-07 — Initial baseline and requirements roadmap recorded; expanded with nine Quality Team Agent Q&A results, COA governance diagnostic, and active outstanding-work checklist.

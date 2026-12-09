@@ -1,151 +1,181 @@
 # EnterpriseFlow AI
+### An FDE-oriented portfolio in enterprise application engineering and governed agentic AI
 
-**An enterprise application engineering portfolio demonstrating AI-assisted manufacturing quality workflows.**
+**From operational problem discovery to an integrated, evidence-grounded AI workflow—with business-value measurement built in.**
 
-EnterpriseFlow AI is an end-to-end portfolio application that brings together a React experience, a Python/FastAPI service layer, PostgreSQL, enterprise identity, controlled business workflows, and a governed AI assistant. Its first delivery focuses on manufacturing quality investigation and human-controlled disposition.
+EnterpriseFlow AI is a hands-on enterprise application portfolio built around a realistic manufacturing quality scenario. It demonstrates how an experienced enterprise technology professional can translate operational needs into a governed AI-enabled solution: understand the workflow, clarify requirements, integrate business systems, enforce enterprise controls, deliver an AI assistant, evaluate its behavior, and define how outcomes should be measured.
 
-The project demonstrates how an engineer can translate operational requirements into an integrated enterprise solution: discover business context, enforce tenant and facility boundaries, connect systems, retrieve governed evidence, and keep consequential decisions with authorized people.
+The project uses a fictional demonstration organization, **Northstar Chocolate Manufacturing Group**, and synthetic records. It is a portfolio demonstration—not a customer deployment or a claim of realized customer ROI.
+
+[Explore the architecture](docs/developer/architecture/README.md) · [Read the FDE solution story](docs/developer/releases/release-1-quality-disposition/README.md) · [Review Business Value Measurement](docs/developer/releases/release-1-quality-disposition/business-value-measurement.md) · [Developer guide](docs/developer/README.md)
+
+---
+
+## The portfolio story: how an FDE approaches an enterprise problem
+
+A Forward Deployed Engineer works at the intersection of customer operations, product engineering, and delivery. The work is not simply implementing a requested feature. It is understanding the customer's environment, translating ambiguous needs into an actionable solution, integrating with enterprise systems, and proving that the solution behaves safely and creates measurable value.
+
+EnterpriseFlow AI uses one end-to-end manufacturing quality scenario to demonstrate that delivery mindset.
+
+| FDE delivery responsibility | How the project demonstrates it |
+|---|---|
+| Understand the business problem | Models sample failures, batch investigations, specifications, evidence gaps, quality holds, and disposition workflows |
+| Discover and clarify requirements | Defines business context, user needs, acceptance rules, evidence expectations, and workflow boundaries |
+| Translate business to technology | Maps quality operations into domain services, APIs, data contracts, identity, and UI workflows |
+| Design an enterprise solution | Uses a modular-monolith architecture with explicit application, data, AI, and governance boundaries |
+| Integrate into the environment | Connects React, FastAPI, PostgreSQL, Microsoft Entra ID, governed documents, and Gemini through controlled interfaces |
+| Deliver a useful AI capability | Implements a unified Quality Team Agent that combines authorized operational evidence and approved document retrieval |
+| Establish trust and controls | Enforces tenant/facility authorization, source provenance, evidence-gap disclosure, human approval, and auditability |
+| Evaluate and improve | Separates deterministic regression, live AI/retrieval evaluation, technical metrics, and operational outcome measurement |
+| Communicate business value | Provides a measurement framework that distinguishes observed engineering results, illustrative assumptions, and future customer-validated outcomes |
+
+This is the central portfolio narrative: **problem discovery → solution design → enterprise integration → governed AI workflow → evaluation → business-value measurement.**
+
+## Flagship capability: Business Value Measurement
+
+Business Value Measurement is a first-class capability of this project—not an afterthought or a collection of dashboard numbers. It demonstrates how an FDE can define success before claiming impact, instrument the solution, and communicate evidence honestly.
+
+The framework separates three evidence classes:
+
+1. **Measured technical results** — repeatable evaluation and runtime measurements from the synthetic portfolio environment.
+2. **Illustrative operational scenarios** — explicitly assumed manual/assisted workflow inputs used to demonstrate a future value calculation.
+3. **Customer-validated outcomes** — baseline and outcome measurements collected with a real customer under an agreed pilot. These are not currently available.
+
+### What is implemented
+
+| Measurement layer | Capability | What it does—and does not prove |
+|---|---|---|
+| Technical AI evaluation | Offline evaluation-run aggregation | Calculates latency distributions, retrieval success, evidence coverage, citation validity, evaluation pass rate, and provider failure rate when the input contains the required observations |
+| Frontend regression | 50 deterministic Playwright cases: 40 Unified Quality Team Agent + 10 Sample Investigation | Measures mocked frontend behavior and browser test duration; it is not a live Gemini or retrieval-quality benchmark |
+| Live AI evaluation | Separate Entra-authenticated browser evaluation against the real backend, Gemini, and governed retrieval path | Captures API/browser latency, provider metadata, retrieved source IDs, and citation provenance where observed; results depend on curated test cases and available approved evidence |
+| Operational impact | Offline aggregation of per-investigation records | Calculates time differences, evidence completeness, escalation/acceptance rates, and optional cost metrics when supplied |
+| Illustrative capacity scenario | Separate assumption-based calculator | Shows potential capacity value from explicit inputs; it is not realized savings, cost reduction, or customer ROI |
+
+The implementation is intentionally transparent about missing observations: unavailable retrieval or outcome data remain null rather than being reported as zero or a false failure. The framework does not persist analytics, silently query operational databases, or turn mocked browser tests into claims about live AI quality.
+
+**Why this matters for FDE work:** it connects technical performance to the customer's operating workflow, defines the evidence required to assess outcomes, and creates a responsible path from a proof of concept to a measurable customer pilot.
+
+Read the [Business Value Measurement framework](docs/developer/releases/release-1-quality-disposition/business-value-measurement.md) for metric definitions, input contracts, CLI usage, assumptions, test boundaries, and pilot requirements.
+
+## Flagship solution: AI-assisted manufacturing quality
+
+**Release 1 — AI-Assisted Manufacturing Quality Disposition** is the current end-to-end business scenario.
+
+Quality teams need to investigate failed samples, understand batch context, compare measurements with applicable requirements, review approved procedures and specifications, identify missing evidence, and make controlled disposition decisions.
+
+The application brings those capabilities together through deterministic quality services and a unified **Quality Team Agent**.
+
+### Business capabilities
+
+- Sample and production-batch investigation with traceable operational evidence.
+- Deterministic inspection and measurement evaluation.
+- Nonconformance and quality-hold workflows.
+- Customer/product specification resolution with controlled precedence and source traceability.
+- Governed MQT quality-document retrieval using PostgreSQL/pgvector and Gemini embeddings.
+- Evidence-grounded assistant responses with citations and explicit insufficient-evidence behavior.
+- Disposition proposal and assigned human approval/rejection workflows.
+- Approval-controlled release of quality holds.
+- Technical and operational business-value measurement.
+
+### Agentic AI: bounded orchestration, not unrestricted autonomy
+
+The current implementation is a **single Unified Quality Team Agent** within a server-controlled orchestration flow. It coordinates bounded application capabilities—sample investigation, batch context, customer/product specification resolution, and governed document retrieval—to produce one evidence-grounded response.
+
+This is an agentic application pattern because the assistant is connected to contextual business capabilities and orchestrates evidence gathering as part of a workflow. It is **not** a multi-agent system, an unrestricted autonomous operator, or a model with direct database access. Broader autonomous planning and multi-agent coordination remain future directions, not delivered claims.
+
+The assistant is read-only for consequential quality state. It cannot approve dispositions, change inspection results, approve/revoke documents, or release quality holds. Deterministic application services and authorized human approvers retain those responsibilities.
+
+See the [Unified Quality Team Agent orchestration architecture](docs/developer/releases/release-1-quality-disposition/quality-team-agent-orchestration-architecture.md).
+
+## Enterprise architecture and engineering
+
+| Layer | Implementation |
+|---|---|
+| User experience | React, TypeScript, Vite |
+| API and application services | Python 3.12, FastAPI, SQLAlchemy |
+| Data platform | PostgreSQL 18; pgvector for governed MQT retrieval |
+| Identity | Microsoft Entra ID with backend-managed OIDC sessions |
+| AI integration | Provider-neutral AI gateway with Gemini adapter |
+| Retrieval | Approved-evidence retrieval, version-aware document lifecycle, citation provenance |
+| Workflow controls | Tenant/facility authorization, deterministic business rules, assigned human approval, audit records |
+| Local development | Docker Compose, uv, npm, Playwright |
+| Cloud direction | Microsoft Azure |
+
+The backend is a modular monolith. Business rules and authorization remain in application services and API boundaries; the LLM receives bounded, authorized evidence and does not receive unrestricted database access.
+
+## What this project demonstrates about enterprise FDE delivery
+
+- **Customer and stakeholder orientation:** start with operational users, process constraints, and business outcomes.
+- **Requirements discovery and business analysis:** turn ambiguous workflow needs into explicit requirements, contracts, and acceptance criteria.
+- **Enterprise solution architecture:** make integration, identity, security, data ownership, and operational boundaries part of the design.
+- **Cross-functional translation:** connect quality-domain language with application services, APIs, data models, and user experience.
+- **Integration engineering:** coordinate frontend, backend, identity, database, document retrieval, and AI provider boundaries.
+- **Responsible AI engineering:** ground answers in authorized evidence, validate provenance, expose uncertainty, and retain human decision authority.
+- **Outcome measurement:** distinguish technical evaluation from workflow impact and customer-validated value.
+- **Delivery discipline:** use incremental implementation, automated tests, explicit approval gates, documentation, and Git-based change control.
+
+## Delivery roadmap
+
+| Release | Business capability | Status |
+|---|---|---|
+| 1 | Manufacturing Quality Disposition and Quality Team Agent | Active portfolio delivery; implementation and broader acceptance are tracked separately |
+| 2 | Corrective Action Management | Planned |
+| 3 | Material and Batch Genealogy Investigation | Planned |
+| 4 | Customer Payment Reconciliation | Planned |
+| 5 | Document Processing and Approval | Planned |
+| 6 | Internal Quality Document Generation and Governance | Proposed requirements backlog; not approved for implementation |
+
+Release status and acceptance gaps are maintained in the [developer roadmap](docs/developer/README.md) and the [Release 1 requirements and roadmap](docs/developer/releases/release-1-quality-disposition/quality-team-agent-requirements-and-roadmap.md).
 
 ## Start here
 
-| I want to... | Start with |
+| If you want to... | Read |
 |---|---|
-| Understand the project and delivery roadmap | This README and the [Release 1 — Quality Team Agent roadmap](docs/developer/releases/release-1-quality-disposition/quality-team-agent-requirements-and-roadmap.md) |
-| Review the business solution | [Release 1 — AI-Assisted Manufacturing Quality Disposition](docs/developer/releases/release-1-quality-disposition/README.md) |
-| Understand the system architecture | [Architecture overview](docs/developer/architecture/README.md) |
-| Understand the unified Quality Team Agent | [Unified orchestration architecture](docs/developer/releases/release-1-quality-disposition/quality-team-agent-orchestration-architecture.md) |
-| Explore the frontend implementation | [Frontend README](frontend/README.md) |
-| Explore the backend implementation | [Backend README](backend/README.md) |
-| Clone and run it locally | [Third-Party Developer Quick Start](docs/developer/development/third-party-developer-quickstart.md) |
-| Configure backend, database, and local environment | [Local Development Environment Setup](docs/developer/development/local-environment-setup.md) |
-| Run the React frontend and understand sign-in | [Frontend and Microsoft Entra Setup](docs/developer/development/frontend-setup.md) |
-| Understand implementation details | [Developer documentation index](docs/developer/README.md) |
-| Contribute code | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Understand the FDE solution story and business workflow | [Release 1 — Quality solution](docs/developer/releases/release-1-quality-disposition/README.md) |
+| See how business value is defined and measured | [Business Value Measurement](docs/developer/releases/release-1-quality-disposition/business-value-measurement.md) |
+| Understand the agent and evidence orchestration | [Quality Team Agent architecture](docs/developer/releases/release-1-quality-disposition/quality-team-agent-orchestration-architecture.md) |
+| Review system boundaries and security | [Architecture overview](docs/developer/architecture/README.md) |
+| Explore requirements, gaps, and next increments | [Quality Team Agent roadmap](docs/developer/releases/release-1-quality-disposition/quality-team-agent-requirements-and-roadmap.md) |
+| Understand the human-led AI engineering approach | [Human–AI engineering workflow](docs/developer/collaboration/human-ai-engineering-workflow.md) |
+| Run the project locally | [Third-party developer quick start](docs/developer/development/third-party-developer-quickstart.md) |
+| Run deterministic and live browser evaluations | [Browser evaluation guide](frontend/e2e/README.md) |
+| Explore backend and frontend setup | [Backend README](backend/README.md) · [Frontend README](frontend/README.md) |
 
-## Project at a glance
+## Local developer quick start
 
-| Area | Technology / direction |
-|---|---|
-| Architecture | Modular monolith |
-| Backend | Python 3.12, FastAPI, SQLAlchemy, Alembic |
-| Data | PostgreSQL 18; pgvector for governed MQT document retrieval |
-| Frontend | React, TypeScript, Vite |
-| Identity | Microsoft Entra ID using backend-managed OIDC sessions |
-| AI | Provider-neutral gateway with Gemini adapter; Gemini generation and embeddings |
-| RAG | Approved-evidence retrieval, citation provenance, and governed document lifecycle |
-| Local environment | Docker Compose |
-| Cloud direction | Microsoft Azure |
+The repository is public and includes an MIT License. Clone the default branch and follow the environment guide:
 
-## Product overview
-
-**Release 1 — AI-Assisted Manufacturing Quality Disposition** is the first end-to-end business solution in the portfolio. It combines deterministic quality processing with an evidence-grounded **Quality Team Agent**. The agent helps quality personnel investigate samples and batches, understand applicable specifications, and identify missing evidence. It does not make formal disposition decisions or release quality holds.
-
-### Core capabilities
-
-
-- Deterministic quality inspection and measurement processing.
-- Nonconformance and quality-hold workflows.
-- Authenticated, tenant-aware and facility-aware quality APIs.
-- Disposition proposal and assigned human approval/rejection workflows.
-- Approval-controlled release of a quality hold for an approved RELEASE disposition.
-- Sample and production-batch investigation evidence.
-- Customer-specific product specification resolution with controlled fallback and customer isolation.
-- PostgreSQL/pgvector quality-document RAG foundation and governed retrieval.
-- A standalone Quality Team Agent workspace with evidence-grounded responses, citation validation, and insufficient-evidence abstention.
-- React frontend, FastAPI backend, automated tests, and CI workflows.
-
-The Quality Team Agent supports investigation; it does not independently approve dispositions, release quality holds, or bypass authorized human decisions.
-
-### Application layers
-
-```mermaid
-flowchart TB
-    U[Quality team user] --> FE[React + TypeScript frontend]
-    FE --> API[FastAPI REST API]
-    API --> AUTH[Entra OIDC + tenant and facility authorization]
-    API --> SVC[Quality application services]
-    SVC --> DB[(PostgreSQL 18 + pgvector)]
-    SVC --> AI[Provider-neutral AI gateway]
-    AI --> GEM[Gemini generation and embeddings]
-    DB --> GOV[Governed quality documents and audit records]
-    GOV --> SVC
-```
-
-The frontend, backend, data layer, and AI integration are documented separately for developers; the [architecture overview](docs/developer/architecture/README.md) explains their boundaries and security responsibilities.
-
-## Agentic AI direction
-
-EnterpriseFlow AI is being developed toward an agentic enterprise platform in which AI agents can understand business context, retrieve authorized evidence, coordinate application capabilities, and support multi-step workflows under explicit permissions and governance.
-
-The implemented Quality Team Agent and RAG orchestration provide a foundation for this direction. Broader autonomous and multi-agent workflows remain an evolving roadmap, not a claim that every planned agent capability is already delivered.
-
-## Release roadmap
-
-| Release | Application | Business team | Status |
-|---|---|---|---|
-| 1 | [Manufacturing Quality Disposition and Quality Team Agent](docs/developer/releases/release-1-quality-disposition/README.md) · [Quality Team Agent requirements and roadmap](docs/developer/releases/release-1-quality-disposition/quality-team-agent-requirements-and-roadmap.md) | Quality | In development |
-| 2 | Corrective Action Management | Quality / Manufacturing | Planned |
-| 3 | Material and Batch Genealogy Investigation | Quality / Production | Planned |
-| 4 | Customer Payment Reconciliation | Finance | Planned |
-| 5 | Document Processing and Approval | Operations / Finance | Planned |
-| 6 | Internal Quality Document Generation and Governance | Quality | Proposed; requirements backlog only |
-
-Release 6 consolidates deferred document-related requirements. It is not approved for implementation, schema changes, database mutations, or delivery commitments. See the [Release 6 requirements and deferred backlog](docs/developer/releases/release-6-internal-quality-document-generation-governance/README.md).
-
-## Architecture and engineering principles
-
-- Evidence-grounded AI responses with explicit unknowns and source traceability.
-- Tenant-aware and facility-aware authorization at application boundaries.
-- No unrestricted LLM access to the database.
-- Deterministic business rules for business-critical state transitions.
-- Human approval for consequential quality decisions.
-- Auditable workflows, automated tests, and explicit verification evidence.
-- Clear separation between implemented capabilities and roadmap items.
-
-See the [architecture overview](docs/developer/architecture/README.md) and [human–AI engineering workflow](docs/developer/collaboration/human-ai-engineering-workflow.md).
-
-## Developer onboarding
-
-The repository is public and includes an MIT License. Developers can clone the `main` branch, explore the source, run a local development environment, fork the project, and submit pull requests.
-
-**Quick start:**
-
-```bash
+~~~bash
 git clone https://github.com/sasi223gmail/enterprise-flow-ai-portfolio.git
 cd enterprise-flow-ai-portfolio
 git switch main
-```
+~~~
 
 Then follow the [Third-Party Developer Quick Start](docs/developer/development/third-party-developer-quickstart.md).
 
-A local clone is an independent development environment. It does not provide access to the maintainer's Microsoft Entra tenant, user accounts, database, Gemini credentials, or any hosted deployment. Developers must configure their own local services and credentials to exercise protected and AI-backed features. There is currently no hosted public demo or managed developer environment.
+A local clone does not provide access to the maintainer's Microsoft Entra tenant, user accounts, database, Gemini credentials, or a hosted deployment. Developers must configure their own local services and credentials. There is currently no hosted public demo or managed developer environment.
 
-## Security and data boundaries
+## Demo data, security, and evidence boundaries
 
-Use synthetic development data only. Never commit credentials, tokens, private keys, production records, or confidential employer/customer material. Do not connect a local clone to a production or shared database. Preserve tenant/facility authorization, document governance, audit behavior, and human approval controls.
+- Northstar and all associated customers, employees, batches, samples, measurements, and documents are synthetic demonstration data.
+- Do not commit credentials, tokens, private keys, production records, or confidential employer/customer material.
+- Do not connect a local clone to a production or shared database.
+- Preserve tenant/facility authorization, document governance, audit behavior, and human approval controls.
+- Do not present illustrative capacity calculations as realized savings or customer ROI.
+- Do not describe mocked UI tests as live AI/retrieval evaluations.
+- Do not describe the portfolio as a production deployment or claim customer adoption.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution expectations and security guidance.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [measurement framework](docs/developer/releases/release-1-quality-disposition/business-value-measurement.md).
 
 ## Project status and verification
 
-This is an actively developed portfolio project, not a claim of a fully deployed production service. The Governed MQT Quality-Document Retrieval implementation is present in `main`. Automated checks are available through GitHub Actions; consult the [Actions history](https://github.com/sasi223gmail/enterprise-flow-ai-portfolio/actions) for results associated with individual commits.
+This is an actively developed portfolio project. Source code, automated tests, and evaluation tooling are available in the repository, but passing automated tests do not by themselves establish customer acceptance, production deployment, or operational readiness. Verification statements must be tied to the exact commit and environment evaluated; historical test counts are snapshots, not guarantees for the current branch.
 
-Historical test counts in engineering notes are snapshots from specific commits and are not guarantees for the current branch head. Re-run the relevant checks against the exact commit being evaluated. Full authenticated browser acceptance and production deployment/operational readiness are separate validation activities and should not be inferred from passing unit tests or CI alone.
+## About the project
 
-## Human–AI collaboration
+This portfolio is intended to demonstrate enterprise application engineering and an FDE-oriented approach to delivering governed AI solutions. It is built around real-world enterprise integration patterns and a synthetic manufacturing quality use case.
 
-- The human project owner defines business requirements, prioritizes scope, evaluates trade-offs, and approves material design and implementation decisions.
-- AI assists with design exploration, code drafting, test scenarios, debugging hypotheses, and documentation.
-- Changes are reviewed against requirements, architecture, security boundaries, and test evidence before adoption.
-- Database migrations, authorization behavior, and consequential workflow changes use explicit review and approval gates.
+- **LinkedIn:** [Connect professionally](https://www.linkedin.com/in/sasiadusumilli/)
+- **GitHub:** [View the project owner's GitHub profile](https://github.com/sasi223gmail)
 
-See the [collaboration workflow](docs/developer/collaboration/human-ai-engineering-workflow.md).
-
-## Contact
-
-I'm interested in connecting with engineering leaders, developers, and teams working on enterprise AI, Agentic AI, and software engineering.
-
-- **LinkedIn:** [Connect with me](https://www.linkedin.com/in/sasiadusumilli/)
-- **GitHub:** [View my GitHub profile](https://github.com/sasi223gmail)
-
-Feel free to reach out for professional discussions, collaboration, or opportunities related to enterprise AI and application engineering.
+Professional discussions and opportunities related to enterprise application engineering, enterprise AI, and Forward Deployed Engineering are welcome.

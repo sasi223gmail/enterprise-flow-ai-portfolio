@@ -2,7 +2,7 @@
 
 **Release:** Release 1 — AI-Assisted Manufacturing Quality Disposition  
 **Capability:** Business Value & Outcomes Measurement  
-**Status:** Offline technical and operational metrics aggregation, report CLIs, unit tests, and a deterministic 50-case frontend evaluation suite implemented; live AI evaluation and runtime instrumentation remain separate validation work  
+**Status:** Offline technical and operational metrics aggregation, report CLIs, unit tests, deterministic 50-case frontend evaluation, and live Entra/Gemini evaluation instrumentation implemented; human workflow timing and customer outcome collection remain out of scope  
 **Data classification:** Synthetic portfolio demonstration data only
 
 ## Purpose
@@ -312,7 +312,9 @@ This is a theoretical capacity-value calculation. It assumes the volume, time di
 
 ## Current status and change control
 
-The offline technical aggregator, operational business-impact aggregator, both report CLIs, focused unit tests, and deterministic 50-case frontend regression suite are implemented. The Playwright reporter automatically assembles sanitized case outcomes and browser test durations for that mocked suite. Live request instrumentation, live AI evaluation records, automated workflow timing/acceptance collection, a dashboard, persistent metrics tables, and customer analytics are not implemented. Do not describe the mocked frontend report as production telemetry or as evidence of live retrieval/model quality.
+The offline technical aggregator, operational business-impact aggregator, both report CLIs, focused unit tests, deterministic 50-case frontend regression suite, and separate live Entra/Gemini browser evaluation are implemented. The mocked Playwright reporter assembles sanitized case outcomes and browser test durations. The live reporter records browser-observed API and browser end-to-end latency, provider/model outcomes, citation metadata, and the exact retrieved document chunk-set UUIDs returned by the backend. Retrieval observations are kept separate from citation coverage; missing retrieval telemetry remains unavailable rather than being inferred from citations.
+
+Server-side request timing, automated human workflow timing/acceptance collection, a dashboard, persistent metrics tables, and customer analytics are not implemented. The operational aggregator accepts explicitly classified sanitized records but does not collect workflow events itself. Do not describe mocked frontend results as production telemetry or any portfolio measurement as a customer outcome.
 
 The first implementation decision should be limited to the technical measurements that can be produced from existing request traces and evaluation runs. Any new persistence, dashboard, or workflow instrumentation should be separately scoped and reviewed before implementation.
 
@@ -323,6 +325,6 @@ No database migration, schema change, seed/reset operation, document approval/re
 
 A separate live Playwright evaluation is implemented at frontend/e2e/playwright.live.config.ts. It reuses the real interactive Entra authentication setup and calls the actual backend assistant endpoint without route mocks. It remains separate from the 50-case mocked regression suite.
 
-The live run captures API request latency and browser end-to-end latency independently, along with actual provider/model metadata, citation source IDs, expected evidence IDs, and per-case pass/fail. API latency includes the complete backend request path and must not be described as Gemini-only latency.
+The live run captures API request latency and browser end-to-end latency independently, along with actual provider/model metadata, retrieved chunk-set UUIDs, citation metadata, expected evidence IDs, and per-case pass/fail. The API returns retrieved chunk-set UUIDs separately from citations; generated citation markers such as `S1` are not retrieval identifiers. API latency includes the complete backend request path and must not be described as Gemini-only latency.
 
 See frontend/e2e/QUALITY_LIVE_EVALUATION.md for guarded-environment prerequisites, local case configuration, execution, and reporting. Live cases must use read-only synthetic records and documents already approved through the application governance workflow. No test automatically changes governance or quality state.

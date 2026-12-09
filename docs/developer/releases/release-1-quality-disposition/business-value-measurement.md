@@ -17,6 +17,20 @@ It separates three evidence classes:
 
 Every report, dashboard, screenshot, and presentation must label which class a value belongs to. Synthetic Northstar Chocolate Manufacturing Group records are demonstration data and must never be presented as a real customer or production deployment.
 
+## Why this capability matters for FDE delivery
+
+A Forward Deployed Engineer must connect a technical solution to the operating problem it is intended to improve. That requires agreeing on the workflow boundary, defining a baseline, deciding what evidence can be collected, and separating observed outcomes from assumptions.
+
+This framework makes that discipline part of the application engineering work:
+
+1. **Define success before measuring it.** Specify the user workflow, case boundary, expected evidence, and acceptance criteria.
+2. **Instrument the technical path.** Measure response behavior, retrieval, citations, provider outcomes, and evaluation-set performance where those observations are available.
+3. **Measure the human workflow separately.** Capture comparable manual and AI-assisted preparation durations, evidence completeness, escalations, and user acceptance only when actually observed.
+4. **Communicate evidence honestly.** Report measured technical results, illustrative assumptions, and customer-validated outcomes as separate categories.
+5. **Prepare for a customer pilot.** Agree the baseline, sampling method, data governance, success criteria, and review process with the customer before making impact claims.
+
+The portfolio demonstrates the measurement design and aggregation tooling. It does not contain customer-validated outcomes.
+
 ## Outcomes framework
 
 ### A. Technical quality and reliability
@@ -208,6 +222,18 @@ The technical aggregator tests cover:
 - Invalid latency, source IDs, citations, pass outcomes, and provider outcomes.
 
 The 50-case Playwright suite remains a separate mocked frontend regression suite. It is not a live retrieval, citation, Gemini, or workflow-efficiency evaluation.
+
+## FDE measurement-to-value workflow
+
+| Step | Required activity | Evidence produced |
+|---|---|---|
+| 1. Baseline | Agree the manual workflow, start/end points, case mix, and baseline observation method | Defined baseline and measurement protocol |
+| 2. Technical evaluation | Version the test set and record observed request, retrieval, citation, and provider outcomes | Technical evaluation report tied to a commit and evaluation-set version |
+| 3. Assisted workflow observation | Record comparable staff preparation time and evidence review for each eligible case | Sanitized per-investigation operational records |
+| 4. Interpret | Separate observed measurements from estimates and disclose missing denominators | Technical report, operational report, limitations |
+| 5. Validate with customer | Review method and outcomes with customer stakeholders against agreed success criteria | Customer-approved pilot findings, if a real pilot occurs |
+
+This sequence is a recommended future customer-pilot method. The portfolio currently implements offline aggregation and evaluation tooling; it does not claim that a customer pilot or baseline study has occurred.
 
 ## Measurement-layer boundary
 

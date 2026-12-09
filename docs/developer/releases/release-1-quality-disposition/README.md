@@ -1,5 +1,48 @@
 # Release 1 — AI-Assisted Manufacturing Quality Disposition
 
+## FDE case study: from quality operations to a governed AI workflow
+
+This release is the flagship business scenario in the EnterpriseFlow AI portfolio. It demonstrates how an FDE-oriented engineer can connect operational discovery, requirements, enterprise integration, governed AI, human workflows, evaluation, and business-value measurement in one coherent solution.
+
+### The operational problem
+
+Manufacturing quality personnel may need to correlate inspection measurements, production-batch context, customer/product requirements, approved quality procedures, nonconformance history, and quality holds before deciding what action should be taken. Evidence is distributed across business records and controlled documents; missing or conflicting evidence must be visible rather than guessed.
+
+### The solution delivered
+
+EnterpriseFlow AI combines deterministic quality application services with one Unified Quality Team Agent. The assistant coordinates authorized, read-only evidence capabilities and governed document retrieval to support investigation. Formal disposition decisions remain in the existing controlled workflow and require authorized human action.
+
+### FDE delivery capabilities demonstrated
+
+| FDE responsibility | Evidence in this release |
+|---|---|
+| Business discovery and requirements | Quality investigation context, sample/batch workflows, specification applicability, evidence requirements, and explicit acceptance boundaries |
+| Enterprise solution design | Modular-monolith architecture, API contracts, domain services, data ownership, and AI orchestration boundaries |
+| Systems integration | React, FastAPI, PostgreSQL, Microsoft Entra, governed MQT documents, pgvector, and Gemini |
+| Responsible agentic AI | One server-controlled agent orchestration flow, bounded evidence providers, source provenance, abstention, and no direct database access |
+| Workflow governance | Deterministic quality rules, tenant/facility authorization, audit records, assigned human approvals, and controlled hold release |
+| Evaluation and improvement | Automated tests, 50-case deterministic frontend suite, separate live Entra/Gemini evaluation, and open validation tracking |
+| Business-value discipline | Technical metrics, operational impact aggregation, assumption-based scenarios, and a defined future customer-pilot measurement boundary |
+
+### Business Value Measurement is a major product capability
+
+The release includes an implemented measurement layer rather than treating value as a slide-deck estimate. It has separate technical evaluation and operational business-impact aggregators, report CLIs, unit tests, a deterministic 50-case frontend evaluation, and a separate live Entra/Gemini evaluation path.
+
+The framework is deliberately careful about evidence:
+- Mocked browser tests measure frontend regression behavior, not live AI quality.
+- Live retrieval metrics are calculated only when retrieval was observed and expected source identifiers are curated.
+- Operational time and cost metrics require explicit per-investigation observations.
+- Assumption-based capacity calculations are labeled illustrative.
+- No real-customer adoption, savings, or ROI is claimed.
+
+See [Business Value Measurement — Demonstration Framework](business-value-measurement.md) for definitions, reporting contracts, CLI commands, and pilot requirements.
+
+### Scope and maturity
+
+Northstar Chocolate Manufacturing Group and its records are synthetic. This release is a portfolio implementation and local demonstration, not a production customer deployment. The unified assistant is a single-agent, server-controlled orchestration pattern; broader autonomous planning and multi-agent coordination are future directions. Implementation completion, live acceptance, customer validation, and production readiness are distinct gates.
+
+---
+
 **Business team:** Quality  
 **Status:** In development
 

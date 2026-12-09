@@ -1,4 +1,6 @@
-# Quality Team Agent — 50-case frontend evaluation
+# Quality Team Agent — 50-case deterministic frontend evaluation
+
+This suite is one part of the portfolio's evaluation strategy. It validates deterministic frontend behavior against mocked API contracts. It is intentionally separate from live Entra/Gemini/retrieval evaluation and from operational business-impact measurement.
 
 This evaluation suite contains exactly 50 deterministic Playwright browser cases:
 

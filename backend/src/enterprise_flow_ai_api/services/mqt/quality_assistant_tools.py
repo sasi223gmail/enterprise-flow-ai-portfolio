@@ -6,6 +6,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from fastapi.encoders import jsonable_encoder
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy.orm import Session
+
 from enterprise_flow_ai_api.api.dependencies import (
     AuthenticatedPrincipal,
     authorize_quality_sample,
@@ -13,9 +17,6 @@ from enterprise_flow_ai_api.api.dependencies import (
 from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     get_quality_sample_investigation,
 )
-from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy.orm import Session
 
 
 class QualityAssistantToolError(ValueError):

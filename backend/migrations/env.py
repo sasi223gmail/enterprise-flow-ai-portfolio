@@ -3,9 +3,10 @@
 from logging.config import fileConfig
 
 from alembic import context
+from sqlalchemy import URL, create_engine, pool
+
 from enterprise_flow_ai_api import models
 from enterprise_flow_ai_api.core.config import get_settings
-from sqlalchemy import URL, create_engine, pool
 
 config = context.config
 

@@ -5,6 +5,10 @@ from hashlib import sha256
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.orm import Session
+
 from enterprise_flow_ai_api.core.permission_catalog import (
     DOCUMENTS_RAG_APPROVE,
     DOCUMENTS_RAG_RETRIEVE,
@@ -42,9 +46,6 @@ from enterprise_flow_ai_api.services.documents.document_retrieval_governance_ser
 from enterprise_flow_ai_api.services.documents.document_retrieval_service import (
     retrieve_approved_document_chunks,
 )
-from sqlalchemy import select, text
-from sqlalchemy.exc import DBAPIError
-from sqlalchemy.orm import Session
 
 
 def create_authorization_graph(

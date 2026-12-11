@@ -7,6 +7,9 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
 from enterprise_flow_ai_api.models.mqt import (
     ProductionBatchReference,
     ProductReference,
@@ -25,8 +28,6 @@ from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     _approved_coa_chunk_sets,
     get_quality_sample_investigation,
 )
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 
 @dataclass(frozen=True, slots=True)

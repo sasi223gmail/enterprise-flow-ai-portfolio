@@ -6,6 +6,7 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
+
 from enterprise_flow_ai_api.services.documents.document_embedding_persistence_service import (
     DocumentEmbeddingPersistenceConflictError,
     persist_document_chunk_embeddings,

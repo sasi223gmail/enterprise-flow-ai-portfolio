@@ -6,6 +6,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from sqlalchemy import URL, create_engine, func, select, text
+from sqlalchemy.orm import Session
+
 from enterprise_flow_ai_api.core.config import get_settings
 from enterprise_flow_ai_api.models.documents.document_rag import (
     DocumentChunkSet,
@@ -17,8 +20,6 @@ from enterprise_flow_ai_api.models.mqt.customer_quality_specification import (
 )
 from enterprise_flow_ai_api.models.mqt.mqt_references import ProductReference
 from enterprise_flow_ai_api.models.platform.organization import Organization
-from sqlalchemy import URL, create_engine, func, select, text
-from sqlalchemy.orm import Session
 
 EXPECTED = {"MARS01": "Mars", "THEH01": "The Hershey Company", "FERR01": "Ferrero", "MOND01": "Mondelez International"}
 

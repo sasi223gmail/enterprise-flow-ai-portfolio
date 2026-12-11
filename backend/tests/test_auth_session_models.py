@@ -1,7 +1,8 @@
 """Tests for OIDC transaction and application session models."""
 
-from enterprise_flow_ai_api.models import Base, identity
 from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index
+
+from enterprise_flow_ai_api.models import Base, identity
 
 
 def test_auth_tables_are_registered():

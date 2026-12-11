@@ -5,6 +5,7 @@ from io import BytesIO
 from uuid import uuid4
 
 import pytest
+
 from enterprise_flow_ai_api.services.documents.extraction_artifact import (
     ExtractionArtifact,
     ExtractionPage,

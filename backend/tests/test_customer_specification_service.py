@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+
 from enterprise_flow_ai_api.services.mqt.customer_specification_service import (
     CustomerSpecificationAmbiguousError,
     resolve_customer_specification,

@@ -9,6 +9,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
 from enterprise_flow_ai_api.ai.embedding_gateway import EmbeddingGateway
 from enterprise_flow_ai_api.ai.exceptions import (
     AIConfigurationError,
@@ -33,8 +36,6 @@ from enterprise_flow_ai_api.services.documents.document_embedding_persistence_se
     DocumentEmbeddingPersistenceConflictError,
     persist_document_chunk_embeddings,
 )
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 DEFAULT_EMBEDDING_LEASE = timedelta(minutes=5)
 EMBEDDING_DIMENSIONS = 768

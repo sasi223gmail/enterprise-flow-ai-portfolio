@@ -1,6 +1,7 @@
 import pytest
-from enterprise_flow_ai_api.core.config import Settings, get_settings
 from pydantic import ValidationError
+
+from enterprise_flow_ai_api.core.config import Settings, get_settings
 
 
 def test_default_settings(monkeypatch) -> None:

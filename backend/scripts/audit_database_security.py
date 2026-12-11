@@ -10,8 +10,9 @@ from __future__ import annotations
 import argparse
 import sys
 
-from enterprise_flow_ai_api.core.config import get_settings
 from sqlalchemy import URL, create_engine, text
+
+from enterprise_flow_ai_api.core.config import get_settings
 
 
 def main() -> int:

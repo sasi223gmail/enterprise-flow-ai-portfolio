@@ -2,6 +2,7 @@
 
 import pytest
 from cryptography.fernet import Fernet, InvalidToken
+
 from enterprise_flow_ai_api.core.crypto import (
     CryptoConfigurationError,
     decrypt_pkce_verifier,

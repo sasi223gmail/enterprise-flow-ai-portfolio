@@ -3,10 +3,11 @@
 import hashlib
 from dataclasses import dataclass
 
+from pydantic import BaseModel, ConfigDict, Field
+
 from enterprise_flow_ai_api.services.documents.extraction_artifact import (
     ExtractionArtifact,
 )
-from pydantic import BaseModel, ConfigDict, Field
 
 
 @dataclass(frozen=True, slots=True)

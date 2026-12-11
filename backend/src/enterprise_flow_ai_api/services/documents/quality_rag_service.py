@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy.orm import Session
+
 from enterprise_flow_ai_api.ai.embedding_gateway import EmbeddingGateway
 from enterprise_flow_ai_api.ai.exceptions import (
     AIEmbeddingDimensionError,
@@ -30,7 +32,6 @@ from enterprise_flow_ai_api.services.documents.document_retrieval_service import
     RetrievedDocumentChunk,
     retrieve_approved_document_chunks,
 )
-from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 

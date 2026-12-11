@@ -59,12 +59,7 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --all-groups
       - name: Ruff
-        run: >-
-          uv run ruff check
-          src/enterprise_flow_ai_api/services/mqt/quality_business_metrics.py
-          src/enterprise_flow_ai_api/services/mqt/quality_business_impact.py
-          tests/test_quality_business_metrics.py
-          tests/test_quality_business_impact.py
+        run: uv run ruff check .
       - name: Pytest
         run: uv run pytest
 

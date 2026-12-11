@@ -3,6 +3,9 @@ from urllib.parse import parse_qs, urlparse
 from uuid import uuid4
 
 import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+
 from enterprise_flow_ai_api.api.dependencies import get_current_principal
 from enterprise_flow_ai_api.api.v1 import auth
 from enterprise_flow_ai_api.db.session import get_db
@@ -10,8 +13,6 @@ from enterprise_flow_ai_api.main import app
 from enterprise_flow_ai_api.services.identity.oidc_transaction_service import (
     OIDCTransactionValidationError,
 )
-from fastapi.testclient import TestClient
-from pydantic import SecretStr
 
 
 @pytest.fixture

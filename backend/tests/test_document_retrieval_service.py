@@ -5,11 +5,12 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
+from sqlalchemy.dialects import postgresql
+
 from enterprise_flow_ai_api.core.permission_catalog import DOCUMENTS_RAG_RETRIEVE
 from enterprise_flow_ai_api.services.documents import (
     document_retrieval_service as retrieval,
 )
-from sqlalchemy.dialects import postgresql
 
 
 def test_retrieval_requires_human_retrieval_permission(monkeypatch):

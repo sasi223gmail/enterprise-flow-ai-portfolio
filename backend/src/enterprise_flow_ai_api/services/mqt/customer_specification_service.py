@@ -6,6 +6,9 @@ from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
 from enterprise_flow_ai_api.models.documents.document import Document
 from enterprise_flow_ai_api.models.documents.document_extraction import (
     DocumentExtraction,
@@ -20,8 +23,6 @@ from enterprise_flow_ai_api.models.mqt.customer_quality_specification import (
     CustomerQualitySpecification,
     CustomerQualitySpecificationRequirement,
 )
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 
 
 class CustomerSpecificationError(ValueError):

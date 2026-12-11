@@ -609,8 +609,9 @@ def test_quality_rag_logs_safe_provider_failure_phase_without_sensitive_text(
         )
         ai_gateway.generate.side_effect = failure
 
-    with caplog.at_level(logging.ERROR, logger=rag.__name__):
-        with pytest.raises(AIProviderError):
+    with caplog.at_level(logging.ERROR, logger=rag.__name__), pytest.raises(
+        AIProviderError
+    ):
             asyncio.run(
                 rag.answer_quality_question(
                     MagicMock(),

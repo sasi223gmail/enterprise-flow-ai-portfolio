@@ -1,4 +1,5 @@
 import pytest
+
 from enterprise_flow_ai_api.services.mqt.quality_business_impact import (
     QualityBusinessImpactInputError,
     build_illustrative_capacity_value,

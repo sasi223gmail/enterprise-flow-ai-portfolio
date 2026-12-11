@@ -13,7 +13,7 @@ import hashlib
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -54,48 +54,47 @@ def _connect() -> psycopg.Connection[Any]:
 def capture_snapshot() -> dict[str, Any]:
     snapshot: dict[str, Any] = {
         "database": EXPECTED_DATABASE,
-        "captured_at_utc": datetime.now(timezone.utc).isoformat(),
+        "captured_at_utc": datetime.now(UTC).isoformat(),
         "algorithm": "sha256 of newline-delimited canonical PostgreSQL jsonb row text, sorted lexicographically",
         "tables": {},
     }
 
-    with _connect() as connection:
-        with connection.transaction():
-            connection.execute(
-                "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+    with _connect() as connection, connection.transaction():
+        connection.execute(
+            "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+        )
+        connection.execute("SET LOCAL statement_timeout = '120s'")
+        database = connection.execute(
+            "SELECT current_database() AS database"
+        ).fetchone()["database"]
+        if database != EXPECTED_DATABASE:
+            raise RuntimeError(
+                f"Refusing database '{database}'. Expected exactly "
+                f"'{EXPECTED_DATABASE}'."
             )
-            connection.execute("SET LOCAL statement_timeout = '120s'")
-            database = connection.execute(
-                "SELECT current_database() AS database"
-            ).fetchone()["database"]
-            if database != EXPECTED_DATABASE:
-                raise RuntimeError(
-                    f"Refusing database '{database}'. Expected exactly "
-                    f"'{EXPECTED_DATABASE}'."
-                )
 
-            for table in TABLES:
-                # Table identifiers come only from the fixed allowlist above.
-                cursor = connection.execute(
-                    f"SELECT to_jsonb(t)::text AS row_json "
-                    f"FROM {table} AS t "
-                    f"ORDER BY to_jsonb(t)::text"
-                )
-                digest = hashlib.sha256()
-                row_count = 0
-                while rows := cursor.fetchmany(500):
-                    for row in rows:
-                        digest.update(row["row_json"].encode("utf-8"))
-                        digest.update(b"\n")
-                        row_count += 1
-                snapshot["tables"][table] = {
-                    "row_count": row_count,
-                    "sha256": digest.hexdigest(),
-                }
-                print(
-                    f"{table:<58} rows={row_count:<8} "
-                    f"sha256={digest.hexdigest()}"
-                )
+        for table in TABLES:
+            # Table identifiers come only from the fixed allowlist above.
+            cursor = connection.execute(
+                f"SELECT to_jsonb(t)::text AS row_json "
+                f"FROM {table} AS t "
+                f"ORDER BY to_jsonb(t)::text"
+            )
+            digest = hashlib.sha256()
+            row_count = 0
+            while rows := cursor.fetchmany(500):
+                for row in rows:
+                    digest.update(row["row_json"].encode("utf-8"))
+                    digest.update(b"\n")
+                    row_count += 1
+            snapshot["tables"][table] = {
+                "row_count": row_count,
+                "sha256": digest.hexdigest(),
+            }
+            print(
+                f"{table:<58} rows={row_count:<8} "
+                f"sha256={digest.hexdigest()}"
+            )
 
     return snapshot
 

@@ -4,11 +4,10 @@ import os
 from collections.abc import Generator
 
 import pytest
+from enterprise_flow_ai_api.core.config import get_settings
 from sqlalchemy import URL, create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
-
-from enterprise_flow_ai_api.core.config import get_settings
 
 
 @pytest.fixture(scope="session")

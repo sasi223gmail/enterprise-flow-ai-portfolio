@@ -2,11 +2,10 @@
 from types import SimpleNamespace
 from uuid import uuid4
 
-from sqlalchemy.dialects import postgresql
-
 from enterprise_flow_ai_api.services.mqt import (
     quality_assistant_evidence_service as evidence,
 )
+from sqlalchemy.dialects import postgresql
 
 
 class CapturingDB:

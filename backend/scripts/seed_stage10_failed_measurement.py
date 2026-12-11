@@ -48,7 +48,9 @@ from enterprise_flow_ai_api.models.mqt.customer_quality_specification import (
     CustomerQualitySpecification,
     CustomerQualitySpecificationRequirement,
 )
-from enterprise_flow_ai_api.models.platform.business_object_reference import BusinessObjectReference
+from enterprise_flow_ai_api.models.platform.business_object_reference import (
+    BusinessObjectReference,
+)
 from enterprise_flow_ai_api.models.platform.facility import Facility
 from enterprise_flow_ai_api.models.platform.organization import Organization
 from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
@@ -84,7 +86,7 @@ TESTS = (
     {
         "code": "PARTICLE_SIZE",
         "name": "Particle Size",
-        "value": Decimal("25"),
+        "value": Decimal(25),
         "unit": "UM",
         "method": "LAB-PARTICLE_SIZE",
         "expected": "PASS",
@@ -92,7 +94,7 @@ TESTS = (
     {
         "code": "VISCOSITY",
         "name": "Viscosity",
-        "value": Decimal("1500"),
+        "value": Decimal(1500),
         "unit": "CP",
         "method": "LAB-VISCOSITY",
         "expected": "PASS",
@@ -100,17 +102,17 @@ TESTS = (
     {
         "code": "COLOR_VALUE",
         "name": "Color Value",
-        "value": Decimal("68"),
+        "value": Decimal(68),
         "unit": "PT",
         "method": "LAB-COLOR_VALUE",
         "expected": "FAIL",
     },
 )
 EXPECTED_LIMITS = {
-    "MOISTURE_PCT": (Decimal("0"), Decimal("2.5"), "PCT"),
-    "PARTICLE_SIZE": (Decimal("15"), Decimal("35"), "UM"),
-    "VISCOSITY": (Decimal("1200"), Decimal("1800"), "CP"),
-    "COLOR_VALUE": (Decimal("40"), Decimal("60"), "PT"),
+    "MOISTURE_PCT": (Decimal(0), Decimal("2.5"), "PCT"),
+    "PARTICLE_SIZE": (Decimal(15), Decimal(35), "UM"),
+    "VISCOSITY": (Decimal(1200), Decimal(1800), "CP"),
+    "COLOR_VALUE": (Decimal(40), Decimal(60), "PT"),
 }
 
 
@@ -566,8 +568,6 @@ def main() -> int:
             print(f"COMMITTED to {database} as {user}.")
             print(f"Created sample: {sample_number}")
             print("Expected application result: FAILED sample, OPEN nonconformance, ACTIVE quality hold.")
-    except Exception:
-        raise
     finally:
         engine.dispose()
     return 0

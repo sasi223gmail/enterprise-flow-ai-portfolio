@@ -5,8 +5,6 @@ from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
-from fastapi.testclient import TestClient
-
 from enterprise_flow_ai_api.ai.exceptions import (
     AIConfigurationError,
     AIProviderError,
@@ -20,6 +18,7 @@ from enterprise_flow_ai_api.main import app
 from enterprise_flow_ai_api.services.documents.quality_rag_service import (
     QualityRAGAnswer,
 )
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture

@@ -6,9 +6,6 @@ import math
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import and_, func, or_, select
-from sqlalchemy.orm import Session
-
 from enterprise_flow_ai_api.core.permission_catalog import DOCUMENTS_RAG_RETRIEVE
 from enterprise_flow_ai_api.db.tenant_context import set_organization_context
 from enterprise_flow_ai_api.models.documents.document import Document
@@ -29,6 +26,8 @@ from enterprise_flow_ai_api.services.documents.document_retrieval_governance_ser
     _require_authorized_human,
     resolve_authorized_facility_scope,
 )
+from sqlalchemy import and_, func, or_, select
+from sqlalchemy.orm import Session
 
 EMBEDDING_DIMENSIONS = 768
 DEFAULT_RETRIEVAL_LIMIT = 8

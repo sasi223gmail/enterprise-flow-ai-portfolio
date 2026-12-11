@@ -3,7 +3,6 @@
 from uuid import uuid4
 
 import pytest
-
 from enterprise_flow_ai_api.services.documents.document_chunker import (
     ChunkingConfig,
     chunk_extraction_artifact,

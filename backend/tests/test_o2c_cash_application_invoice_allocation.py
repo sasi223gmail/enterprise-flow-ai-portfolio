@@ -1,8 +1,7 @@
 """Tests for cash application to invoice allocation ORM model."""
 
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
-
 from enterprise_flow_ai_api.models.o2c import CashApplicationInvoiceAllocation
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
 
 
 def test_cash_application_invoice_allocation_table_identity():

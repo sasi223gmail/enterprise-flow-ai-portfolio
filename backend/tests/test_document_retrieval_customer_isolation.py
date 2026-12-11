@@ -2,11 +2,10 @@
 from types import SimpleNamespace
 from uuid import uuid4
 
-from sqlalchemy.dialects import postgresql
-
 from enterprise_flow_ai_api.services.documents import (
     document_retrieval_service as retrieval,
 )
+from sqlalchemy.dialects import postgresql
 
 
 class CapturingDB:

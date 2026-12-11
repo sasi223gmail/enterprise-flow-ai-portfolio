@@ -9,9 +9,6 @@ import hashlib
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
-
 from enterprise_flow_ai_api.db.tenant_context import set_organization_context
 from enterprise_flow_ai_api.models.documents.document import Document
 from enterprise_flow_ai_api.models.documents.document_extraction import (
@@ -28,6 +25,8 @@ from enterprise_flow_ai_api.services.documents.document_chunker import (
     ChunkingConfig,
     GeneratedChunk,
 )
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 
 class DocumentChunkSetError(ValueError):

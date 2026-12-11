@@ -6,7 +6,6 @@ from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
-
 from enterprise_flow_ai_api.ai.exceptions import AIEmbeddingDimensionError
 from enterprise_flow_ai_api.ai.models import (
     AIResponse,

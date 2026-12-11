@@ -1,9 +1,6 @@
 
 """Tests for versioned RAG document governance models."""
 
-from pgvector.sqlalchemy import Vector
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
-
 from enterprise_flow_ai_api.db.session import Base
 from enterprise_flow_ai_api.models.documents import (
     Document,
@@ -12,6 +9,8 @@ from enterprise_flow_ai_api.models.documents import (
     DocumentExtraction,
     DocumentRetrievalDecision,
 )
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
 
 
 def get_table(model):

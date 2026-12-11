@@ -6,7 +6,6 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
-
 from enterprise_flow_ai_api.services.documents.document_chunk_set_service import (
     DocumentChunkSetConflictError,
     persist_and_complete_chunk_set,

@@ -5,7 +5,6 @@ from unittest.mock import MagicMock, patch
 
 import httpx
 import pytest
-
 from enterprise_flow_ai_api.core.crypto import hash_token
 from enterprise_flow_ai_api.services.identity import entra_oidc_service as service
 

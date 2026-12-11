@@ -4,9 +4,6 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import desc, or_, select
-from sqlalchemy.orm import Session
-
 from enterprise_flow_ai_api.core.permission_catalog import (
     DOCUMENTS_RAG_APPROVE,
     DOCUMENTS_RAG_REVOKE,
@@ -34,6 +31,8 @@ from enterprise_flow_ai_api.models.identity.user import User
 from enterprise_flow_ai_api.models.identity.user_role_assignment import (
     UserRoleAssignment,
 )
+from sqlalchemy import desc, or_, select
+from sqlalchemy.orm import Session
 
 
 class DocumentRetrievalGovernanceError(ValueError):

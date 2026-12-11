@@ -5,7 +5,6 @@ import os
 from io import BytesIO
 
 import pytest
-
 from enterprise_flow_ai_api.storage import LocalFilesystemStorage
 
 

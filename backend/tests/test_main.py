@@ -1,6 +1,5 @@
-from fastapi.testclient import TestClient
-
 from enterprise_flow_ai_api.main import app
+from fastapi.testclient import TestClient
 
 client = TestClient(app)
 

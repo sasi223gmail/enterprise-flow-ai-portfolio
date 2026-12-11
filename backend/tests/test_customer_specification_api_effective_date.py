@@ -5,12 +5,11 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 from uuid import uuid4
 
-from fastapi.testclient import TestClient
-
 from enterprise_flow_ai_api.api.dependencies import get_current_principal
 from enterprise_flow_ai_api.api.v1 import customer_quality as api
 from enterprise_flow_ai_api.db.session import get_db
 from enterprise_flow_ai_api.main import app
+from fastapi.testclient import TestClient
 
 
 def test_specification_endpoint_passes_default_effective_date_to_resolver(monkeypatch):

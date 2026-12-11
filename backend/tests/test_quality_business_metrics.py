@@ -1,5 +1,4 @@
 import pytest
-
 from enterprise_flow_ai_api.services.mqt.quality_business_metrics import (
     QualityBusinessMetricsInputError,
     build_quality_business_metrics_report,

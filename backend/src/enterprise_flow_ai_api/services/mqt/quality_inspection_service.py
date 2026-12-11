@@ -15,9 +15,6 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, func, or_, select
-from sqlalchemy.orm import Session
-
 from enterprise_flow_ai_api.models.documents import (
     Document,
     DocumentChunkSet,
@@ -47,6 +44,8 @@ from enterprise_flow_ai_api.models.workflow.approval_assignment import (
     ApprovalAssignment,
 )
 from enterprise_flow_ai_api.models.workflow.approval_request import ApprovalRequest
+from sqlalchemy import and_, func, or_, select
+from sqlalchemy.orm import Session
 
 
 class QualityInspectionError(ValueError):

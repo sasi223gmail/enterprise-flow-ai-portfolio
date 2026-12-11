@@ -3,10 +3,9 @@
 from uuid import uuid4
 
 import pytest
+from enterprise_flow_ai_api.core.config import get_settings
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
-
-from enterprise_flow_ai_api.core.config import get_settings
 
 
 def test_runtime_role_rls_is_fail_closed_and_tenant_scoped(

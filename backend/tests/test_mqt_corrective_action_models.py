@@ -1,9 +1,8 @@
 """Structural tests for MQT corrective action models."""
 
+from enterprise_flow_ai_api.models.mqt import CorrectiveAction
 from sqlalchemy import CheckConstraint, ForeignKeyConstraint, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
-
-from enterprise_flow_ai_api.models.mqt import CorrectiveAction
 
 
 def _unique_sets(model):

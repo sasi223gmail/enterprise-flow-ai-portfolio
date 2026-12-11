@@ -4,7 +4,6 @@ import asyncio
 from typing import ClassVar
 
 import pytest
-
 from enterprise_flow_ai_api.ai.models import AIResponse
 from enterprise_flow_ai_api.services.mqt import quality_agent_runtime as runtime
 

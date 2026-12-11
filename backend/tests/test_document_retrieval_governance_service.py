@@ -3,7 +3,6 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
-
 from enterprise_flow_ai_api.services.documents import (
     document_retrieval_governance_service as governance,
 )

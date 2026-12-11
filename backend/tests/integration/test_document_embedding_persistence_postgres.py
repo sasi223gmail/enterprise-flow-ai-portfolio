@@ -4,9 +4,6 @@ from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from uuid import UUID, uuid4
 
-from sqlalchemy import select, text
-from sqlalchemy.orm import Session
-
 from enterprise_flow_ai_api.models.documents import (
     Document,
     DocumentChunk,
@@ -18,6 +15,8 @@ from enterprise_flow_ai_api.models.platform.organization import Organization
 from enterprise_flow_ai_api.services.documents.document_embedding_persistence_service import (
     persist_document_chunk_embeddings,
 )
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session
 
 
 def _create_processing_chunk_set(

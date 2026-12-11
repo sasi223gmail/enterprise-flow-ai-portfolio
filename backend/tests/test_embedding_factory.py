@@ -1,7 +1,6 @@
 """Tests for configurable embedding provider selection."""
 
 import pytest
-
 from enterprise_flow_ai_api.ai.embedding_factory import (
     create_embedding_gateway,
 )

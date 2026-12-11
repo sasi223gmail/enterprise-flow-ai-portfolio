@@ -4,9 +4,6 @@ from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
-from fastapi.testclient import TestClient
-
 from enterprise_flow_ai_api.ai.exceptions import (
     AIConfigurationError,
     AIProviderError,
@@ -19,6 +16,8 @@ from enterprise_flow_ai_api.main import app
 from enterprise_flow_ai_api.services.mqt.quality_agent_runtime import (
     QualityAgentRuntimeError,
 )
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture

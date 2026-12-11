@@ -3,9 +3,6 @@
 from unittest.mock import Mock
 
 import pytest
-from fastapi import HTTPException
-from pydantic import ValidationError
-
 from enterprise_flow_ai_api.services.mqt.quality_assistant_tools import (
     GetQualitySampleInvestigationInput,
     InvalidQualityAssistantToolInputError,
@@ -13,6 +10,8 @@ from enterprise_flow_ai_api.services.mqt.quality_assistant_tools import (
     QualityAssistantToolRegistry,
     UnknownQualityAssistantToolError,
 )
+from fastapi import HTTPException
+from pydantic import ValidationError
 
 
 def test_investigation_tool_input_rejects_unknown_scope_fields() -> None:

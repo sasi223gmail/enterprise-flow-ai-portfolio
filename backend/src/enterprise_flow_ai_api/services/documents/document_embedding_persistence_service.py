@@ -6,14 +6,13 @@ import math
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
 from enterprise_flow_ai_api.db.tenant_context import set_organization_context
 from enterprise_flow_ai_api.models.documents.document_rag import (
     DocumentChunk,
     DocumentChunkSet,
 )
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 
 class DocumentEmbeddingPersistenceError(ValueError):

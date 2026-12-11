@@ -7,15 +7,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
-from sqlalchemy.orm import Session
-
 from enterprise_flow_ai_api.ai.gateway import AIGateway
 from enterprise_flow_ai_api.ai.models import AIRequest
 from enterprise_flow_ai_api.api.dependencies import AuthenticatedPrincipal
 from enterprise_flow_ai_api.services.mqt.quality_assistant_tools import (
     QualityAssistantToolRegistry,
 )
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy.orm import Session
 
 
 class QualityAgentRuntimeError(ValueError):

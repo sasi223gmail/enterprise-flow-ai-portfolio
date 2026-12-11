@@ -3,12 +3,11 @@
 from typing import BinaryIO, Protocol
 from uuid import UUID
 
-from pydantic import ValidationError
-
 from enterprise_flow_ai_api.services.documents.extraction_artifact import (
     ExtractionArtifact,
 )
 from enterprise_flow_ai_api.storage import DocumentStorage
+from pydantic import ValidationError
 
 
 class ExtractionRecord(Protocol):

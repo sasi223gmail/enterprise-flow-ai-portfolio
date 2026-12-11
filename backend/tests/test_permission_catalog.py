@@ -15,7 +15,7 @@ from enterprise_flow_ai_api.core.permission_catalog import (
 
 
 def test_catalogue_contains_standard_permissions():
-    assert len(PERMISSION_CATALOGUE) == 10
+    assert len(PERMISSION_CATALOGUE) == 11
     assert {
         "documents.rag.approve",
         "documents.rag.revoke",
@@ -31,6 +31,7 @@ def test_catalogue_contains_standard_permissions():
         "quality.inspections.create",
         "quality.inspections.measurements.record",
         "quality.inspections.read",
+        "quality.customers.read",
         "documents.rag.approve",
         "documents.rag.revoke",
         "documents.rag.retrieve",

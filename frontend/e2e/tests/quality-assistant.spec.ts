@@ -244,7 +244,7 @@ test.describe('Stage 10 Quality Team Agent browser acceptance — 50 cases', () 
         await installMock(page, route => route.fulfill({
           status,
           contentType: 'application/json',
-          body: JSON.stringify({ detail: 'Controlled browser test response' }),
+          body: JSON.stringify({ detail: status === 403 ? 'You do not have permission to access the requested quality evidence.' : 'Controlled browser test response' }),
         }))
         await ask(page)
         await expect(page.getByRole('alert')).toContainText(expected[id - 32])
@@ -496,7 +496,7 @@ test.describe('Standalone Quality Team Agent workspace', () => {
     })
 
     await page.getByLabel('Customer context (optional)').selectOption('THEH01')
-    await page.getByLabel('Product code (optional)').fill('NS-CHIPS')
+    await page.getByLabel(/Product code/).fill('NS-CHIPS')
     await page.getByLabel('Effective date (optional)').fill('2026-12-07')
     await page.getByLabel('Your question $').fill('What does this customer require?')
     await page.getByRole('button', { name: 'Ask Quality Team Agent' }).click()

@@ -1,11 +1,13 @@
 """Quality inspection API routes."""
 
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
+from enterprise_flow_ai_api.ai.embedding_factory import create_embedding_gateway
 from enterprise_flow_ai_api.ai.exceptions import (
     AIConfigurationError,
     AIError,
@@ -32,6 +34,8 @@ from enterprise_flow_ai_api.api.schemas.quality import (
     QualityInspectionStartedResponse,
     QualityInspectionStartRequest,
     QualitySampleAISummaryResponse,
+    QualitySampleAssistantRequest,
+    QualitySampleAssistantResponse,
     QualitySampleInvestigationApprovalAssignmentResponse,
     QualitySampleInvestigationApprovalRequestResponse,
     QualitySampleInvestigationBatchResponse,
@@ -45,9 +49,28 @@ from enterprise_flow_ai_api.api.schemas.quality import (
     QualitySampleInvestigationResponse,
     QualitySampleInvestigationSampleResponse,
 )
+from enterprise_flow_ai_api.core.permission_catalog import DOCUMENTS_RAG_RETRIEVE
 from enterprise_flow_ai_api.db.session import get_db
+from enterprise_flow_ai_api.services.documents.document_retrieval_governance_service import (
+    DocumentRetrievalGovernanceAuthorizationError,
+    _require_authorized_human,
+)
+from enterprise_flow_ai_api.services.documents.document_retrieval_service import (
+    DocumentRetrievalInputError,
+)
+from enterprise_flow_ai_api.services.documents.quality_rag_service import (
+    QualityRAGError,
+    answer_quality_question,
+)
+from enterprise_flow_ai_api.services.mqt.quality_agent_runtime import (
+    QualityAgentRuntimeError,
+    run_quality_team_agent_investigation,
+)
 from enterprise_flow_ai_api.services.mqt.quality_ai_summary_service import (
     generate_quality_sample_summary,
+)
+from enterprise_flow_ai_api.services.mqt.quality_assistant_evidence_service import (
+    build_quality_assistant_evidence_context,
 )
 from enterprise_flow_ai_api.services.mqt.quality_disposition_service import (
     QualityDispositionAuthorizationError,
@@ -66,6 +89,31 @@ from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     record_inspection_measurement,
     start_quality_inspection,
 )
+
+
+class QualityTeamAgentInvestigationRequest(BaseModel):
+    """A workforce user's request for one sample investigation."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    sample_number: str = Field(min_length=1, max_length=255)
+    question: str = Field(min_length=1, max_length=2000)
+
+
+class QualityTeamAgentInvestigationResponse(BaseModel):
+    """Summary and structured evidence returned by the constrained agent."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sample_number: str
+    tool_name: str
+    summary: str
+    key_findings: list[str]
+    evidence_gaps: list[str]
+    investigation: dict[str, Any]
+    provider: str
+    model: str
+
 
 router = APIRouter(prefix="/quality", tags=["Quality"])
 
@@ -621,6 +669,206 @@ async def create_quality_sample_ai_summary(
             detail="The AI quality summary could not be generated.",
         ) from exc
 
+    except Exception:
+        db.rollback()
+        raise
+
+
+
+@router.post(
+    "/agent/investigations",
+    response_model=QualityTeamAgentInvestigationResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def run_quality_team_agent(
+    request: QualityTeamAgentInvestigationRequest,
+    db: DatabaseSession,
+    principal: CurrentPrincipal,
+) -> QualityTeamAgentInvestigationResponse:
+    """Run the allow-listed, read-only Quality Team Agent investigation flow."""
+    try:
+        normalized_sample_number = request.sample_number.strip().upper()
+        authorize_quality_sample(
+            db,
+            principal=principal,
+            sample_number=normalized_sample_number,
+            permission_code="quality.inspections.read",
+        )
+        # Reject unauthorized or missing samples before making any provider call.
+        db.rollback()
+
+        ai_gateway = create_ai_gateway()
+        result = await run_quality_team_agent_investigation(
+            db,
+            principal=principal,
+            sample_number=normalized_sample_number,
+            question=request.question,
+            ai_gateway=ai_gateway,
+            before_response=db.rollback,
+        )
+        return QualityTeamAgentInvestigationResponse(
+            sample_number=normalized_sample_number,
+            tool_name=result.tool_name,
+            summary=result.summary,
+            key_findings=list(result.key_findings),
+            evidence_gaps=list(result.evidence_gaps),
+            investigation=result.investigation,
+            provider=result.provider,
+            model=result.model,
+        )
+    except HTTPException:
+        db.rollback()
+        raise
+    except QualityInspectionError as exc:
+        _raise_service_error(db, exc)
+    except AITimeoutError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail="The Quality Team Agent request timed out.",
+        ) from exc
+    except AIConfigurationError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The Quality Team Agent is not configured.",
+        ) from exc
+    except AIError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The Quality Team Agent could not complete the investigation.",
+        ) from exc
+    except QualityAgentRuntimeError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=(
+                "The Quality Team Agent returned an invalid tool or response payload."
+            ),
+        ) from exc
+    except Exception:
+        db.rollback()
+        raise
+
+
+@router.post(
+    "/samples/{sample_number}/assistant",
+    response_model=QualitySampleAssistantResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def ask_quality_sample_assistant(
+    sample_number: str,
+    request: QualitySampleAssistantRequest,
+    db: DatabaseSession,
+    principal: CurrentPrincipal,
+) -> QualitySampleAssistantResponse:
+    """Answer a sample question using authorized operational and approved MQT evidence."""
+    try:
+        authorize_quality_sample(
+            db,
+            principal=principal,
+            sample_number=sample_number,
+            permission_code="quality.inspections.read",
+        )
+        investigation = get_quality_sample_investigation(
+            db,
+            organization_id=principal.organization.id,
+            sample_number=sample_number,
+        )
+
+        context = build_quality_assistant_evidence_context(
+            db,
+            organization_id=principal.organization.id,
+            sample_number=sample_number,
+        )
+        quality_evidence = context.evidence
+        organization_id = principal.organization.id
+        membership_id = principal.membership.id
+        facility_id = investigation.facility.id
+        _require_authorized_human(
+            db,
+            organization_id=organization_id,
+            membership_id=membership_id,
+            permission_code=DOCUMENTS_RAG_RETRIEVE.code,
+            facility_id=facility_id,
+        )
+        # Release the read-only authorization/investigation transaction before
+        # making external provider calls. Retrieval rechecks authorization.
+        db.rollback()
+
+        embedding_gateway = create_embedding_gateway()
+        ai_gateway = create_ai_gateway()
+        result = await answer_quality_question(
+            db,
+            organization_id=organization_id,
+            membership_id=membership_id,
+            facility_id=facility_id,
+            question=request.question,
+            embedding_gateway=embedding_gateway,
+            ai_gateway=ai_gateway,
+            quality_evidence=quality_evidence,
+            before_generation=db.rollback,
+            additional_chunk_set_ids=context.coa_chunk_set_ids,
+        )
+
+        return QualitySampleAssistantResponse(
+            sample_number=sample_number,
+            answer=result.answer,
+            status=result.status,
+            citations=[
+                {
+                    "source_id": citation.source_id,
+                    "document_id": citation.document_id,
+                    "document_title": citation.document_title,
+                    "document_version": citation.document_version,
+                    "chunk_id": citation.chunk_id,
+                    "chunk_set_id": citation.chunk_set_id,
+                    "page_start": citation.page_start,
+                    "page_end": citation.page_end,
+                    "section_path": citation.section_path,
+                }
+                for citation in result.citations
+            ],
+            provider=result.provider,
+            model=result.model,
+        )
+
+    except HTTPException:
+        db.rollback()
+        raise
+    except QualityInspectionError as exc:
+        _raise_service_error(db, exc)
+    except DocumentRetrievalGovernanceAuthorizationError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to retrieve approved quality documents.",
+        ) from exc
+    except (QualityRAGError, DocumentRetrievalInputError) as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
+    except AITimeoutError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail="The Quality Assistant request timed out.",
+        ) from exc
+    except AIConfigurationError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The Quality Assistant is not configured.",
+        ) from exc
+    except AIError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The Quality Assistant could not generate a grounded answer.",
+        ) from exc
     except Exception:
         db.rollback()
         raise

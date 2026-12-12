@@ -1,7 +1,54 @@
 # Release 1 — AI-Assisted Manufacturing Quality Disposition
 
+## FDE case study: from quality operations to a governed AI workflow
+
+This release is the flagship business scenario in the EnterpriseFlow AI portfolio. It demonstrates how an FDE-oriented engineer can connect operational discovery, requirements, enterprise integration, governed AI, human workflows, evaluation, and business-value measurement in one coherent solution.
+
+### The operational problem
+
+Manufacturing quality personnel may need to correlate inspection measurements, production-batch context, customer/product requirements, approved quality procedures, nonconformance history, and quality holds before deciding what action should be taken. Evidence is distributed across business records and controlled documents; missing or conflicting evidence must be visible rather than guessed.
+
+### The solution delivered
+
+EnterpriseFlow AI combines deterministic quality application services with one Unified Quality Team Agent. The assistant coordinates authorized, read-only evidence capabilities and governed document retrieval to support investigation. Formal disposition decisions remain in the existing controlled workflow and require authorized human action.
+
+### FDE delivery capabilities demonstrated
+
+| FDE responsibility | Evidence in this release |
+|---|---|
+| Business discovery and requirements | Quality investigation context, sample/batch workflows, specification applicability, evidence requirements, and explicit acceptance boundaries |
+| Enterprise solution design | Modular-monolith architecture, API contracts, domain services, data ownership, and AI orchestration boundaries |
+| Systems integration | React, FastAPI, PostgreSQL, Microsoft Entra, governed MQT documents, pgvector, and Gemini |
+| Responsible agentic AI | One server-controlled agent orchestration flow, bounded evidence providers, source provenance, abstention, and no direct database access |
+| Workflow governance | Deterministic quality rules, tenant/facility authorization, audit records, assigned human approvals, and controlled hold release |
+| Evaluation and improvement | Automated tests, 50-case deterministic frontend suite, separate live Entra/Gemini evaluation, and open validation tracking |
+| Business-value discipline | Technical metrics, operational impact aggregation, assumption-based scenarios, and a defined future customer-pilot measurement boundary |
+
+### Business Value Measurement is a major product capability
+
+The release includes an implemented measurement layer rather than treating value as a slide-deck estimate. It has separate technical evaluation and operational business-impact aggregators, report CLIs, unit tests, a deterministic 50-case frontend evaluation, and a separate live Entra/Gemini evaluation path.
+
+The framework is deliberately careful about evidence:
+- Mocked browser tests measure frontend regression behavior, not live AI quality.
+- Live retrieval metrics are calculated only when retrieval was observed and expected source identifiers are curated.
+- Operational time and cost metrics require explicit per-investigation observations.
+- Assumption-based capacity calculations are labeled illustrative.
+- No real-customer adoption, savings, or ROI is claimed.
+
+See [Business Value Measurement — Demonstration Framework](business-value-measurement.md) for definitions, reporting contracts, CLI commands, and pilot requirements.
+
+### Scope and maturity
+
+Northstar Chocolate Manufacturing Group and its records are synthetic. This release is a portfolio implementation and local demonstration, not a production customer deployment. The unified assistant is a single-agent, server-controlled orchestration pattern; broader autonomous planning and multi-agent coordination are future directions. Implementation completion, live acceptance, customer validation, and production readiness are distinct gates.
+
+---
+
 **Business team:** Quality  
 **Status:** In development
+
+**Primary roadmap:** [Quality Team Agent — Requirements, Gaps, and Future Development](quality-team-agent-requirements-and-roadmap.md) — current validation results, requirements, known gaps, priorities, and planned follow-up.  
+**Orchestration architecture:** [Unified Quality Team Agent Orchestration Architecture](quality-team-agent-orchestration-architecture.md) — single-agent architecture, evidence-provider boundaries, request lifecycle, security controls, and implementation increments.  
+**Business value measurement:** [Business Value Measurement — Demonstration Framework](business-value-measurement.md) — separates measured technical results, illustrative synthetic scenarios, and future customer-validated outcomes.
 
 ## Business problem
 
@@ -20,9 +67,9 @@ An AI-assisted quality disposition application combining:
 - Human-reviewed disposition recommendations.
 - Approval-controlled quality-hold release.
 
-## Quality Team Assistant
+## Quality Team Agent
 
-The conversational assistant is intended to answer questions such as:
+The conversational agent is intended to answer questions such as:
 
 - What measurements were recorded for this batch?
 - Which mandatory tests passed or failed?
@@ -120,7 +167,7 @@ The API tests cover successful proposal and decision responses, principal-derive
 
 The Quality API now exposes `GET /samples/{sample_number}/investigation` under `/api/v1/quality`. The route accepts the human-readable Sample Number, resolves it within the authenticated organization, derives the associated batch and facility, and requires `quality.inspections.read` at that facility. It calls the read-only investigation service and returns sample details, frozen inspection/customer requirement snapshots, batch/product/facility/plan context, ordered measurements, nonconformance and quality hold details, disposition history, approval requests/assignments, and explicit evidence gaps.
 
-Unknown and cross-organization Sample Numbers return the same not-found behavior. Tenant and actor identity are derived from the authenticated principal, not supplied by the client. Successful reads do not commit; authorization and service failures roll back. The AI assistant is not yet connected to this endpoint and must use this authorized application boundary rather than direct database access.
+Unknown and cross-organization Sample Numbers return the same not-found behavior. Tenant and actor identity are derived from the authenticated principal, not supplied by the client. Successful reads do not commit; authorization and service failures roll back. The AI agent is not yet connected to this endpoint and must use this authorized application boundary rather than direct database access.
 
 COA evidence remains explicitly unavailable because no verified COA model/source is currently present. No database migration was required.
 
@@ -183,19 +230,37 @@ Verification after commit `4234e30`:
 - Backend: **504 passed, 9 skipped**.
 - Backend Ruff: passed.
 
-## Remaining Release 1 work
+## Governed MQT Quality-Document Retrieval — delivery status and Release 6 handoff
 
-- Connect the Quality Team Assistant to authorized quality investigation tools and add AI/RAG investigation grounded in quality and document evidence.
-- Connect the Quality Team Assistant to the authorized Sample Investigation API through typed tools.
-- Complete deployment, observability, and end-to-end demonstration.
+**Implementation status: Complete for the agreed engineering scope; functional retrieval validation remains open.** The delivered scope includes the standalone Quality Team Agent, customer-specification governance framework and resolver, governed MQT RAG controls, and read-only sample/batch operational evidence. The typed batch-to-document association schema is a foundation only; Governed MQT Quality-Document Retrieval does not claim a complete COA document lifecycle or positive COA retrieval.
+
+All deferred document-lifecycle requirements—including internal document source registration, source-system/document generation integration, complete version and revision lifecycle, extraction and processing, versioned chunk/embedding lifecycle integration, human approval and revocation, approved-content retrieval lifecycle, audit history/governance workspace, customer source-document onboarding/content validation, and COA registration/ingestion/approval/retrieval—are consolidated under [Release 6](../release-6-internal-quality-document-generation-governance/README.md). Release 6 remains proposed and requires further discussion and explicit implementation approval.
+
+The recorded backend, PostgreSQL integration, frontend, and customer-workspace smoke validations passed. Full authenticated browser acceptance is explicitly deferred by project-owner decision until the local Entra/Ubuntu Chromium session issue resolves. This is a non-blocking validation deferral. Separately, Quality Team Agent Q&A testing has identified open retrieval-validation work for quality test-method and manufacturing/injection documents; see the [Quality Team Agent requirements and outstanding-work checklist](quality-team-agent-requirements-and-roadmap.md).
+
+## Quality Team Agent Q&A validation status
+
+Nine conversational tests have been completed. Tests 5–7 demonstrated product-specification retrieval and evidence-boundary handling, with the qualification that the Miami tests do not independently prove facility isolation. Tests 1–3 were partial, Test 4 was an expected abstention because the COA had no recorded governance approval decision, and Tests 8–9 did not demonstrate retrieval of the quality test-method or manufacturing/injection documents.
+
+A read-only governance check confirmed the COA was active, available, extracted, chunked, and embedded, but had no governance decision and no active batch links. COA lifecycle and batch association remain Release 6 scope. The current eligibility of `NS-CHIPS-METHOD-001` and `NS-CHIPS-INJECTION-001` has not yet been verified; their non-retrieval is not yet a confirmed defect.
+
+The active P0/P1/P2 actions, test-by-test evidence, and change-control boundaries are maintained in the [Quality Team Agent requirements and outstanding-work checklist](quality-team-agent-requirements-and-roadmap.md). Do not change governance state or database content to make a test pass.
+
+## Remaining Release 1 delivery work
+
+- Complete broader live operator acceptance and evidence review.
+- Complete deployment, operational observability, and end-to-end demonstration.
+
+These are Release 1 product validation and delivery activities. They do not reopen the completed Governed MQT Quality-Document Retrieval implementation scope and are separate from the proposed Release 6 document-lifecycle workstream.
 
 ## Demonstration
 
 The end-to-end scenario, screenshots, architecture details, evaluation results, and deployment information will be added after implementation and verification.
 
 
-## Quality Team Assistant implementation stages
+## Quality Team Agent implementation and technical references
 
-- [Stage 9 — MQT quality-document RAG foundation](stage-9-rag-quality-requirements.md)
-- [Stage 10 — Authorized Quality Assistant Tools](stage-10-quality-assistant-tools.md)
-- [Stage 11 — Quality Assistant Orchestration and Grounded Answers](stage-11-quality-assistant-orchestration.md)
+- [Governed MQT Quality-Document Retrieval — MQT quality-document RAG foundation](stage-9-rag-quality-requirements.md)
+- [Quality Team Agent — Tool Workflow, Routes, and Validation](stage-10-quality-assistant-tools.md)
+
+- [Quality Team Agent — Requirements, Gaps, and Future Development](quality-team-agent-requirements-and-roadmap.md) — current Q&A test findings, proposed business/technical requirements, evaluation framework, and future roadmap.

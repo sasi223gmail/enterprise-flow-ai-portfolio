@@ -6,6 +6,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from enterprise_flow_ai_api.api.v1.auth import router as auth_router
+from enterprise_flow_ai_api.api.v1.customer_quality import (
+    router as customer_quality_router,
+)
 from enterprise_flow_ai_api.api.v1.quality import router as quality_router
 from enterprise_flow_ai_api.api.v1.quality_assistant import router as quality_assistant_router
 from enterprise_flow_ai_api.core.config import get_settings
@@ -24,7 +27,7 @@ app = FastAPI(
 
 app.include_router(auth_router, prefix=settings.api_v1_prefix)
 app.include_router(quality_router, prefix=settings.api_v1_prefix)
-app.include_router(quality_assistant_router, prefix=settings.api_v1_prefix)
+app.include_router(customer_quality_router, prefix=settings.api_v1_prefix)
 
 
 @app.get("/health", tags=["Health"])

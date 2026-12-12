@@ -1,13 +1,13 @@
-# Stage 9 — MQT Quality-Document RAG Requirements and Design
+# Governed MQT Quality-Document Retrieval — MQT Quality-Document RAG Requirements and Design
 
 **Release:** 1 — AI-Assisted Manufacturing Quality Disposition  
-**Stage:** 9 — Retrieval-Augmented Generation (RAG) foundation  
+**Capability:** Governed MQT Quality-Document Retrieval  
 **Status:** Design decisions approved; implementation and database readiness are tracked separately  
 **Scope:** MQT quality documents only
 
 ## 1. Purpose and business outcome
 
-Stage 9 establishes a controlled, evidence-grounded retrieval capability for Manufacturing Quality (MQT). It allows authorized users and the Quality Team Assistant to find relevant, approved quality-document evidence while preserving tenant boundaries, document-version traceability, human governance, and deterministic MQT business rules.
+Governed MQT Quality-Document Retrieval establishes a controlled, evidence-grounded retrieval capability for Manufacturing Quality (MQT). It allows authorized users and the Quality Team Agent to find relevant, approved quality-document evidence while preserving tenant boundaries, document-version traceability, human governance, and deterministic MQT business rules.
 
 The initial RAG corpus is deliberately limited to MQT quality documents. It is not a general enterprise knowledge search service and must not retrieve finance, procurement, HR, or unrelated business documents.
 
@@ -37,9 +37,9 @@ The embedding adapter must validate that every returned vector has exactly 768 f
 
 The provider-neutral embedding contract separates application services from Gemini-specific SDK details. Unit tests use controlled mocks; a passing mock-based test suite is not evidence that a live Gemini API call has been exercised.
 
-The pgvector extension installation and Stage 9.5 schema migration were separately reviewed and explicitly approved. Both the application and test databases have now been migrated to Alembic head and verified; see the Stage 9.5 database evidence below. Any future database operation still requires its own review and explicit approval.
+The pgvector extension installation and Governed MQT Quality-Document Retrieval.5 schema migration were separately reviewed and explicitly approved. Both the application and test databases have now been migrated to Alembic head and verified; see the Governed MQT Quality-Document Retrieval.5 database evidence below. Any future database operation still requires its own review and explicit approval.
 
-### 2.1 Stage 9.5 — vector-column implementation evidence
+### 2.1 Governed MQT Quality-Document Retrieval.5 — vector-column implementation evidence
 
 **Code status:** Implemented and pushed to `feature/stage-9-rag-mqt-quality` in commit `d3616b8` (`Add pgvector embedding storage for document chunks`, 2026-12-04).
 
@@ -51,13 +51,13 @@ The committed implementation:
 
 **Validation reported for the implementation commit:** focused document RAG model tests: 11 passed; Ruff: all checks passed; full backend suite: 606 passed, 9 skipped.
 
-**Database status — verified 2026-12-04:** The user separately approved installation of the PostgreSQL `vector` extension in both target databases and execution of the Alembic migrations. The extension version is `0.8.7` in both databases. The application database (`enterpriseflow_portfolio_db`) and test database (`enterpriseflow_portfolio_test_db`) both report Alembic revision `e91c4a72b603`. Read-only verification in each database confirmed that `documents.document_chunks.embedding` exists as PostgreSQL type `vector` (`USER-DEFINED` in `information_schema.columns`) and is nullable. The application database advanced from `d6a2c9f41b73`; the test database advanced from `9b7d4e2c1a60` through `8a1ebe2f3624`, `b31f9a6d2e40`, and `d6a2c9f41b73` to `e91c4a72b603`. No database reset or revision stamping was performed. This confirms the Stage 9.5 extension and migration readiness for these two environments only; it does not establish deployment readiness or prove that embedding vectors have been generated.
+**Database status — verified 2026-12-04:** The user separately approved installation of the PostgreSQL `vector` extension in both target databases and execution of the Alembic migrations. The extension version is `0.8.7` in both databases. The application database (`enterpriseflow_portfolio_db`) and test database (`enterpriseflow_portfolio_test_db`) both report Alembic revision `e91c4a72b603`. Read-only verification in each database confirmed that `documents.document_chunks.embedding` exists as PostgreSQL type `vector` (`USER-DEFINED` in `information_schema.columns`) and is nullable. The application database advanced from `d6a2c9f41b73`; the test database advanced from `9b7d4e2c1a60` through `8a1ebe2f3624`, `b31f9a6d2e40`, and `d6a2c9f41b73` to `e91c4a72b603`. No database reset or revision stamping was performed. This confirms the Governed MQT Quality-Document Retrieval.5 extension and migration readiness for these two environments only; it does not establish deployment readiness or prove that embedding vectors have been generated.
 
-### 2.2 Stage 9.6 — embedding generation and persistence design
+### 2.2 Governed MQT Quality-Document Retrieval.6 — embedding generation and persistence design
 
-**Design status:** Finalized and approved on 2026-12-04. Application implementation, validation, and the Stage 9.6 database migration are complete for the two local portfolio databases described below. These results do not establish deployment readiness.
+**Design status:** Finalized and approved on 2026-12-04. Application implementation, validation, and the Governed MQT Quality-Document Retrieval.6 database migration are complete for the two local portfolio databases described below. These results do not establish deployment readiness.
 
-Stage 9.6 separates chunk creation from embedding generation. The existing `DocumentChunkSet.status` lifecycle remains the chunk-processing lifecycle. A separate `embedding_status` lifecycle tracks vector generation and persistence:
+Governed MQT Quality-Document Retrieval.6 separates chunk creation from embedding generation. The existing `DocumentChunkSet.status` lifecycle remains the chunk-processing lifecycle. A separate `embedding_status` lifecycle tracks vector generation and persistence:
 
 | Embedding state | Meaning |
 |---|---|
@@ -70,7 +70,7 @@ The chunk lifecycle and embedding lifecycle are independent. `CHUNKED` means the
 
 #### 2.2.1 Approved model fields
 
-Retain the existing embedding metadata on `DocumentChunkSet`: `embedding_provider`, `embedding_model`, `embedding_dimensions`, and `embedding_task_type`. Add the following fields to `documents.document_chunk_sets` in the future Stage 9.6 migration:
+Retain the existing embedding metadata on `DocumentChunkSet`: `embedding_provider`, `embedding_model`, `embedding_dimensions`, and `embedding_task_type`. Add the following fields to `documents.document_chunk_sets` in the future Governed MQT Quality-Document Retrieval.6 migration:
 
 | Field | Type | Purpose |
 |---|---|---|
@@ -108,7 +108,7 @@ No vectors are written during generation. A partial or failed generation must ne
 
 #### 2.2.4 Provider and service boundaries
 
-Reuse the existing provider-neutral `EmbeddingGateway`, `EmbeddingRequest`, `EmbeddingResponse`, `EmbeddingTaskType.RETRIEVAL_DOCUMENT`, Gemini adapter, and provider factory. The initial implementation processes chunks sequentially and makes one gateway request per chunk. Batching, parallel generation, query embeddings, vector retrieval, chatbot answer generation, and live Gemini API tests are outside Stage 9.6.
+Reuse the existing provider-neutral `EmbeddingGateway`, `EmbeddingRequest`, `EmbeddingResponse`, `EmbeddingTaskType.RETRIEVAL_DOCUMENT`, Gemini adapter, and provider factory. The initial implementation processes chunks sequentially and makes one gateway request per chunk. Batching, parallel generation, query embeddings, vector retrieval, chatbot answer generation, and live Gemini API tests are outside Governed MQT Quality-Document Retrieval.6.
 
 The application-level embedding orchestration service owns claim/generate/validate/complete coordination. A dedicated persistence service validates and flushes the complete vector set without committing. The existing chunk lifecycle service remains responsible for chunk creation and completion; it must not be conflated with embedding state. No additional embedding table or orchestration framework is required.
 
@@ -116,9 +116,9 @@ The application-level embedding orchestration service owns claim/generate/valida
 
 A human approval operation must require all existing source eligibility and authorization conditions plus `DocumentChunkSet.status = CHUNKED` and `embedding_status = EMBEDDED`. Chunked-but-unembedded, PROCESSING, and FAILED sets cannot be approved. Revocation of a previously approved set remains available under the existing revocation rules. Retrieval must require current approval, source eligibility, and complete embedding state.
 
-#### 2.2.6 Stage 9.6 implementation status
+#### 2.2.6 Governed MQT Quality-Document Retrieval.6 implementation status
 
-**Application code committed:** The Stage 9.6 application implementation and PostgreSQL integration test are present on `feature/stage-9-rag-mqt-quality`. The migration is revision `f3a91c6d8e20`, with parent `e91c4a72b603`.
+**Application code committed:** The Governed MQT Quality-Document Retrieval.6 application implementation and PostgreSQL integration test are present on `feature/stage-9-rag-mqt-quality`. The migration is revision `f3a91c6d8e20`, with parent `e91c4a72b603`.
 
 Implemented application components:
 - `document_embedding_service.py`: short claim transaction, five-minute lease, expired-claim recovery, tenant/source eligibility checks, sequential provider calls outside DB transactions, lease renewal between calls, response validation, sanitized failure recording, stale-token rejection, and final source/chunk revalidation.
@@ -126,15 +126,15 @@ Implemented application components:
 - `document_retrieval_governance_service.py`: retrieval approval now requires `embedding_status = EMBEDDED` in addition to the existing chunk/source/authorization gates.
 - Tests added for orchestration, sequential generation, provider errors, wrong dimensions, non-finite values, provider/model consistency, claim/reclaim behavior, active-claim exclusion, stale-worker rejection, partial-vector detection, persisted content-hash integrity, atomic persistence validation, and governance rejection of PENDING/FAILED embedding sets. The model and governance tests were extended.
 
-**Verification evidence reported by the user:** Ruff: all checks passed. Focused Stage 9.6 tests: 52 passed. Full backend suite: 637 passed, 9 skipped. PostgreSQL integration suite: 10 passed, including the new `test_document_embedding_persistence_postgres.py` test. The new test uses mock vectors (no live Gemini call), creates a tenant-scoped document/version/extraction/chunk-set fixture, calls the actual persistence service, verifies two 768-dimensional vectors and embedding metadata through PostgreSQL/pgvector, confirms the service does not commit, and verifies rollback removes the test records. These are user-reported local results, not CI or production deployment evidence.
+**Verification evidence reported by the user:** Ruff: all checks passed. Focused Governed MQT Quality-Document Retrieval.6 tests: 52 passed. Full backend suite: 637 passed, 9 skipped. PostgreSQL integration suite: 10 passed, including the new `test_document_embedding_persistence_postgres.py` test. The new test uses mock vectors (no live Gemini call), creates a tenant-scoped document/version/extraction/chunk-set fixture, calls the actual persistence service, verifies two 768-dimensional vectors and embedding metadata through PostgreSQL/pgvector, confirms the service does not commit, and verifies rollback removes the test records. These are user-reported local results, not CI or production deployment evidence.
 
 **Database migration evidence — verified in both local portfolio databases:** Alembic revision `f3a91c6d8e20` (`Add the independent embedding lifecycle to document chunk sets`) follows `e91c4a72b603`. The additive migration adds eight lifecycle columns to `documents.document_chunk_sets` and lifecycle consistency constraints. The test database and application database both report `f3a91c6d8e20` as current/head. Read-only schema checks confirmed all eight lifecycle fields, the existing four embedding metadata fields, and the lifecycle constraints. The test database was additionally checked through the interactive `psql` prompt: the `vector` extension supports a temporary `VECTOR(768)` insert/read round-trip, `vector_dims` returned 768, and the embedding schema/revision were confirmed. No live Gemini request was made. These checks apply only to `enterpriseflow_portfolio_test_db` and `enterpriseflow_portfolio_db` on port 5433; the unrelated PostgreSQL service on port 5432 was not touched.
 
-#### 2.2.6 Stage 9.6 acceptance tests
+#### 2.2.6 Governed MQT Quality-Document Retrieval.6 acceptance tests
 
 The implementation must include tests for lifecycle transitions; mocked provider success/failure; empty, incomplete, wrong-dimension, and non-finite responses; provider/model consistency; all-or-nothing vector persistence and rollback; idempotency; concurrent claims; lease renewal and expiry recovery; stale-worker rejection; source eligibility and organization scope; PostgreSQL pgvector round-trip; and governance rejection of unembedded sets. Use mocks for Gemini; do not require live API calls in automated tests.
 
-**Approval boundary:** The application implementation and Stage 9.6 migration were separately approved and applied to the two named local portfolio databases. This evidence does not authorize applying the migration to any other environment or database.
+**Approval boundary:** The application implementation and Governed MQT Quality-Document Retrieval.6 migration were separately approved and applied to the two named local portfolio databases. This evidence does not authorize applying the migration to any other environment or database.
 
 ## 3. Document and chunk eligibility
 
@@ -159,7 +159,7 @@ The chunk-set lifecycle is:
 | `FAILED` | Chunk generation/persistence failed; the set is not eligible for approval or retrieval |
 | `CANCELLED` | Chunk processing was cancelled |
 
-Embedding has its own independent lifecycle on the chunk set; see Stage 9.6 in Section 2.2. A chunk set is eligible for human approval only after it reaches `CHUNKED` with a positive chunk count, reaches `embedding_status = EMBEDDED`, and its exact source remains eligible.
+Embedding has its own independent lifecycle on the chunk set; see Governed MQT Quality-Document Retrieval.6 in Section 2.2. A chunk set is eligible for human approval only after it reaches `CHUNKED` with a positive chunk count, reaches `embedding_status = EMBEDDED`, and its exact source remains eligible.
 
 Chunk processing and embedding must be idempotent. A failed or incomplete operation must not expose a partially searchable set. Chunk records retain ordinal, content hash, page range, section path, and relevant metadata. Once created, chunks are immutable by application-service contract; a changed source version or changed chunking strategy produces a distinct versioned chunk set rather than silently rewriting prior chunks.
 
@@ -233,7 +233,7 @@ The LLM must not receive unrestricted database access. It must use authorized ap
 
 ## 6. Evidence-grounded answer requirements
 
-The assistant must:
+The agent must:
 
 - Ground quality-document claims in retrieved, approved evidence.
 - Cite the supporting document and preserve page/section provenance where available.
@@ -247,7 +247,7 @@ RAG is advisory evidence retrieval. It must not independently approve specificat
 
 ## 7. MQT product tests, specifications, samples, and COA requirements
 
-This section records the MQT business clarification made during Stage 9 design. It is a domain requirement that RAG must respect; it does not authorize changing the existing MQT schema or implementation without a separate design and implementation review.
+This section records the MQT business clarification made during Governed MQT Quality-Document Retrieval design. It is a domain requirement that RAG must respect; it does not authorize changing the existing MQT schema or implementation without a separate design and implementation review.
 
 ### 7.1 One test definition; no customer duplicate
 
@@ -285,7 +285,7 @@ The previously approved COA presentation direction remains one product section p
 
 ## 8. Future O2C/MQT integration requirements — retained backlog
 
-**Status:** Approved future business requirements; explicitly outside the current Stage 9 MQT AI implementation scope.
+**Status:** Approved future business requirements; explicitly outside the current Governed MQT Quality-Document Retrieval MQT AI implementation scope.
 
 The customer purchase-order-to-COA requirements below are retained so that later O2C/MQT integration does not lose the agreed business intent. They do not authorize implementation or schema changes in the current MQT AI workstream.
 
@@ -354,7 +354,7 @@ The association must preserve organization-scoped referential integrity and docu
 
 ### 8.6 Chatbot business-reference search identifiers
 
-The Quality Team Assistant and future business chatbots should accept human-readable business identifiers as search inputs. These identifiers are lookup keys, not authorization credentials. A successful identifier match must still pass organization, facility, document eligibility, and user-permission checks before associated records or document evidence are returned.
+The Quality Team Agent and future business chatbots should accept human-readable business identifiers as search inputs. These identifiers are lookup keys, not authorization credentials. A successful identifier match must still pass organization, facility, document eligibility, and user-permission checks before associated records or document evidence are returned.
 
 #### 8.6.1 Identifiers already defined in the repository
 
@@ -418,11 +418,11 @@ A seed-script definition is not a database inventory. Before claiming an identif
 
 ### 8.7 Scope boundary
 
-These requirements are a future O2C/MQT integration backlog. The current priority remains completion of MQT quality-document AI/RAG. Do not start customer PO automation, shipment/invoicing workflows, COA automation, or broader O2C integration as part of Stage 9 unless the project owner explicitly reprioritizes the work. The approved association-table design is retained for a later implementation stage; it is not represented as implemented merely because it is documented here.
+These requirements are a future O2C/MQT integration backlog. The current priority remains completion of MQT quality-document AI/RAG. Do not start customer PO automation, shipment/invoicing workflows, COA automation, or broader O2C integration as part of Governed MQT Quality-Document Retrieval unless the project owner explicitly reprioritizes the work. The approved association-table design is retained for a later implementation stage; it is not represented as implemented merely because it is documented here.
 
 ## 9. Design boundaries and non-goals
 
-Stage 9 does not authorize:
+Governed MQT Quality-Document Retrieval does not authorize:
 
 - General-purpose RAG across all enterprise domains.
 - Automatic document approval.
@@ -439,7 +439,7 @@ Stage 9 does not authorize:
 
 ## 10. Acceptance criteria
 
-Stage 9 is acceptable when the implementation demonstrates all of the following:
+Governed MQT Quality-Document Retrieval is acceptable when the implementation demonstrates all of the following:
 
 ### Embeddings and chunk processing
 - Gemini is accessed only through the provider-neutral embedding contract.
@@ -478,19 +478,21 @@ Stage 9 is acceptable when the implementation demonstrates all of the following:
 
 ## 11. Open verification gates
 
-The following are verification tasks, not permission to make changes:
+The following are remaining verification tasks, not permission to bypass approval controls:
 
-1. **Conflicting database-readiness evidence — BLOCKED:** an earlier verification note recorded pgvector `0.8.7` and Alembic revision `e91c4a72b603` in two local databases, but the latest project readiness handoff reports that the pgvector extension is unavailable. Treat the earlier statement as historical and unverified until fresh read-only DBeaver/psql evidence confirms the extension and migration state independently in each database. Do not install the extension, execute migrations, or stamp revisions without separate explicit approval.
-2. Verify how central permission catalogue entries are provisioned as database Permission records for human role assignments.
-3. Add focused authorization tests that exercise the actual governance authorization query/helper rather than mocking the entire authorization boundary.
-4. Verify database locking behavior and exact composite foreign-key constraints against PostgreSQL before relying on them for concurrency/integrity guarantees.
-5. Validate the production-order test-plan and COA requirements against the existing MQT entity inventory before proposing schema changes.
+1. **Database schema readiness — verified locally on 2026-12-05:** read-only results from both the application and test databases report PostgreSQL 18.7, pgvector 0.8.7, Alembic revision `f3a91c6d8e20`, `vector(768)` on `documents.document_chunks.embedding`, the embedding lifecycle columns, and the reviewed composite foreign keys. Both databases currently contain zero document chunks and zero embedded chunks. This is schema readiness, not evidence of ingestion, live embedding, retrieval, or deployment readiness.
+2. **Permission provisioning — code updated, database not yet provisioned:** the central catalogue defines retrieve/approve/revoke permissions. The local bootstrap now creates all three permission records, grants retrieval only to `QUALITY_VIEWER`, and provisions a separate `QUALITY_DOCUMENT_GOVERNOR` role with approve/revoke role-permission links. It does not assign the governor role to a user. Database writes still require the bootstrap's explicit `CREATE` confirmation.
+3. Add a dedicated provisioning test proving the intended role-permission graph and that no governor user assignment is created.
+4. Add PostgreSQL-backed concurrency tests for competing embedding claims and concurrent governance decisions. Existing unit tests and row-locking code are not a substitute for this database-level evidence.
+5. Demonstrate a live Gemini embedding call and a complete controlled MQT document lifecycle after an approved quality document is available.
+6. Retrieval API, query embedding/answer orchestration, citation validation, abstention, prompt-injection defenses, and the sample-scoped Quality Team Agent API/UI are implemented on `feature/stage-9-rag-orchestration`. Authored backend/frontend test cases and local execution remain pending operator validation; live Gemini and populated-corpus end-to-end evaluation are still open.
+7. Validate the production-order test-plan and COA requirements against the existing MQT entity inventory before proposing schema changes.
 
-Until these gates are resolved, do not claim the full RAG retrieval path or production database readiness is complete.
+Do not claim the full RAG retrieval path or deployment readiness is complete until the applicable end-to-end gates pass.
 
 ## 12. Decision summary
 
-Approved Stage 9 direction:
+Approved Governed MQT Quality-Document Retrieval direction:
 
 - PostgreSQL + pgvector.
 - Gemini embeddings through a provider-neutral adapter.
@@ -499,7 +501,7 @@ Approved Stage 9 direction:
 - Explicit human approval and revocation for exact versioned chunk sets.
 - Versioned, immutable chunk lifecycle and a separate claim/lease-controlled embedding lifecycle with no partial searchability.
 - Human approval requires successful chunking and complete embedding; tenant-scoped authorization and approval-aware retrieval remain mandatory.
-- Stage 9.6 design and application/migration code are committed. Current local database readiness and migration execution remain blocked/unverified because the latest readiness handoff reports pgvector unavailable; no live Gemini API or deployment readiness is implied.
+- Stage 9.6 embedding design, application implementation, validation, and migration are complete for the two verified local portfolio databases; no live Gemini API or deployment readiness is implied.
 - Page/section provenance, prompt-injection defenses, and evidence-grounded answers.
 - Deterministic MQT rules remain authoritative for specifications, test requirements, measurements, disposition, release, and COA.
 - One product test definition per test; customer requirements do not duplicate tests; Quality may record multiple samples/executions; COA displays each test once under approved reporting rules.

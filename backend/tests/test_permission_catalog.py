@@ -15,24 +15,27 @@ from enterprise_flow_ai_api.core.permission_catalog import (
 
 
 def test_catalogue_contains_standard_permissions():
-    assert len(PERMISSION_CATALOGUE) == 9
+    assert len(PERMISSION_CATALOGUE) == 11
     assert {
         "documents.rag.approve",
         "documents.rag.revoke",
+        "documents.rag.retrieve",
     }.issubset(PERMISSIONS_BY_CODE)
     assert PERMISSION_CATALOGUE[0] == ORGANIZATIONS_READ
 
     expected_codes = {
-       "organizations.read",
-       "quality.dispositions.propose",
-       "quality.dispositions.approve",
-       "quality.dispositions.read",
-       "quality.inspections.create",
-       "quality.inspections.measurements.record",
-       "quality.inspections.read",
-       "documents.rag.approve",
-       "documents.rag.revoke",
-       }
+        "organizations.read",
+        "quality.dispositions.propose",
+        "quality.dispositions.approve",
+        "quality.dispositions.read",
+        "quality.inspections.create",
+        "quality.inspections.measurements.record",
+        "quality.inspections.read",
+        "quality.customers.read",
+        "documents.rag.approve",
+        "documents.rag.revoke",
+        "documents.rag.retrieve",
+    }
 
     assert set(PERMISSIONS_BY_CODE) == expected_codes
 

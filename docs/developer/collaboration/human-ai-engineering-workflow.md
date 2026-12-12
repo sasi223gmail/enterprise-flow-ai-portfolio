@@ -1,10 +1,24 @@
-# Human–AI Collaboration: Engineering Workflow
+# Human-Led FDE Delivery and AI-Assisted Engineering Workflow
 
 ## Purpose
 
 EnterpriseFlow AI is developed through a human-led, AI-assisted engineering process. The collaboration model is itself part of the portfolio: it demonstrates how an experienced enterprise technology professional can direct AI assistance while retaining ownership of architecture, implementation quality, security, and delivery decisions.
 
 This document describes the working method. It does not imply that AI independently designed, implemented, tested, or delivered the application.
+
+## FDE delivery mindset
+
+The project is organized around an enterprise delivery loop that is relevant to Forward Deployed Engineering:
+
+1. Understand the operating environment and the people doing the work.
+2. Discover the problem, constraints, integrations, and definition of success.
+3. Translate business language into requirements, workflow boundaries, data contracts, and acceptance criteria.
+4. Design a solution that fits enterprise identity, security, data, and operational constraints.
+5. Integrate the user experience, application services, enterprise systems, and AI capabilities.
+6. Evaluate technical behavior and observe the human workflow separately.
+7. Communicate what is proven, what is assumed, and what still requires customer validation.
+
+In this portfolio, the manufacturing-quality scenario is synthetic. The workflow demonstrates the method and engineering artifacts; it is not evidence of a real customer engagement.
 
 ## Roles and accountability
 
@@ -62,14 +76,16 @@ AI output is a proposal, not an authority. Generated code, explanations, and rec
 - Disposition proposals are separated from assigned human approval decisions.
 - The authenticated principal supplies organization and actor context; clients cannot nominate arbitrary tenant or reviewer identities.
 - The Sample Number investigation API returns explicit evidence gaps rather than inventing unavailable evidence.
-- The AI assistant is expected to use authorized application tools rather than query PostgreSQL directly.
+- The AI agent is expected to use authorized application tools rather than query PostgreSQL directly.
 
-These examples describe engineering boundaries reflected in the project design and implementation documentation. They do not imply that the complete AI assistant and RAG experience is already finished.
+These examples describe engineering boundaries reflected in the project design and implementation documentation. Implemented behavior, broader acceptance work, and future architecture refinements are documented separately; do not present a target-state capability as completed.
 
 ## Learning and professional development
 
 The process is also designed as hands-on learning. The project owner uses each implementation stage to strengthen practical skills in Python, FastAPI, PostgreSQL, React/TypeScript, identity, testing, LLM integration, RAG, and agentic application design. AI explanations and code suggestions are used as learning aids; understanding and review remain part of accepting the work.
 
 ## What this collaboration demonstrates
+
+The working model is intended to show that an FDE-oriented delivery effort is not just code generation. It combines business discovery, stakeholder and requirements translation, architecture decisions, enterprise integration, governed AI behavior, verification, and value measurement.
 
 The portfolio demonstrates more than the ability to prompt an AI model. It demonstrates requirements ownership, enterprise workflow understanding, technical decision-making, iterative implementation, test-oriented validation, security awareness, and the ability to direct AI assistance responsibly in a real software engineering workflow.

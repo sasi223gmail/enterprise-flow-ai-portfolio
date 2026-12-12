@@ -1,0 +1,16 @@
+{
+  "name": "enterprise-flow-stage10-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Playwright browser acceptance suite for the Stage 10 MQT Quality Team Agent",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:report": "playwright show-report",
+    "test:mocked-evaluation": "playwright test --config=playwright.evaluation.config.ts",
+    "test:live": "playwright test --config=playwright.live.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1"
+  }
+}

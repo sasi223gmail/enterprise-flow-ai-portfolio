@@ -464,4 +464,19 @@ describe('Sample Investigation screen', () => {
       expect(screen.getByText('BAT-2026-000125')).toBeInTheDocument()
     })
   })
+
+  it('does not embed the Quality Team Agent in Sample Investigation', async () => {
+    mockedGetSampleInvestigation.mockResolvedValue(sampleInvestigation)
+
+    render(<App />)
+    fireEvent.change(screen.getByLabelText('Sample Number'), {
+      target: { value: sampleNumber },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Investigate sample' }))
+
+    expect(await screen.findByText('BAT-2026-000125')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Your quality question')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Quality Team Agent' })).toBeInTheDocument()
+  })
+
 })

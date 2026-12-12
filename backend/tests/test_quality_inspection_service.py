@@ -15,6 +15,9 @@ from enterprise_flow_ai_api.models.mqt import (
 from enterprise_flow_ai_api.models.platform.business_object_reference import (
     BusinessObjectReference,
 )
+from enterprise_flow_ai_api.services.mqt import (
+    quality_inspection_service as quality_inspection_service_module,
+)
 from enterprise_flow_ai_api.services.mqt.quality_inspection_service import (
     MeasurementInput,
     QualityInspectionDetail,
@@ -751,6 +754,7 @@ def test_sample_investigation_returns_complete_evidence_chain():
         [first_disposition, second_disposition],
         approval_requests,
         approval_assignments,
+        [],  # No currently approved, extracted, embedded COA source.
     ]
     db.scalars.side_effect = [
         Mock(all=Mock(return_value=rows)) for rows in scalar_results
@@ -780,6 +784,57 @@ def test_sample_investigation_returns_complete_evidence_chain():
         result.customer_requirement_snapshot == inspection.customer_requirement_snapshot
     )
     assert any("COA" in gap for gap in result.evidence_gaps)
+
+
+def test_sample_investigation_does_not_report_coa_gap_when_approved_source_exists(
+    monkeypatch,
+):
+    approved_chunk_set_id = uuid.uuid4()
+    monkeypatch.setattr(
+        quality_inspection_service_module,
+        "_approved_coa_chunk_sets",
+        lambda *args, **kwargs: (approved_chunk_set_id,),
+    )
+
+    organization_id = uuid.uuid4()
+    sample_number = "SMP-BAT-2026-000125-001"
+    reference = SimpleNamespace(id=uuid.uuid4())
+    batch_id = uuid.uuid4()
+    product_id = uuid.uuid4()
+    facility_id = uuid.uuid4()
+    plan_id = uuid.uuid4()
+    inspection = SimpleNamespace(
+        id=uuid.uuid4(),
+        production_batch_reference_id=batch_id,
+        inspection_plan_reference_id=plan_id,
+        inspection_plan_snapshot={"requirements": [{"measurement_code": "PH"}]},
+        customer_requirement_snapshot=None,
+    )
+    batch = SimpleNamespace(
+        id=batch_id,
+        product_reference_id=product_id,
+        facility_id=facility_id,
+    )
+
+    db = Mock()
+    db.scalar.side_effect = [
+        reference,
+        inspection,
+        batch,
+        SimpleNamespace(id=product_id),
+        SimpleNamespace(id=facility_id),
+        SimpleNamespace(id=plan_id),
+        None,
+    ]
+    db.scalars.return_value.all.return_value = []
+
+    result = get_quality_sample_investigation(
+        db,
+        organization_id=organization_id,
+        sample_number=sample_number,
+    )
+
+    assert result.evidence_gaps == ()
 
 
 def test_sample_investigation_returns_not_found_for_unknown_sample():
@@ -868,7 +923,7 @@ def test_sample_investigation_without_nonconformance_has_no_hold_or_dispositions
     assert result.approval_assignments == ()
     assert result.measurements == ()
     assert db.scalar.call_count == 7
-    assert db.scalars.call_count == 1
+    assert db.scalars.call_count == 2
 
 
 def test_sample_investigation_performs_no_writes_or_commits():

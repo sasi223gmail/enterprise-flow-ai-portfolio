@@ -24,6 +24,7 @@ from enterprise_flow_ai_api.ai.models import (
     EmbeddingRequest,
     EmbeddingTaskType,
 )
+from enterprise_flow_ai_api.db.tenant_context import set_organization_context
 from enterprise_flow_ai_api.models.documents.document_rag import (
     DocumentChunk,
     DocumentChunkSet,
@@ -181,6 +182,7 @@ class DocumentEmbeddingService:
         chunk_set_id: UUID,
     ) -> UUID | DocumentEmbeddingResult:
         with self._session_factory() as db:
+            set_organization_context(db, organization_id)
             chunk_set = self._get_locked_chunk_set(
                 db,
                 organization_id=organization_id,
@@ -245,6 +247,7 @@ class DocumentEmbeddingService:
         claim_token: UUID,
     ) -> tuple[_ChunkInput, ...]:
         with self._session_factory() as db:
+            set_organization_context(db, organization_id)
             chunk_set = self._get_locked_chunk_set(
                 db,
                 organization_id=organization_id,
@@ -280,6 +283,7 @@ class DocumentEmbeddingService:
         claim_token: UUID,
     ) -> None:
         with self._session_factory() as db:
+            set_organization_context(db, organization_id)
             chunk_set = self._get_locked_chunk_set(
                 db,
                 organization_id=organization_id,
@@ -302,6 +306,7 @@ class DocumentEmbeddingService:
         model: str,
     ) -> DocumentEmbeddingResult:
         with self._session_factory() as db:
+            set_organization_context(db, organization_id)
             chunk_set = self._get_locked_chunk_set(
                 db,
                 organization_id=organization_id,
@@ -357,6 +362,7 @@ class DocumentEmbeddingService:
         error_message: str,
     ) -> None:
         with self._session_factory() as db:
+            set_organization_context(db, organization_id)
             chunk_set = self._get_locked_chunk_set(
                 db,
                 organization_id=organization_id,

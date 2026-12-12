@@ -13,6 +13,7 @@ from enterprise_flow_ai_api.core.permission_catalog import (
     get_permission_definition,
 )
 from enterprise_flow_ai_api.db.session import get_db
+from enterprise_flow_ai_api.db.tenant_context import set_organization_context
 from enterprise_flow_ai_api.models.identity.organization_membership import (
     OrganizationMembership,
 )
@@ -398,6 +399,10 @@ def get_current_principal(
 
         # Persist the idle-timeout refresh only after all access checks succeed.
         db.commit()
+
+        # Start the request transaction with a transaction-local tenant context.
+        # The setting is cleared automatically on commit/rollback/connection return.
+        set_organization_context(db, organization.id)
 
         return AuthenticatedPrincipal(
             session=validated_session,

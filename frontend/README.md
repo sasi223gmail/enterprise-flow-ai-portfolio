@@ -1,75 +1,70 @@
-# React + TypeScript + Vite
+# EnterpriseFlow AI Frontend
+### Business workflow experience for the Quality Team Agent
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The React and TypeScript frontend is the user-facing layer of the manufacturing quality solution. It gives quality users a focused workspace to investigate operational records, review evidence, interact with the Quality Team Agent, and participate in controlled human workflows.
 
-Currently, two official plugins are available:
+The frontend is intentionally not the authority for permissions, quality calculations, document governance, or disposition decisions. Those responsibilities remain in backend services.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## User and business capabilities
 
-## React Compiler
+- Sample and production-batch investigation.
+- Inspection plans, measurements, and recorded quality outcomes.
+- Nonconformance and quality-hold context.
+- Unified Quality Team Agent question-and-answer experience.
+- Evidence citations, retrieved-source provenance, and insufficient-evidence responses.
+- Customer and product context for applicable specifications.
+- Human disposition review and controlled workflow actions.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## FDE integration boundary
 
-## Expanding the ESLint configuration
+The frontend demonstrates how an enterprise user experience integrates with a versioned API and backend-managed identity:
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- Uses the FastAPI REST API under /api/v1.
+- Uses backend-managed Microsoft Entra sessions; it does not store access tokens in browser application state.
+- Sends business identifiers as lookup context, not as proof of authorization.
+- Displays evidence and workflow state returned by the backend.
+- Leaves authorization and consequential business rules to server-side services.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Technology
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- React
+- TypeScript
+- Vite
+- Vitest for component and API tests
+- ESLint for static checks
+- Playwright for browser regression and authenticated evaluation
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Run locally
 
-```
+From the repository root:
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+~~~bash
+cd frontend
+npm install
+npm run dev
+~~~
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Follow the [frontend and Microsoft Entra setup guide](../docs/developer/development/frontend-setup.md) for environment and sign-in configuration.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Validation and evaluation
 
-```
+From frontend/:
+
+~~~bash
+npm run test
+npm run lint
+npm run build
+~~~
+
+The separate Playwright package under frontend/e2e/ includes:
+- A 50-case deterministic frontend evaluation: 40 Unified Quality Team Agent cases and 10 Sample Investigation cases. API responses are mocked; this is not live AI quality measurement.
+- Authenticated browser acceptance and a separate live Entra/Gemini evaluation against the guarded test environment.
+
+See the [browser evaluation guide](e2e/README.md), [deterministic evaluation](e2e/QUALITY_EVALUATION.md), and [live evaluation](e2e/QUALITY_LIVE_EVALUATION.md).
+
+## Related documentation
+
+- [Release 1 business solution](../docs/developer/releases/release-1-quality-disposition/README.md)
+- [Quality Team Agent roadmap](../docs/developer/releases/release-1-quality-disposition/quality-team-agent-requirements-and-roadmap.md)
+- [System architecture](../docs/developer/architecture/README.md)
+- [Frontend setup and authentication](../docs/developer/development/frontend-setup.md)

@@ -363,3 +363,49 @@ class QualitySampleAISummaryResponse(BaseModel):
     summary: str
     provider: str
     model: str
+
+
+
+class QualitySampleAssistantRequest(BaseModel):
+    """A human question about an authorized quality sample."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("question")
+    @classmethod
+    def validate_question(cls, value: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("question cannot be blank.")
+        return normalized
+
+
+class QualitySampleAssistantCitationResponse(BaseModel):
+    """A verifiable reference to an approved, versioned quality source."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_id: str
+    document_id: UUID
+    document_title: str
+    document_version: int
+    chunk_id: UUID
+    chunk_set_id: UUID
+    page_start: int | None = None
+    page_end: int | None = None
+    section_path: str | None = None
+
+
+class QualitySampleAssistantResponse(BaseModel):
+    """Grounded Quality Assistant response and its source citations."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sample_number: str
+    answer: str
+    status: Literal["ANSWERED", "INSUFFICIENT_EVIDENCE"]
+    citations: list[QualitySampleAssistantCitationResponse]
+    provider: str | None = None
+    model: str | None = None

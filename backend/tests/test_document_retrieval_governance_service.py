@@ -280,3 +280,118 @@ def test_revocation_rejects_already_revoked_set(
         )
 
     db.flush.assert_not_called()
+
+
+def test_facility_scope_resolver_intersects_active_permission_assignments(monkeypatch):
+    organization_id = uuid4()
+    membership_id = uuid4()
+    membership = SimpleNamespace(user_id=uuid4())
+    user = SimpleNamespace(id=membership.user_id)
+    shared_facility = uuid4()
+    db = MagicMock()
+    db.scalar.side_effect = [membership, user]
+    db.scalars.side_effect = [
+        SimpleNamespace(all=lambda: [shared_facility, uuid4()]),
+        SimpleNamespace(all=lambda: [shared_facility]),
+    ]
+
+    scope = governance.resolve_authorized_facility_scope(
+        db, organization_id=organization_id, membership_id=membership_id,
+        permission_codes=("quality.inspections.read", "documents.rag.retrieve"),
+    )
+
+    assert scope == frozenset({shared_facility})
+
+
+def test_facility_scope_resolver_rejects_missing_required_permission():
+    db = MagicMock()
+    membership = SimpleNamespace(user_id=uuid4())
+    user = SimpleNamespace(id=membership.user_id)
+    db.scalar.side_effect = [membership, user]
+    db.scalars.return_value.all.return_value = []
+
+    with pytest.raises(governance.DocumentRetrievalGovernanceAuthorizationError):
+        governance.resolve_authorized_facility_scope(
+            db, organization_id=uuid4(), membership_id=uuid4(),
+            permission_codes=("quality.inspections.read",),
+        )
+
+
+def test_facility_scope_resolver_intersects_permissions_across_all_facilities():
+    organization_id = uuid4()
+    membership_id = uuid4()
+    membership = SimpleNamespace(user_id=uuid4())
+    user = SimpleNamespace(id=membership.user_id)
+    facility_a, facility_b, facility_c, facility_d = (uuid4() for _ in range(4))
+    db = MagicMock()
+    db.scalar.side_effect = [membership, user]
+    db.scalars.side_effect = [
+        SimpleNamespace(all=lambda: [facility_a, facility_b, facility_c]),
+        SimpleNamespace(all=lambda: [facility_b, facility_c, facility_d]),
+        SimpleNamespace(all=lambda: [facility_b, facility_c]),
+    ]
+
+    scope = governance.resolve_authorized_facility_scope(
+        db,
+        organization_id=organization_id,
+        membership_id=membership_id,
+        permission_codes=(
+            "quality.inspections.read",
+            "documents.rag.retrieve",
+            "documents.rag.approve",
+        ),
+    )
+
+    assert scope == frozenset({facility_b, facility_c})
+
+
+def test_facility_scope_resolver_treats_org_level_assignments_as_org_wide():
+    organization_id = uuid4()
+    membership_id = uuid4()
+    membership = SimpleNamespace(user_id=uuid4())
+    user = SimpleNamespace(id=membership.user_id)
+    db = MagicMock()
+    db.scalar.side_effect = [membership, user]
+    db.scalars.side_effect = [
+        SimpleNamespace(all=lambda: [None]),
+        SimpleNamespace(all=lambda: [None]),
+    ]
+
+    scope = governance.resolve_authorized_facility_scope(
+        db,
+        organization_id=organization_id,
+        membership_id=membership_id,
+        permission_codes=(
+            "quality.inspections.read",
+            "documents.rag.retrieve",
+        ),
+    )
+
+    assert scope is None
+
+
+def test_facility_scope_resolver_keeps_org_documents_when_facility_intersection_is_empty():
+    organization_id = uuid4()
+    membership_id = uuid4()
+    membership = SimpleNamespace(user_id=uuid4())
+    user = SimpleNamespace(id=membership.user_id)
+    facility_a, facility_b = uuid4(), uuid4()
+    db = MagicMock()
+    db.scalar.side_effect = [membership, user]
+    db.scalars.side_effect = [
+        SimpleNamespace(all=lambda: [facility_a]),
+        SimpleNamespace(all=lambda: [facility_b]),
+    ]
+
+    scope = governance.resolve_authorized_facility_scope(
+        db,
+        organization_id=organization_id,
+        membership_id=membership_id,
+        permission_codes=(
+            "quality.inspections.read",
+            "documents.rag.retrieve",
+        ),
+    )
+
+    assert scope == frozenset()
+

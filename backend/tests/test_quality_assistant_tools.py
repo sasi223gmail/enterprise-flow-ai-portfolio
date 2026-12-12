@@ -1,9 +1,14 @@
 """Unit tests for the Quality Team Assistant tool contracts."""
 
-import pytest
-from pydantic import ValidationError
+from unittest.mock import Mock
 
-from enterprise_flow_ai_api.services.mqt.quality_assistant_tools import (
+import pytest
+from fastapi import HTTPException
+from pydantic import ValidationError
+import enterprise_flow_ai_api
+
+from 
+enterprise_flow_ai_api.services.mqt.quality_assistant_tools import (
     GetQualitySampleInvestigationInput,
     InvalidQualityAssistantToolInputError,
     QualityAssistantToolDefinition,
@@ -152,3 +157,70 @@ def test_investigation_tool_uses_server_principal_scope(monkeypatch) -> None:
     assert "organization_id" not in result
     assert "facility_id" not in result
     assert "_authorization" not in result
+
+def test_registry_rejects_non_object_tool_arguments() -> None:
+    registry = QualityAssistantToolRegistry.__new__(QualityAssistantToolRegistry)
+    registry._db = None
+    registry._principal = None
+    registry._definitions = {
+        "get_quality_sample_investigation": QualityAssistantToolDefinition(
+            name="get_quality_sample_investigation",
+            description="Read only.",
+            input_model=GetQualitySampleInvestigationInput,
+        )
+    }
+    registry._handlers = {
+        "get_quality_sample_investigation": lambda payload: {}
+    }
+
+    with pytest.raises(InvalidQualityAssistantToolInputError):
+        registry.execute("get_quality_sample_investigation", ["SMP-001"])
+
+
+def test_investigation_tool_does_not_load_evidence_when_authorization_fails(
+    monkeypatch,
+) -> None:
+    from types import SimpleNamespace
+    from uuid import uuid4
+
+    import enterprise_flow_ai_api.services.mqt.quality_assistant_tools as tools
+
+    principal = SimpleNamespace(
+        organization=SimpleNamespace(id=uuid4()),
+        membership=SimpleNamespace(id=uuid4()),
+    )
+    load_investigation = Mock()
+
+    def deny(*args, **kwargs):
+        raise HTTPException(status_code=403, detail="Permission denied.")
+
+    monkeypatch.setattr(tools, "authorize_quality_sample", deny)
+    monkeypatch.setattr(
+        tools,
+        "get_quality_sample_investigation",
+        load_investigation,
+    )
+
+    registry = QualityAssistantToolRegistry(object(), principal)
+
+    with pytest.raises(HTTPException) as exc_info:
+        registry.execute(
+            "get_quality_sample_investigation",
+            {"sample_number": "SMP-001"},
+        )
+
+    assert exc_info.value.status_code == 403
+    load_investigation.assert_not_called()
+
+
+
+def test_registry_publishes_only_the_read_only_sample_investigation_tool() -> None:
+    registry = QualityAssistantToolRegistry(object(), object())
+
+    schemas = registry.public_schemas()
+
+    assert [item["name"] for item in schemas] == [
+        "get_quality_sample_investigation"
+    ]
+    assert schemas[0]["read_only"] is True
+    assert schemas[0]["input_schema"]["additionalProperties"] is False

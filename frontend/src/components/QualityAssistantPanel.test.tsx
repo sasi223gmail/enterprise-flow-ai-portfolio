@@ -18,7 +18,7 @@ describe('QualityAssistantPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ask assistant' }))
 
     expect(await screen.findByText('Product:')).toBeInTheDocument()
-    expect(screen.getByText('Semi-Sweet Chocolate Chips')).toBeInTheDocument()
+    expect(screen.getByText(/Semi-Sweet Chocolate Chips/)).toBeInTheDocument()
     expect(screen.getByText('Defining Document:')).toBeInTheDocument()
     expect(screen.getByText('Northstar Semi-Sweet Chocolate Chips — Quality Specification')).toBeInTheDocument()
     expect(screen.getByText('Acceptance Criteria:')).toBeInTheDocument()

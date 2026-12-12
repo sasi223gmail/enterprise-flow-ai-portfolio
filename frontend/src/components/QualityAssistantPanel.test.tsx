@@ -9,7 +9,7 @@ describe('QualityAssistantPanel', () => {
   it('renders answer Markdown including nested bullets and inline emphasis', async () => {
     vi.mocked(askQualityAssistant).mockResolvedValue({
       sample_number: 'SMP-001',
-      answer: '* **Product:** Semi-Sweet Chocolate Chips\\n  * **Defining Document:** *Northstar Semi-Sweet Chocolate Chips — Quality Specification* (Revision 2) [S1].\\n  * **Acceptance Criteria:**\\n    * Moisture: 0.0 to 2.3 percent inclusive [S1].',
+      answer: '* **Product:** Semi-Sweet Chocolate Chips\n  * **Defining Document:** *Northstar Semi-Sweet Chocolate Chips — Quality Specification* (Revision 2) [S1].\n  * **Acceptance Criteria:**\n    * Moisture: 0.0 to 2.3 percent inclusive [S1].',
       citations: [],
       evidence_gaps: [], provider: 'test', model: 'fake', trace_id: 'trace-markdown',
     })
@@ -23,7 +23,7 @@ describe('QualityAssistantPanel', () => {
     expect(screen.getByText('Northstar Semi-Sweet Chocolate Chips — Quality Specification')).toBeInTheDocument()
     expect(screen.getByText('Acceptance Criteria:')).toBeInTheDocument()
     expect(screen.getByText('Moisture: 0.0 to 2.3 percent inclusive [S1].')).toBeInTheDocument()
-    expect(screen.queryByText(/\\*\\*/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/\*\*/)).not.toBeInTheDocument()
   })
 
   it('submits the current sample question and renders citations', async () => {

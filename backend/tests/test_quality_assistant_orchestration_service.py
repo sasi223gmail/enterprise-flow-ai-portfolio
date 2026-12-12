@@ -1,6 +1,10 @@
 """Deterministic citation token parser tests."""
 import pytest
-from enterprise_flow_ai_api.services.mqt.quality_assistant_orchestration_service import _CITATION_PATTERN
+
+from enterprise_flow_ai_api.services.mqt.quality_assistant_orchestration_service import (
+    _CITATION_PATTERN,
+)
+
 
 @pytest.mark.parametrize(("answer", "expected"), [
     ("Moisture failed [I1].", {"I1"}),

@@ -1,13 +1,29 @@
 """Authenticated API for the read-only Quality Team Assistant."""
 from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from enterprise_flow_ai_api.ai.exceptions import AIConfigurationError, AIError, AITimeoutError
-from enterprise_flow_ai_api.api.dependencies import AuthenticatedPrincipal, get_current_principal
-from enterprise_flow_ai_api.api.schemas.quality_assistant import QualityAssistantInvestigationRequest, QualityAssistantInvestigationResponse
+
+from enterprise_flow_ai_api.ai.exceptions import (
+    AIConfigurationError,
+    AIError,
+    AITimeoutError,
+)
+from enterprise_flow_ai_api.api.dependencies import (
+    AuthenticatedPrincipal,
+    get_current_principal,
+)
+from enterprise_flow_ai_api.api.schemas.quality_assistant import (
+    QualityAssistantInvestigationRequest,
+    QualityAssistantInvestigationResponse,
+)
 from enterprise_flow_ai_api.db.session import get_db
-from enterprise_flow_ai_api.services.documents.quality_evidence_retrieval_service import QualityEvidenceRetrievalError
-from enterprise_flow_ai_api.services.mqt.quality_assistant_orchestration_service import investigate_quality_sample
+from enterprise_flow_ai_api.services.documents.quality_evidence_retrieval_service import (
+    QualityEvidenceRetrievalError,
+)
+from enterprise_flow_ai_api.services.mqt.quality_assistant_orchestration_service import (
+    investigate_quality_sample,
+)
 
 router = APIRouter(prefix="/quality/assistant", tags=["Quality Assistant"])
 DatabaseSession = Annotated[Session, Depends(get_db)]

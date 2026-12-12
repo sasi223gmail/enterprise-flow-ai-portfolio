@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { askQualityAssistant, type QualityAssistantResponse } from '../api/qualityAssistant'
+import { MarkdownAnswer } from './MarkdownAnswer'
 
 export function QualityAssistantPanel({ sampleNumber }: { sampleNumber: string }) {
   const [question, setQuestion] = useState('')
@@ -52,7 +53,7 @@ export function QualityAssistantPanel({ sampleNumber }: { sampleNumber: string }
       {result && (
         <div className="assistant-result" aria-live="polite">
           <div className="ai-summary-meta">Provider: {result.provider} · Model: {result.model} · Trace: {result.trace_id}</div>
-          <pre>{result.answer}</pre>
+          <MarkdownAnswer content={result.answer} />
           <h3>Sources</h3>
           {result.citations.length === 0 ? <p className="empty-state">No source citations were returned.</p> : (
             <ol className="assistant-citations">

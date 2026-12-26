@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { MarkdownAnswer } from './MarkdownAnswer'
 import {
   askQualityTeamAgent,
   QualityApiError,
@@ -251,7 +252,7 @@ export default function StandaloneQualityAssistant() {
                   </span>
                 )}
               </div>
-              <p>{entry.answer.answer}</p>
+              <MarkdownAnswer content={entry.answer.answer} />
               {entry.answer.citations.length > 0 && (
                 <div className="quality-assistant-citations">
                   <h3>Sources</h3>

@@ -491,6 +491,25 @@ def test_postgres_retrieval_requires_approval_and_stops_after_revocation(
     )
     assert after_revocation == []
 
+    reapproval = approve_document_retrieval(
+        db_session,
+        organization_id=membership.organization_id,
+        chunk_set_id=chunk_set.id,
+        membership_id=membership.id,
+        reason="Integration test verifies restoration after revocation.",
+    )
+    assert reapproval.decision_type == "APPROVED"
+    assert reapproval.decision_sequence == 3
+
+    after_reapproval = retrieve_approved_document_chunks(
+        db_session,
+        organization_id=membership.organization_id,
+        membership_id=membership.id,
+        facility_id=facility.id,
+        query_embedding=query_vector,
+    )
+    assert [item.chunk.id for item in after_reapproval] == [chunk.id]
+
     decisions = db_session.scalars(
         select(DocumentRetrievalDecision)
         .where(
@@ -502,7 +521,9 @@ def test_postgres_retrieval_requires_approval_and_stops_after_revocation(
     assert [decision.decision_type for decision in decisions] == [
         "APPROVED",
         "REVOKED",
+        "APPROVED",
     ]
+    assert [decision.decision_sequence for decision in decisions] == [1, 2, 3]
 
 def test_postgres_retrieval_excludes_approved_superseded_version(
     db_session: Session,

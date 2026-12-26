@@ -114,6 +114,118 @@ describe('Standalone Quality Team Agent workspace', () => {
     expect(table).toHaveStyle({ tableLayout: 'auto', width: '100%' })
   })
 
+  it('shows the newest answer immediately before older conversation answers', async () => {
+    mockedAskAgent
+      .mockResolvedValueOnce({ ...answer, answer: 'First answer in history.' })
+      .mockResolvedValueOnce({ ...answer, answer: 'Newest answer in history.' })
+    render(<StandaloneQualityAssistant />)
+
+    const questionInput = screen.getByLabelText('Your question 
+    mockedAskAgent.mockResolvedValue(answer)
+    render(<StandaloneQualityAssistant />)
+
+    fireEvent.change(screen.getByLabelText('Your question $'), {
+      target: { value: 'Explain the MQT quality hold review process.' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
+
+    expect(await screen.findByText(answer.answer)).toBeInTheDocument()
+    expect(mockedAskAgent).toHaveBeenCalledWith(
+      'Explain the MQT quality hold review process.',
+      {},
+    )
+  })
+
+  it('submits optional batch context through the shared agent workflow', async () => {
+    mockedAskAgent.mockResolvedValue({
+      ...answer,
+      batch_number: 'BAT-2026-000125',
+    })
+    render(<StandaloneQualityAssistant />)
+
+    fireEvent.change(screen.getByLabelText('Batch Number (optional)'), {
+      target: { value: 'BAT-2026-000125' },
+    })
+    fireEvent.change(screen.getByLabelText('Your question $'), {
+      target: { value: 'Summarize batch status and associated quality results.' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
+
+    expect(await screen.findByText(answer.answer)).toBeInTheDocument()
+    expect(mockedAskAgent).toHaveBeenCalledWith(
+      'Summarize batch status and associated quality results.',
+      { batch_number: 'BAT-2026-000125' },
+    )
+  })
+
+  it('requires a product code when customer context is selected', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [{ customer_code: 'MARS01', display_name: 'Mars Foods', is_synthetic: true }],
+    }))
+    mockedAskAgent.mockResolvedValue(answer)
+    render(<StandaloneQualityAssistant />)
+    await screen.findByRole('option', { name: /Mars Foods/ })
+
+    fireEvent.change(screen.getByLabelText('Customer context (optional) #'), {
+      target: { value: 'MARS01' },
+    })
+    fireEvent.change(screen.getByLabelText('Your question $'), {
+      target: { value: 'What customer requirements apply?' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter a product code when customer context is selected.',
+    )
+    expect(mockedAskAgent).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText(/Product code/), {
+      target: { value: 'NS-CHIPS' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
+
+    expect(await screen.findByText(answer.answer)).toBeInTheDocument()
+    expect(mockedAskAgent).toHaveBeenCalledWith(
+      'What customer requirements apply?',
+      { customer_code: 'MARS01', product_code: 'NS-CHIPS' },
+    )
+  })
+
+  it('exposes the question and customer reference markers in accessible labels and guidance', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+    }))
+    render(<StandaloneQualityAssistant />)
+
+    expect(screen.getByLabelText('Your question $')).toBeInTheDocument()
+    expect(screen.getByLabelText('Customer context (optional) #')).toBeInTheDocument()
+    expect(screen.getByText(
+      '$ Only the question is required for general MQT questions. When customer context is selected, provide a product code as well. Sample, batch, and effective-date context remain optional. Answers are evidence-grounded, advisory, and read-only.',
+    )).toBeInTheDocument()
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '# Customer-specific context is unavailable for this account. You can still ask general MQT questions or investigate an authorized sample or batch.',
+    )
+  })
+})
+)
+    fireEvent.change(questionInput, { target: { value: 'First question?' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
+    expect(await screen.findByText('First answer in history.')).toBeInTheDocument()
+
+    fireEvent.change(questionInput, { target: { value: 'Second question?' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
+    expect(await screen.findByText('Newest answer in history.')).toBeInTheDocument()
+
+    const answerCards = document.querySelectorAll('.assistant-answer-card')
+    expect(answerCards).toHaveLength(2)
+    expect(answerCards[0]).toHaveTextContent('Second question?')
+    expect(answerCards[0]).toHaveTextContent('Newest answer in history.')
+    expect(answerCards[1]).toHaveTextContent('First question?')
+    expect(answerCards[1]).toHaveTextContent('First answer in history.')
+  })
+
   it('submits a general MQT question without requiring sample or batch context', async () => {
     mockedAskAgent.mockResolvedValue(answer)
     render(<StandaloneQualityAssistant />)

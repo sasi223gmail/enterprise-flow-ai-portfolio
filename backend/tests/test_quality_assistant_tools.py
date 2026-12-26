@@ -6,6 +6,7 @@ import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
 
+import enterprise_flow_ai_api
 from enterprise_flow_ai_api.services.mqt.quality_assistant_tools import (
     GetQualitySampleInvestigationInput,
     InvalidQualityAssistantToolInputError,
@@ -155,8 +156,6 @@ def test_investigation_tool_uses_server_principal_scope(monkeypatch) -> None:
     assert "organization_id" not in result
     assert "facility_id" not in result
     assert "_authorization" not in result
-
-
 
 def test_registry_rejects_non_object_tool_arguments() -> None:
     registry = QualityAssistantToolRegistry.__new__(QualityAssistantToolRegistry)

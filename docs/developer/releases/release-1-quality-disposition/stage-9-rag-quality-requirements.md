@@ -501,10 +501,7 @@ Approved Governed MQT Quality-Document Retrieval direction:
 - Explicit human approval and revocation for exact versioned chunk sets.
 - Versioned, immutable chunk lifecycle and a separate claim/lease-controlled embedding lifecycle with no partial searchability.
 - Human approval requires successful chunking and complete embedding; tenant-scoped authorization and approval-aware retrieval remain mandatory.
-- Approved role policy: `QUALITY_VIEWER` receives retrieval only; `QUALITY_DOCUMENT_GOVERNOR` holds approve/revoke permissions and is not automatically assigned to a user; AutoUser and service principals receive no RAG permissions.
-- Local schema readiness was confirmed in both databases on 2026-12-05 at Alembic revision `f3a91c6d8e20`, with pgvector 0.8.7 and `vector(768)`; both databases remain empty of document chunks and embeddings.
-- The bootstrap code provisions the approved permission/role graph after explicit operator confirmation; the database has not yet been provisioned with these permission records or grants.
-- No live Gemini API, populated RAG corpus, complete retrieval workflow, or deployment readiness is implied.
+- Stage 9.6 embedding design, application implementation, validation, and migration are complete for the two verified local portfolio databases; no live Gemini API or deployment readiness is implied.
 - Page/section provenance, prompt-injection defenses, and evidence-grounded answers.
 - Deterministic MQT rules remain authoritative for specifications, test requirements, measurements, disposition, release, and COA.
 - One product test definition per test; customer requirements do not duplicate tests; Quality may record multiple samples/executions; COA displays each test once under approved reporting rules.

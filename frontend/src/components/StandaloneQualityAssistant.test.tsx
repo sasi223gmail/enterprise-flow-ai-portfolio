@@ -64,7 +64,7 @@ describe('Standalone Quality Team Agent workspace', () => {
         '  * **Viscosity:** Between 1200 and 1800 centipoise inclusive [S1].',
         '',
         '*(Note: Revision 2 is the current revision and supersedes revision 1) [S1].*',
-      ].join('\\n'),
+      ].join('\n'),
     }
     mockedAskAgent.mockResolvedValue(markdownAnswer)
     render(<StandaloneQualityAssistant />)
@@ -81,7 +81,7 @@ describe('Standalone Quality Team Agent workspace', () => {
     expect(screen.getByText('Moisture:')).toBeInTheDocument()
     expect(screen.getByText('Particle size:')).toBeInTheDocument()
     expect(screen.getByText('Viscosity:')).toBeInTheDocument()
-    expect(screen.queryByText(/\\*\\*/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/\*\*/)).not.toBeInTheDocument()
   })
   it('submits a general MQT question without requiring sample or batch context', async () => {
     mockedAskAgent.mockResolvedValue(answer)

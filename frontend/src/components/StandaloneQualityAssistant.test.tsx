@@ -54,101 +54,22 @@ describe('Standalone Quality Team Agent workspace', () => {
   it('renders source-grounded answers with Markdown formatting in the conversation', async () => {
     const markdownAnswer: QualityTeamAgentAnswer = {
       ...answer,
-      answer: 'Based on the approved sources:\n\n* **Defining Quality Document:** *Northstar Semi-Sweet Chocolate Chips — Quality Specification* (Revision 2, Section 4.2) [S1].\n* **Approved Quality Requirements:**\n  * **Moisture:** Between 0.0 and 2.3 percent inclusive [S1].\n  * **Particle size:** Between 15 and 35 micrometers inclusive [S1].\n  * **Viscosity:** Between 1200 and 1800 centipoise inclusive [S1].\n\n*(Note: Revision 2 is the current revision and supersedes revision 1) [S1].*',
+      answer: [
+        'Based on the approved sources:',
+        '',
+        '* **Defining Quality Document:** *Northstar Semi-Sweet Chocolate Chips — Quality Specification* (Revision 2, Section 4.2) [S1].',
+        '* **Approved Quality Requirements:**',
+        '  * **Moisture:** Between 0.0 and 2.3 percent inclusive [S1].',
+        '  * **Particle size:** Between 15 and 35 micrometers inclusive [S1].',
+        '  * **Viscosity:** Between 1200 and 1800 centipoise inclusive [S1].',
+        '',
+        '*(Note: Revision 2 is the current revision and supersedes revision 1) [S1].*',
+      ].join('\\n'),
     }
     mockedAskAgent.mockResolvedValue(markdownAnswer)
     render(<StandaloneQualityAssistant />)
 
-    fireEvent.change(screen.getByLabelText('Your question 
-    mockedAskAgent.mockResolvedValue(answer)
-    render(<StandaloneQualityAssistant />)
-
-    fireEvent.change(screen.getByLabelText('Your question $'), {
-      target: { value: 'Explain the MQT quality hold review process.' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
-
-    expect(await screen.findByText(answer.answer)).toBeInTheDocument()
-    expect(mockedAskAgent).toHaveBeenCalledWith(
-      'Explain the MQT quality hold review process.',
-      {},
-    )
-  })
-
-  it('submits optional batch context through the shared agent workflow', async () => {
-    mockedAskAgent.mockResolvedValue({
-      ...answer,
-      batch_number: 'BAT-2026-000125',
-    })
-    render(<StandaloneQualityAssistant />)
-
-    fireEvent.change(screen.getByLabelText('Batch Number (optional)'), {
-      target: { value: 'BAT-2026-000125' },
-    })
-    fireEvent.change(screen.getByLabelText('Your question $'), {
-      target: { value: 'Summarize batch status and associated quality results.' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
-
-    expect(await screen.findByText(answer.answer)).toBeInTheDocument()
-    expect(mockedAskAgent).toHaveBeenCalledWith(
-      'Summarize batch status and associated quality results.',
-      { batch_number: 'BAT-2026-000125' },
-    )
-  })
-
-  it('requires a product code when customer context is selected', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => [{ customer_code: 'MARS01', display_name: 'Mars Foods', is_synthetic: true }],
-    }))
-    mockedAskAgent.mockResolvedValue(answer)
-    render(<StandaloneQualityAssistant />)
-    await screen.findByRole('option', { name: /Mars Foods/ })
-
-    fireEvent.change(screen.getByLabelText('Customer context (optional) #'), {
-      target: { value: 'MARS01' },
-    })
-    fireEvent.change(screen.getByLabelText('Your question $'), {
-      target: { value: 'What customer requirements apply?' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Enter a product code when customer context is selected.',
-    )
-    expect(mockedAskAgent).not.toHaveBeenCalled()
-
-    fireEvent.change(screen.getByLabelText(/Product code/), {
-      target: { value: 'NS-CHIPS' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
-
-    expect(await screen.findByText(answer.answer)).toBeInTheDocument()
-    expect(mockedAskAgent).toHaveBeenCalledWith(
-      'What customer requirements apply?',
-      { customer_code: 'MARS01', product_code: 'NS-CHIPS' },
-    )
-  })
-
-  it('exposes the question and customer reference markers in accessible labels and guidance', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: false,
-      status: 503,
-    }))
-    render(<StandaloneQualityAssistant />)
-
-    expect(screen.getByLabelText('Your question $')).toBeInTheDocument()
-    expect(screen.getByLabelText('Customer context (optional) #')).toBeInTheDocument()
-    expect(screen.getByText(
-      '$ Only the question is required for general MQT questions. When customer context is selected, provide a product code as well. Sample, batch, and effective-date context remain optional. Answers are evidence-grounded, advisory, and read-only.',
-    )).toBeInTheDocument()
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      '# Customer-specific context is unavailable for this account. You can still ask general MQT questions or investigate an authorized sample or batch.',
-    )
-  })
-})
-), {
+    fireEvent.change(screen.getByLabelText('Your question ' + '$'), {
       target: { value: 'What are the approved quality requirements for chocolate chips?' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Ask Quality Team Agent' }))
@@ -162,7 +83,6 @@ describe('Standalone Quality Team Agent workspace', () => {
     expect(screen.getByText('Viscosity:')).toBeInTheDocument()
     expect(screen.queryByText(/\\*\\*/)).not.toBeInTheDocument()
   })
-
   it('submits a general MQT question without requiring sample or batch context', async () => {
     mockedAskAgent.mockResolvedValue(answer)
     render(<StandaloneQualityAssistant />)

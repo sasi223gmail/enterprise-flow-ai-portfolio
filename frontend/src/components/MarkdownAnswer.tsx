@@ -7,6 +7,8 @@ type ListItem = {
   children: ListItem[]
 }
 
+type TableAlignment = 'left' | 'center' | 'right'
+
 function renderInline(text: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).filter(Boolean).map((part, index) => {
     if (part.startsWith('**') && part.endsWith('**')) {
@@ -17,6 +19,72 @@ function renderInline(text: string): ReactNode[] {
     }
     return <Fragment key={index}>{part}</Fragment>
   })
+}
+
+function parseTableRow(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, '').replace(/\|$/, '')
+  return trimmed.split(/(?<!\\)\|/).map(cell => cell.trim().replace(/\\\|/g, '|'))
+}
+
+function isTableSeparator(line: string): boolean {
+  const cells = parseTableRow(line)
+  return cells.length > 0 && cells.every(cell => /^:?-{3,}:?$/.test(cell))
+}
+
+function parseTable(lines: string[], start: number): { rows: string[][]; alignments: TableAlignment[]; next: number } {
+  const header = parseTableRow(lines[start])
+  const separator = parseTableRow(lines[start + 1])
+  const alignments = separator.map(cell => {
+    if (cell.startsWith(':') && cell.endsWith(':')) return 'center'
+    if (cell.endsWith(':')) return 'right'
+    return 'left'
+  }) as TableAlignment[]
+  const rows = [header]
+  let index = start + 2
+
+  while (index < lines.length && lines[index].trim().startsWith('|')) {
+    rows.push(parseTableRow(lines[index]))
+    index += 1
+  }
+
+  return { rows, alignments, next: index }
+}
+
+function renderTable(rows: string[][], alignments: TableAlignment[], key: number): ReactNode {
+  const [header, ...body] = rows
+  return (
+    <div className="assistant-answer-table-wrap" key={key} style={{ maxWidth: '100%', overflowX: 'auto' }}>
+      <table className="assistant-answer-table" style={{ borderCollapse: 'collapse', width: '100%', tableLayout: 'auto' }}>
+        <thead>
+          <tr>
+            {header.map((cell, index) => (
+              <th
+                key={index}
+                scope="col"
+                style={{ textAlign: alignments[index] ?? 'left', padding: '0.65rem 0.8rem', whiteSpace: 'normal', borderBottom: '2px solid currentColor' }}
+              >
+                {renderInline(cell)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {body.map((row, rowIndex) => (
+            <tr key={rowIndex}>
+              {header.map((_, cellIndex) => (
+                <td
+                  key={cellIndex}
+                  style={{ textAlign: alignments[cellIndex] ?? 'left', padding: '0.6rem 0.8rem', verticalAlign: 'top', borderBottom: '1px solid #d8dee8' }}
+                >
+                  {renderInline(row[cellIndex] ?? '')}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
 }
 
 function parseList(lines: string[], start: number): { items: ListItem[]; next: number } {
@@ -85,6 +153,18 @@ export function MarkdownAnswer({ content }: { content: string }) {
       continue
     }
 
+    if (
+      index + 1 < lines.length &&
+      line.startsWith('|') &&
+      lines[index + 1].trim().startsWith('|') &&
+      isTableSeparator(lines[index + 1])
+    ) {
+      const table = parseTable(lines, index)
+      blocks.push(renderTable(table.rows, table.alignments, index))
+      index = table.next
+      continue
+    }
+
     if (/^\s*([-*+]|\d+\.)\s+/.test(lines[index])) {
       const parsed = parseList(lines, index)
       blocks.push(<Fragment key={index}>{renderList(parsed.items, parsed.items[0]?.ordered ?? false, `list-${index}`)}</Fragment>)
@@ -93,7 +173,13 @@ export function MarkdownAnswer({ content }: { content: string }) {
     }
 
     const paragraph: string[] = []
-    while (index < lines.length && lines[index].trim() && !/^\s*([-*+]|\d+\.)\s+/.test(lines[index]) && !/^#{1,3}\s+/.test(lines[index].trim())) {
+    while (
+      index < lines.length &&
+      lines[index].trim() &&
+      !/^\s*([-*+]|\d+\.)\s+/.test(lines[index]) &&
+      !/^#{1,3}\s+/.test(lines[index].trim()) &&
+      !(index + 1 < lines.length && lines[index].trim().startsWith('|') && isTableSeparator(lines[index + 1]))
+    ) {
       paragraph.push(lines[index].trim())
       index += 1
     }

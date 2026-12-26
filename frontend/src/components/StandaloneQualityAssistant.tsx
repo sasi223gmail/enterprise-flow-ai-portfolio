@@ -228,8 +228,8 @@ export default function StandaloneQualityAssistant() {
         </div>
       )}
       <div className="assistant-conversation" aria-live="polite">
-        {history.map((entry, index) => (
-          <article className="panel assistant-answer-card" key={index}>
+        {[...history].reverse().map((entry, index) => (
+          <article className="panel assistant-answer-card" key={history.length - index}>
             <div className="assistant-question">
               <strong>You asked</strong>
               <p>{entry.question}</p>
